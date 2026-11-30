@@ -96,6 +96,7 @@ function RoadmapRoute() {
         subject="this roadmap"
         section="PATHWAY"
         careerId={career.id}
+        item={{ type: "PATHWAY", id: roadmap.id }}
         about={`${career.title} roadmap`}
       />
     </RoadmapPage>

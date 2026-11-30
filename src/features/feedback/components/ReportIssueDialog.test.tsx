@@ -202,12 +202,12 @@ describe("ReportIssueDialog", () => {
     expect(sent[0]).toMatchObject({ userEmail: "Ada@Example.com" });
   });
 
-  it("fills in the account email when signed in, and leaves it out if cleared", async () => {
+  it("doesn't fill in a signed-in learner's email, since the reply reaches their notifications", async () => {
     useAuthStore.setState({ user: { id: "u1", email: "ada@example.com", role: "LEARNER" }, accessToken: "t" });
     setup();
 
-    expect((email() as HTMLInputElement).value).toBe("ada@example.com");
-    await userEvent.clear(email());
+    expect((email() as HTMLInputElement).value).toBe("");
+    expect(screen.getByText(/We reply in your notifications/)).toBeTruthy();
     await userEvent.type(message(), "Broken");
     await userEvent.click(send());
 
