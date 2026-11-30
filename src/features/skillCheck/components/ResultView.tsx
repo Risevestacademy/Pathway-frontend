@@ -38,7 +38,7 @@ export function ResultView({ assessment }: { assessment: SkillAssessment }) {
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_384px]">
         <div className="flex min-w-0 flex-col gap-4">
           <ResultCounts counts={result.counts} />
-          <SkillGapList gaps={result.gaps} />
+          <SkillGapList careerId={assessment.careerId} gaps={result.gaps} />
           <HaveSkillsList
             skills={getHaveSkills(assessment)}
             ratings={assessment.ratings}
