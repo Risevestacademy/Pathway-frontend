@@ -5,7 +5,7 @@
 **Audited:** 24 Nov 2026. **Updated:** 30 Nov 2026, for merges to `dev` since then:
 - **Frontend `dev` at `e56ec7e`:** #85 (Settings page) and #86 (My Pathway backend integration). These aren't on `main` yet.
 - **Backend `dev` at `92da68b`:** #176–#190 (notifications inbox and preferences, feedback notifications, and the new revisions system).
-- **Branch `chore/close-prd-gaps`:** FR-01 items 1, 5 and 8, and the frontend parts of FR-02, FR-04 and FR-06. Not yet merged to `dev`.
+- **Branch `chore/close-prd-gaps`:** FR-01 items 1, 5 and 8; the frontend parts of FR-02, FR-04 and FR-06; FR-08.2; FR-09. Not yet merged to `dev`.
 
 **Method:** each acceptance criterion was checked against the code. Nothing was tested in a running app. The mobile app wasn't assessed.
 
@@ -40,8 +40,9 @@ Items changed in this update are marked **🔄 30 Nov**.
 | **Branch `chore/close-prd-gaps`:** outlook figures say what they mean; "unspecified" replaces guessed or hidden values; demand and growth wording follow the data; missing figures and every place's figures are shown | **FR-02.3 and FR-02.4 are done.** FR-02.1 and FR-02.2 now wait only on the backend: the education and certification notes, and the source. |
 | **Branch `chore/close-prd-gaps`:** only courses say "Course:"; "Why this resource" and "Link last checked" shown to learners; resource reports filed against the resource | **FR-04's frontend part is done.** Items 1, 2 and 4 now wait on R-04 (certification currency) and on connecting the admin (FR-07). The counts don't change. |
 | **Branch `chore/close-prd-gaps`:** the server's suggested next step used everywhere; "Continue step N" opens step N; progress labelled self-reported on the dashboard and career hero; hero shows real counts; notifications bell and page connected to the inbox | **FR-06.2 and FR-06.4 are done.** FR-06.5 now waits only on the backend's roadmap-changed notification (R-05). |
+| **Branch `chore/close-prd-gaps`:** step, roadmap and task reports file against that item; contact email no longer pre-filled; analytics tied to the account ID; career and roadmap views tracked on Explore and My Pathway; PostHog autocapture and session replay off | **FR-08.2, FR-09.1 and FR-09.3 are done.** FR-09.1 needs two deploy settings (`ANALYTICS_ENABLED=true`, one PostHog project) before the data is usable. |
 
-**Net change:** 35 criteria done (was 27), 23 partial (was 30), 7 not done (was 8).
+**Net change:** 38 criteria done (was 27), 20 partial (was 30), 7 not done (was 8).
 
 ---
 
@@ -56,16 +57,16 @@ Items changed in this update are marked **🔄 30 Nov**.
 | FR-05 | Authenticate and save a pathway | P0 | 4 | 0 | 0 | 🟢 Done | ✅ Ready, except account deletion |
 | FR-06 | Maintain self-reported progress | P0 | **5** 🔄 | **1** 🔄 | 0 | 🟢 Mostly done: waiting on the backend (R-05) | 🟡 Inbox ready; no roadmap-changed notice (R-05) |
 | FR-07 | Maintain and publish content | P0 | 0 | 4 | 0 | 🔴 Web admin mostly not connected to the backend | 🟡 New revisions system; no review queue, restore or reordering |
-| FR-08 | Collect actionable feedback | P0 | 2 | 1 | 0 | 🟢 Mostly done | ✅ Ready, and notifies reporters |
-| FR-09 | Observe usage and failures | P0 | 2 | 2 | 0 | 🟠 Partial | 🟡 Server events off by default |
+| FR-08 | Collect actionable feedback | P0 | **3** 🔄 | **0** 🔄 | 0 | 🟢 Done | ✅ Ready, and notifies reporters |
+| FR-09 | Observe usage and failures | P0 | **4** 🔄 | **0** 🔄 | 0 | 🟢 Done in code: two deploy settings needed | 🟡 Server events off by default |
 | FR-10 | Self-reported skill gaps | P1 | 2 | 1 | 0 | 🟢 Mostly done | ✅ Ready |
 | FR-11 | Compare and recommend careers | P1 | 0 | 2 | 0 | 🟠 Partial | 🟡 Compare ready; no recommendations |
 | FR-12 | Surface opportunities | P1 | 1 | 2 | 0 | 🟠 Partial | 🟡 Some fields not sent; no verification endpoint |
 | FR-13 | Skills assessment and headstart | P1 | 3 | 1 | 3 | 🔴 Built differently from the PRD | 🟡 Built to match the shipped flow, not the PRD |
 | FR-14 | Post-step skill ratings | P1 | 1 | 2 | 4 | 🔴 Built differently from the PRD | ❌ No post-step ratings or history endpoint |
-| | **Total (65 criteria)** | | **35** | **23** | **7** | | |
+| | **Total (65 criteria)** | | **38** | **20** | **7** | | |
 
-**P0 (FR-01 to FR-09): 28 of 43 criteria done, 15 partial, 0 not done.** The core learner journey works end to end: browse, open a career, follow its roadmap, open a resource, save a pathway and track progress. Since #86, progress is saved on the server, including resource ticks, tasks and checklists. Content publishing (FR-07), sources on statistics (FR-02) and the privacy basics in §8 remain the largest P0 gaps.
+**P0 (FR-01 to FR-09): 31 of 43 criteria done, 12 partial, 0 not done.** The core learner journey works end to end: browse, open a career, follow its roadmap, open a resource, save a pathway and track progress. Since #86, progress is saved on the server, including resource ticks, tasks and checklists. Content publishing (FR-07), sources on statistics (FR-02) and the privacy basics in §8 remain the largest P0 gaps.
 
 Many web gaps are **frontend-only**: the backend already has the endpoint or data, and the web doesn't use it. The section [Backend features the web doesn't use yet](#backend-features-the-web-doesnt-use-yet) lists them.
 
@@ -97,9 +98,9 @@ Many web gaps are **frontend-only**: the backend already has the endpoint or dat
      - "Delete my account" is marked "coming soon".
    - There's still no privacy page.
    - **Backend:** ✅ `PATCH /users/me` `analyticsEnabled`. ❌ No delete-account or data-export endpoint.
-6. **Finish the analytics events (FR-09).**
-   - On the web: `identify` is never called, and Explore and the My Pathway roadmap send no events.
-   - **Backend:** 🟡 Sends `pathway_saved` and `step_completion_changed`, only when `ANALYTICS_ENABLED=true`.
+6. **Analytics deploy settings (FR-09).** 🔄 30 Nov: the web code is done (account ID on events, the missing views tracked, autocapture and session replay off). Two settings remain for whoever manages the environments:
+   - set `ANALYTICS_ENABLED=true` (with `POSTHOG_API_KEY`) on the production backend;
+   - point the web (`VITE_POSTHOG_PROJECT_TOKEN`, `VITE_POSTHOG_HOST`) and the backend (`POSTHOG_API_KEY`, `POSTHOG_HOST`) at the same PostHog project and region.
 7. **Signal roadmap changes to affected users (FR-06.5).** 🔄 30 Nov: the web inbox is connected, so this now waits only on the backend (R-05).
    - **Backend:** 🟡 The in-app inbox exists (`/me/notifications`). ❌ Only feedback notifications are produced, with no roadmap-changed type.
 8. **Resource maintenance (FR-04.2, FR-04.4).** 🔄 30 Nov: learners see the rationale and link check date, and reports are tied to the resource. **What's left is part of connecting the admin (item 1):** recording the rationale and check date, and withdrawing or replacing a resource.
@@ -299,26 +300,32 @@ Many web gaps are **frontend-only**: the backend already has the endpoint or dat
 
 - [x] "Report a problem" is reachable from the account menu, the top nav, and career, roadmap, step and resource screens.
   - **Backend:** ✅ `POST /feedback`. 🔄 It now records the signed-in submitter.
-- [ ] **Partial — Reports carry enough context; contact details are optional.**
-  - 🔄 30 Nov: resource reports now send the resource as `targetType`/`targetId`. Step and outlook reports still put the item's name only in the message text.
-  - The contact email is pre-filled with the account email.
-  - **Backend:** ✅ Accepts `targetType`/`targetId`.
+- [x] **🔄 Reports carry enough context; contact details are optional.**
+  - Reports about one item now file against that item: a resource or certification, a roadmap step (`PATHWAY_STEP`), a roadmap (`PATHWAY`) or a practice task (`TASK`), each with its ID.
+  - Career-level and "Pay and job outlook" reports stay against the career, since they cover the whole section.
+  - The contact email starts empty and is never pre-filled. Signed-in learners are told the reply comes to their notifications, so an email is only for a copy by email.
+  - **Backend:** ✅ Accepts `targetType`/`targetId`, records the signed-in submitter, and notifies them of a reply.
 - [x] Clear success and failure states, and the admin Reports view uses the server.
   - **Backend:** ✅ Admin endpoints. 🔄 **New:** the submitter is notified in-app and by email when a report gets a reply or is resolved. The web doesn't show the inbox yet.
   - **Process:** name who reviews reports and how often.
 
 ### FR-09: Observe usage and failures (P0)
 
-- [ ] **Partial — Minimum events: career viewed, roadmap viewed, resource opened, pathway saved, step completion changed.**
-  - **Web:** sends `career_viewed`, `career_detail_viewed`, `roadmap_viewed` and `resource_opened`.
-  - **Not tracked:** Explore and the My Pathway roadmap.
-  - `identify` is never called.
-  - **Backend:** 🟡 `pathway_saved` and `step_completion_changed` are sent only with `ANALYTICS_ENABLED=true`. 🔄 It now also sends `revision_session_*` events for content work.
+- [x] **🔄 Minimum events: career viewed, roadmap viewed, resource opened, pathway saved, step completion changed.** Done in code; **two deploy settings are needed before the data is usable** (below).
+  - **Web:** sends `career_viewed` (now also from Explore's career page), `career_detail_viewed`, `roadmap_viewed` (now also from the My Pathway overview) and `resource_opened`.
+  - **Joining web and server events:** web events now carry the account ID. `identify(user.id)` runs on sign-in, sign-up and session restore, even if analytics is turned on later, and `reset` runs on sign-out or session expiry (`src/lib/monitoring/analyticsUser.ts`). That's the same ID the backend uses for `pathway_saved` and `step_completion_changed`.
+  - **Deploy settings:**
+    - production must set `ANALYTICS_ENABLED=true` on the backend;
+    - the web and backend must point at the **same PostHog project**. The defaults differ today: web US, backend EU.
+  - **Backend:** 🟡 Server events off by default. It also sends `revision_session_*` events for content work.
 - [x] Sentry error logging in the frontend and the backend.
   - **Backend:** ✅ Ready.
   - **Process:** configure a DSN for each environment.
-- [ ] **Partial — No passwords, tokens or unnecessary personal data collected.** PostHog autocapture and session replay aren't turned off.
-  - **Backend:** ✅ Redaction in place. The new feedback logs leave out the note body and email.
+- [x] **🔄 No passwords, tokens or unnecessary personal data collected.**
+  - PostHog autocapture and session replay are now off. Only the named events and page views are recorded (`analyticsConfig.ts`).
+  - `identify` takes only the account ID, never an email or name.
+  - Tokens are still scrubbed before sending.
+  - **Backend:** ✅ Redaction in place. The feedback logs leave out the note body and email.
 - [x] Resource opens aren't described as completed learning.
   - **Backend:** ➖ Not needed.
 
@@ -425,9 +432,9 @@ Many web gaps are **frontend-only**: the backend already has the endpoint or dat
   - **Backend:** ✅ Web-only fixes.
 - **Staff roles:** the team page's edit and remove actions are browser-only, and a demotion takes up to 15 minutes to apply.
   - **Backend:** ❌ No role-change endpoint.
-- **Analytics hosts differ:** the web defaults to PostHog US, the backend to PostHog EU.
+- **Analytics hosts differ:** the web defaults to PostHog US, the backend to PostHog EU. They must use the same project for web and server events to join up (see "What's left", item 6).
   - **Backend:** 🟡 Configuration only.
-- **Dead code:** `src/lib/api/roadmapPreview.api.ts` is still unused. 🔄 #86 also added `fetchPathwayById` and `fetchPathwayProgress`, which nothing calls yet.
+- **Dead code:** `src/lib/api/roadmapPreview.api.ts` is still unused, and so is `fetchPathwayById`, added in #86. (`fetchPathwayProgress` is now used.)
 - **Performance:** Explore sends one detail request per career card.
 
 ## Beyond the PRD
@@ -445,14 +452,13 @@ Wiring these in would close several gaps above without backend work:
 | `GET /careers/compare` | Comparability warnings (FR-11.1) |
 | `/admin/sessions` revisions API; career `retire` | Content workflow (FR-07); withdrawing resources (FR-04.4) |
 | `PATCH /users/me` `analyticsEnabled` | Settings analytics switch (§8). 🔄 The profile fields are now used (FR-01.8). |
-| `POST /feedback` with `targetType`/`targetId` | Reports tied to a step or resource (FR-04.4, FR-08.2) |
 | 🔄 `GET`/`PATCH /me/notification-preferences` | Settings Notifications tab (#85) |
 | Admin feedback notes | Reviewer notes on reports (FR-08.3) |
 | `GET /me/opportunities` | A saved-opportunities list |
 
 🔄 No longer in this list:
 - resource completion, pathway tasks and stage quizzes, used since #86;
-- the per-pathway progress read and the notifications inbox, used on `chore/close-prd-gaps`.
+- the per-pathway progress read, the notifications inbox and feedback targets, used on `chore/close-prd-gaps`.
 
 ## Not covered by this audit
 
