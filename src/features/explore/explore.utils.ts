@@ -39,17 +39,25 @@ export const payPeriodSuffix: Record<PayPeriod, string> = {
   year: "/year",
   month: "/month",
   hour: "/hour",
+  unspecified: "",
 };
 
-export function payBasisLabel(basis: PayBasis): string | null {
+/** Gross or net, saying "unspecified" when the source doesn't (PRD FR-02). */
+export function payBasisLabel(basis: PayBasis): string {
   if (basis === "gross") return "Gross (before tax)";
   if (basis === "net") return "Net (after tax)";
-  return null;
+  return "Gross/net unspecified";
 }
 
-export function experienceLabel(value: string | undefined): string | null {
-  if (!value) return null;
+/** The experience level the figure covers, saying "unspecified" when the source doesn't. */
+export function experienceLabel(value: string | undefined): string {
+  if (!value) return "Experience level unspecified";
   return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+/** "Projected employment growth, 2023–2033", or without years when the source gives none. */
+export function growthLabel(years: { base: number; projected: number } | undefined): string {
+  return years ? `Projected employment growth, ${years.base}–${years.projected}` : "Projected employment growth";
 }
 
 export interface ProjectionPoint {

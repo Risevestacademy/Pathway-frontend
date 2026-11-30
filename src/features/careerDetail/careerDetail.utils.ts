@@ -1,6 +1,7 @@
 import type {
   Career,
   DemandStat,
+  PayBasis,
   PayPeriod,
   Statistic,
 } from "../../types/career.types";
@@ -37,7 +38,20 @@ export const payPeriodLabel: Record<PayPeriod, string> = {
   year: "per year",
   month: "per month",
   hour: "per hour",
+  unspecified: "Pay period unspecified",
 };
+
+/** What each kind of figure means, shown with the figure (PRD FR-02). */
+export const STAT_MEANING = {
+  median: "Median pay: half of workers earn more, half earn less",
+  range: "Middle half of pay: the 25th to the 75th percentile",
+  demand: "Current hiring demand",
+} as const;
+
+/** "Projected change in jobs, 2023–2033", or without years when the source gives none. */
+export function projectionMeaning(years: { base: number; projected: number } | undefined) {
+  return years ? `Projected change in jobs, ${years.base}–${years.projected}` : "Projected change in jobs";
+}
 
 function numberOrNull(value: string | number | null | undefined) {
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
@@ -47,12 +61,14 @@ function numberOrNull(value: string | number | null | undefined) {
 }
 
 function payPeriod(value: string | null): PayPeriod {
-  return value === "month" || value === "hour" ? value : "year";
+  const period = value?.toLowerCase();
+  return period === "year" || period === "month" || period === "hour" ? period : "unspecified";
 }
 
+// The source's own wording: the API's MEDIUM stays "Medium".
 const DEMAND_LABEL: Record<string, NonNullable<DemandStat["value"]>> = {
   LOW: "Low",
-  MEDIUM: "Moderate",
+  MEDIUM: "Medium",
   MODERATE: "Moderate",
   HIGH: "High",
   VERY_HIGH: "Very high",
@@ -75,53 +91,52 @@ function outlookStats(outlook: PublicCareerOutlookDto): Statistic[] {
       outlook.type === "SALARY" ? "Salary information" : "Career outlook",
   };
 
-  if (outlook.type === "SALARY" && outlook.currency) {
-    stats.push({
+  if (outlook.type === "SALARY") {
+    // Without a currency a figure can't be read, so it shows as unavailable rather than disappearing.
+    const currency = outlook.currency ?? "";
+    const salary = {
       ...meta,
-      kind: "salary-median",
-      value: median,
-      currency: outlook.currency,
+      currency,
       payPeriod: payPeriod(outlook.payPeriod),
-      basis: basis === "gross" || basis === "net" ? basis : "unspecified",
+      basis: (basis === "gross" || basis === "net" ? basis : "unspecified") as PayBasis,
       ...(experienceLevel
         ? {
             experienceLevel: experienceLevel as
               "entry-level" | "mid-career" | "senior",
           }
         : {}),
+    };
+    stats.push({
+      ...salary,
+      kind: "salary-median",
+      value: currency ? median : null,
+      meaning: STAT_MEANING.median,
     });
     if (percentile25 !== null || percentile75 !== null) {
       stats.push({
-        ...meta,
+        ...salary,
         id: `${outlook.id}-range`,
         kind: "salary-range",
-        currency: outlook.currency,
-        payPeriod: payPeriod(outlook.payPeriod),
-        basis: basis === "gross" || basis === "net" ? basis : "unspecified",
-        low: { label: "25th percentile", value: percentile25 },
-        high: { label: "75th percentile", value: percentile75 },
-        ...(experienceLevel
-          ? {
-              experienceLevel: experienceLevel as
-                "entry-level" | "mid-career" | "senior",
-            }
-          : {}),
+        low: { label: "25th percentile", value: currency ? percentile25 : null },
+        high: { label: "75th percentile", value: currency ? percentile75 : null },
+        meaning: STAT_MEANING.range,
       });
     }
   }
 
-  if (outlook.baseValue || outlook.projectedValue || outlook.growthPercent) {
+  const hasGrowth =
+    outlook.baseValue !== null || outlook.projectedValue !== null || outlook.growthPercent !== null;
+  if (outlook.type === "EMPLOYMENT_GROWTH" || (outlook.type !== "SALARY" && hasGrowth)) {
+    const years =
+      outlook.baseYear !== null && outlook.projectedYear !== null
+        ? { base: outlook.baseYear, projected: outlook.projectedYear }
+        : undefined;
     let series: { label: string; value: number }[] | undefined;
-    if (
-      outlook.baseYear !== null &&
-      outlook.baseValue !== null &&
-      outlook.projectedYear !== null &&
-      outlook.projectedValue !== null
-    ) {
+    if (years && outlook.baseValue !== null && outlook.projectedValue !== null) {
       series = [
-        { label: String(outlook.baseYear), value: outlook.baseValue },
+        { label: String(years.base), value: outlook.baseValue },
         {
-          label: `${outlook.projectedYear} (projected)`,
+          label: `${years.projected} (projected)`,
           value: outlook.projectedValue,
         },
       ];
@@ -132,23 +147,20 @@ function outlookStats(outlook: PublicCareerOutlookDto): Statistic[] {
       kind: "employment-projection",
       value: numberOrNull(outlook.growthPercent),
       series,
-      // The API sends no unit; BLS publishes employment projections in
-      // thousands. Swap for an API-provided unit once backend adds one.
+      years,
+      // Agreed with the backend: employment values are thousands of jobs. The API has no unit field.
       seriesUnit: "thousand jobs",
-      meaning: "Projected employment growth",
+      meaning: projectionMeaning(years),
     });
   }
 
-  const demand = outlook.demandLevel
-    ? DEMAND_LABEL[outlook.demandLevel.toUpperCase()]
-    : undefined;
-  if (outlook.type !== "SALARY" && demand) {
+  if (outlook.type === "DEMAND" || (outlook.type !== "SALARY" && outlook.demandLevel)) {
     stats.push({
       ...meta,
       id: `${outlook.id}-demand`,
       kind: "demand",
-      value: demand,
-      meaning: "Current hiring demand",
+      value: outlook.demandLevel ? (DEMAND_LABEL[outlook.demandLevel.toUpperCase()] ?? null) : null,
+      meaning: STAT_MEANING.demand,
     });
   }
 
