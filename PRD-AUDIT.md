@@ -5,7 +5,7 @@
 **Audited:** 24 Nov 2026. **Updated:** 30 Nov 2026, for merges to `dev` since then:
 - **Frontend `dev` at `e56ec7e`:** #85 (Settings page) and #86 (My Pathway backend integration). These aren't on `main` yet.
 - **Backend `dev` at `92da68b`:** #176–#190 (notifications inbox and preferences, feedback notifications, and the new revisions system).
-- **Branch `chore/close-prd-gaps`:** FR-01 items 1, 5 and 8, and the frontend part of FR-02. Not yet merged to `dev`.
+- **Branch `chore/close-prd-gaps`:** FR-01 items 1, 5 and 8, and the frontend parts of FR-02 and FR-04. Not yet merged to `dev`.
 
 **Method:** each acceptance criterion was checked against the code. Nothing was tested in a running app. The mobile app wasn't assessed.
 
@@ -38,6 +38,7 @@ Items changed in this update are marked **🔄 30 Nov**.
 | **Backend #180, #182–#190:** new revisions system (`/admin/sessions`) for careers, resources, skills, sources, outlook, pathways, stages, steps and tasks. The old content-revisions module is deprecated. | FR-07: the web admin should now be connected to `/admin/sessions`. **New gap:** the new system blocks reordering stages, steps and tasks. **FR-04.4:** a resource's status can now be set to `WITHDRAWN` through a revision. Still no review queue or restore. |
 | **Branch `chore/close-prd-gaps`:** "Get started" goes to sign-up; catalogue and Explore loading and empty states; onboarding answers cleared at sign-in and sign-out; Level, Education, Experience and Career interests saved to the account | **FR-01.1 is done**, as recorded in [PRD-UPDATES.md](PRD-UPDATES.md) U-01. **FR-01.5 and FR-01.8 are done.** FR-01.2 is left as it is for now. |
 | **Branch `chore/close-prd-gaps`:** outlook figures say what they mean; "unspecified" replaces guessed or hidden values; demand and growth wording follow the data; missing figures and every place's figures are shown | **FR-02.3 and FR-02.4 are done.** FR-02.1 and FR-02.2 now wait only on the backend: the education and certification notes, and the source. |
+| **Branch `chore/close-prd-gaps`:** only courses say "Course:"; "Why this resource" and "Link last checked" shown to learners; resource reports filed against the resource | **FR-04's frontend part is done.** Items 1, 2 and 4 now wait on R-04 (certification currency) and on connecting the admin (FR-07). The counts don't change. |
 
 **Net change:** 33 criteria done (was 27), 25 partial (was 30), 7 not done (was 8).
 
@@ -50,7 +51,7 @@ Items changed in this update are marked **🔄 30 Nov**.
 | FR-01 | Onboard and explore the catalogue | P0 | **7** 🔄 | **1** 🔄 | **0** 🔄 | 🟢 Mostly done: item 2 left for now | ✅ Ready, including the profile fields |
 | FR-02 | Understand a career and its outlook | P0 | **4** 🔄 | **2** 🔄 | 0 | 🟠 Partial: waiting on the backend for sources and entry notes | 🟡 Sources and two career notes aren't sent |
 | FR-03 | Follow a roadmap | P0 | 3 | 1 | 0 | 🟢 Mostly done: waiting on the backend | 🟡 Publishing no longer requires steps (R-03) |
-| FR-04 | Open curated learning resources | P0 | 1 | 3 | 0 | 🟠 Partial | 🟡 Withdrawing now possible through revisions; no link checks |
+| FR-04 | Open curated learning resources | P0 | 1 | 3 | 0 | 🟠 Partial: waiting on R-04 and the admin (FR-07) | 🟡 No currency on certification cost (R-04); no link checks |
 | FR-05 | Authenticate and save a pathway | P0 | 4 | 0 | 0 | 🟢 Done | ✅ Ready, except account deletion |
 | FR-06 | Maintain self-reported progress | P0 | **3** 🔄 | **3** 🔄 | 0 | 🟠 Partial | 🟡 Inbox ready; no roadmap-changed notice |
 | FR-07 | Maintain and publish content | P0 | 0 | 4 | 0 | 🔴 Web admin mostly not connected to the backend | 🟡 New revisions system; no review queue, restore or reordering |
@@ -100,11 +101,8 @@ Many web gaps are **frontend-only**: the backend already has the endpoint or dat
    - **Backend:** 🟡 Sends `pathway_saved` and `step_completion_changed`, only when `ANALYTICS_ENABLED=true`.
 7. **Signal roadmap changes to affected users (FR-06.5).** 🔄 30 Nov
    - **Backend:** 🟡 The in-app inbox now exists (`/me/notifications`). ❌ Only feedback notifications are produced, with no roadmap-changed type.
-8. **Resource maintenance (FR-04.2, FR-04.4).** 🔄 30 Nov
-   - Learners no longer see the curation rationale anywhere.
-   - Reports aren't tied to the specific resource.
-   - The admin can't withdraw a resource or record the rationale.
-   - **Backend:** ✅ Rationale and last-checked date are required. ✅ `WITHDRAWN` can now be set through a resource revision. ✅ Feedback accepts `targetType: RESOURCE`. ❌ No scheduled link checks.
+8. **Resource maintenance (FR-04.2, FR-04.4).** 🔄 30 Nov: learners see the rationale and link check date, and reports are tied to the resource. **What's left is part of connecting the admin (item 1):** recording the rationale and check date, and withdrawing or replacing a resource.
+   - **Backend:** ✅ Rationale and last-checked date are required. ✅ `WITHDRAWN` can be set through a resource revision. ✅ Feedback accepts resource targets. ❌ No scheduled link checks.
 9. **Remove the placeholder numbers** (career hero: 113 topics / 30 projects / 0%).
    - **Backend:** ✅ `topicCount` and `resourceCount` are already sent.
 
@@ -219,23 +217,25 @@ Many web gaps are **frontend-only**: the backend already has the endpoint or dat
 
 ### FR-04: Open curated learning resources (P0)
 
-- [ ] **Partial — Resources show title, provider, link and cost; certification cost is shown separately.**
-  - Every cost label gets a "Course:" prefix, even for articles and videos (`src/features/pathwayRoadmap/resourceDetail.utils.ts:58-59`, `src/features/resources/resources.utils.ts`).
-  - Certification cost has no currency.
-  - Paid resources sit under "Not part of your steps".
-  - **Backend:** 🟡 ❌ `certificationCost` has no currency field.
-- [ ] **Partial — A reviewer records why each resource belongs and when its link was last checked.** 🔄 30 Nov
-  - **Learners no longer see the curation rationale anywhere.** After #86, My Pathway's "How to use it" shows the new `usageNote` field (`ResourceDetailScreen.tsx:95`). The public resource card never showed the rationale.
-  - "Last checked" is still shown in My Pathway.
-  - The web admin can't record either field.
-  - **Backend:** ✅ `curationRationale` and `lastCheckedDate` are required, and both can be edited through the new resource revision type.
+- [ ] **Partial — Resources show title, provider, link and cost; certification cost is shown separately.** 🔄 30 Nov: **waiting on the backend only**, see [BACKEND-REQUESTS.md](BACKEND-REQUESTS.md) R-04.
+  - Done: title, provider, link and a free/paid/unknown label.
+  - Only courses say "Course: free" or "Course: paid", which sets course access apart from a certification's cost. Articles, videos and books just say "Free" or "Paid" (`costLabelFor` in `src/features/resources/resources.utils.ts`).
+  - Certification cost is shown separately, as "Certification: …".
+  - Paid resources sit in an optional "paid courses to go further" card that a step's progress doesn't depend on. The PRD allows that, so it isn't a gap.
+  - Missing: the certification cost has no currency.
+  - **Backend:** ❌ `certificationCost` has no currency field (R-04).
+- [ ] **Partial — A reviewer records why each resource belongs and when its link was last checked.** 🔄 30 Nov: **showing them is done; recording them waits on FR-07.**
+  - Learners now see **"Why this resource"** (the curation rationale) and **"Link last checked {date}"**, both in My Pathway's resource page and on the public resource card.
+  - My Pathway takes the rationale from the career pathway it already loads, because `/pathways/:id/resources/:rid` doesn't return it.
+  - Missing: the web admin can't record either field. Its edits are saved only in the browser (FR-07.1).
+  - **Backend:** ✅ `curationRationale` and `lastCheckedDate` are required, returned by `GET /careers/:id/pathway`, and editable through the resource revision type.
 - [x] External links open in a new tab, the user can get back, and opening a link doesn't mark anything complete.
   - **Backend:** ✅ Read-only. ❌ No scheduled link checks.
   - **Process:** check links by hand. The admin copy still claims weekly checks.
-- [ ] **Partial — Broken resources can be reported and withdrawn or replaced.** 🔄 30 Nov
-  - "Report a problem" is on every resource surface, but reports don't name the resource.
-  - The web admin can't withdraw or replace a resource.
-  - **Backend:** ✅ Feedback accepts `targetType: RESOURCE`. ✅ **New:** a resource revision can set `status` to `WITHDRAWN` and change its link (`BE/src/revisions/strategies/resource/resource.config.ts`).
+- [ ] **Partial — Broken resources can be reported and withdrawn or replaced.** 🔄 30 Nov: **reporting is done; withdrawing and replacing wait on FR-07.**
+  - Reports from a resource now file against that resource: `targetType: RESOURCE`, or `CERTIFICATION` for a certification, with its `targetId`. Before, they were filed against the career with the name in the message text (`reportItemFor` in `resources.utils.ts`; `ReportIssueDialog` `item`).
+  - Missing: the web admin can't withdraw or replace a resource. Its edits are saved only in the browser (FR-07.1).
+  - **Backend:** ✅ Feedback accepts resource and certification targets. ✅ A resource revision can set `status` to `WITHDRAWN` or change its link (`BE/src/revisions/strategies/resource/resource.config.ts`).
 
 ### FR-05: Authenticate and save a pathway (P0)
 
@@ -294,7 +294,7 @@ Many web gaps are **frontend-only**: the backend already has the endpoint or dat
 - [x] "Report a problem" is reachable from the account menu, the top nav, and career, roadmap, step and resource screens.
   - **Backend:** ✅ `POST /feedback`. 🔄 It now records the signed-in submitter.
 - [ ] **Partial — Reports carry enough context; contact details are optional.**
-  - Step and resource names go only into the message text.
+  - 🔄 30 Nov: resource reports now send the resource as `targetType`/`targetId`. Step and outlook reports still put the item's name only in the message text.
   - The contact email is pre-filled with the account email.
   - **Backend:** ✅ Accepts `targetType`/`targetId`.
 - [x] Clear success and failure states, and the admin Reports view uses the server.

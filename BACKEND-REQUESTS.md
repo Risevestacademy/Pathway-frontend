@@ -9,6 +9,7 @@ These are changes the frontend needs from the backend to close gaps in [PRD-AUDI
 | R-01 | Return the career's education and certification notes | FR-02.1 | `GET /careers/:id` | Open |
 | R-02 | Return the source's name, link and check date with each outlook figure | FR-02.2 | `GET /careers/:id` | Open |
 | R-03 | Refuse to publish a career with no roadmap steps | FR-03.1 | `POST /admin/sessions/:sessionId/publish` | Open |
+| R-04 | Give a certification's cost a currency | FR-04.1 | Resource schema; `GET /careers/:id/pathway`, `/pathways/:id/resources` | Open |
 
 ---
 
@@ -111,3 +112,40 @@ As a result, the web builds "entry considerations" only from key skills and cour
 **Frontend follow-up:** none needed for learners. The career page already shows "Roadmap coming soon" if it ever happens. Once the web admin uses `/admin/sessions` (FR-07), it shows the blocker message like any other.
 
 **Done when:** publishing a session for a career with no steps fails with `NO_PATHWAY_STEPS`, and publishing one that adds at least one step succeeds.
+
+---
+
+## R-04: Give a certification's cost a currency
+
+**PRD:** FR-04, first criterion: "Steps link to relevant resources with title, provider, destination, and free/paid/unknown cost label. **Certification or exam costs are distinguished from course access** where known." Also §7: Resource needs "cost label, certification notes".
+
+**Today:**
+- `Resource.certificationCost` is a `Decimal` with no currency.
+- It's returned as a bare string, such as `"150.00"`, by:
+  - `GET /careers/:id/pathway`;
+  - the `/pathways/:pathwayId/resources` reads;
+  - the resource revision strategy.
+- So the web can only show "Certification: 150.00": it can't tell whether that's US dollars, naira or pounds, and can't format it as money.
+
+**Request:** store and return a currency alongside the cost:
+- **Schema:** add `certificationCurrency String?` to `Resource`, an ISO 4217 code such as `"USD"` or `"NGN"`.
+- **Rule:** it's required when `certificationCost` is set.
+- **Responses:** return it next to `certificationCost` wherever that field is returned today.
+- **Revisions:** make it editable through the `RESOURCE` revision strategy, validated as a three-letter code.
+- **OpenAPI:** update the baseline.
+
+```jsonc
+{
+  "id": "…",
+  "type": "CERTIFICATION",
+  "costStatus": "PAID",
+  "certificationCost": "150.00",
+  "certificationCurrency": "USD"
+}
+```
+
+**Frontend follow-up:**
+- Format the cost as money, e.g. "Certification exam: $150", on the public resource card and in My Pathway.
+- Show "currency unspecified" when the currency is missing.
+
+**Done when:** every resource with a `certificationCost` returns its `certificationCurrency`, and existing seeded costs have one set.
