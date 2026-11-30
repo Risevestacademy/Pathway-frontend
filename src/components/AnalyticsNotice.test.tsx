@@ -9,6 +9,8 @@ const { initAnalytics } = vi.hoisted(() => ({
 
 vi.mock("../lib/monitoring/events", () => ({
   initAnalytics,
+  // Signing in identifies the account (lib/monitoring/analyticsUser).
+  analytics: { identify: vi.fn(), logout: vi.fn() },
 }));
 
 vi.mock("../lib/monitoring/analyticsConfig", () => ({

@@ -214,6 +214,7 @@ export function TaskBriefScreen({
           <ReportIssueLink
             section="PATHWAY"
             careerId={careerId}
+            item={{ type: "TASK", id: task.id }}
             subject={task.title}
             about={about}
           />

@@ -5,6 +5,7 @@ import { ExternalLinkButton, LinkButton } from "../../../components/ui/Button";
 import { analytics } from "@/lib/monitoring/events";
 import { ReportIssueLink } from "../../feedback/components/ReportIssueLink";
 import type { Resource } from "../../resources/resources.types";
+import { reportItemFor } from "../../resources/resources.utils";
 import { BackLinkTo } from "../../skillCheck/components/BackLink";
 import { useResourceTicks } from "../hooks/useResourceTicks";
 import { formatCheckedDate, type ResourceDetail } from "../resourceDetail.utils";
@@ -45,7 +46,8 @@ export function ResourceDetailScreen({
   careerTitle: string;
   detail: ResourceDetail;
 }) {
-  const { step, resource, description, outcomes, usageNote, lastChecked, estimatedWeeks, nextTask } = detail;
+  const { step, resource, description, outcomes, usageNote, rationale, lastChecked, estimatedWeeks, nextTask } =
+    detail;
   const { isTicked, isUnsaved, toggle } = useResourceTicks(careerId);
 
   const trackOpened = () =>
@@ -89,6 +91,11 @@ export function ResourceDetailScreen({
                   </li>
                 ))}
               </ol>
+            </InfoCard>
+          )}
+          {rationale && (
+            <InfoCard title="Why this resource">
+              <p className="text-base text-ink">{rationale}</p>
             </InfoCard>
           )}
           {usageNote && (
@@ -135,7 +142,7 @@ export function ResourceDetailScreen({
             Opens on the provider’s site. Opening it does not mark it done.
           </p>
           <p className="text-sm text-ink-muted">{weeks(estimatedWeeks)}</p>
-          <p className="text-sm text-ink-muted">Last checked {formatCheckedDate(lastChecked)}</p>
+          <p className="text-sm text-ink-muted">Link last checked {formatCheckedDate(lastChecked)}</p>
 
           <label className="flex cursor-pointer items-start gap-3 border-t border-line pt-4">
             <input
@@ -156,6 +163,7 @@ export function ResourceDetailScreen({
               subject={resource.title}
               section="RESOURCES"
               careerId={careerId}
+              item={reportItemFor(resource)}
               about={[careerTitle, step?.title, resource.title].filter(Boolean).join(" · ")}
             />
           </div>

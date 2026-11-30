@@ -2,7 +2,9 @@ import { Card } from "./OpportunityPage";
 import type { Opportunity } from "../opportunities.type";
 import { Button } from "@/components/ui/Button";
 import { Bookmark, ExternalLink } from "lucide-react";
-import { getDaysLeft, formatDate } from "../opportunities.util";
+import { deadlineLabel, getDaysLeft, formatDate } from "../opportunities.util";
+import { ListingFacts } from "./ListingFacts";
+import { ReportListingLink } from "./ReportListingLink";
 import { cn } from "cn";
 import { analytics } from "@/lib/monitoring/events";
 import { useSaveOpportunity, useRemoveOpportunity } from "../hooks/useSave";
@@ -53,18 +55,7 @@ export default function ApplicationOpen({
           </Card>
         </Card>
 
-        {/* <Card className="rounded-3xl">
-          <h3 className="text-[20px] font-medium leading-[100%]">
-            Who it is for
-          </h3>
-          <Card className="rounded-[16px]">
-            <ul className="flex flex-col gap-3">
-              {opportunity.whoIsItFor.map((each, idx) => (
-                <ListItem key={idx} text={each} idx={idx} />
-              ))}
-            </ul>
-          </Card>
-        </Card> */}
+        <ListingFacts opportunity={opportunity} />
 
         <Card className="rounded-3xl">
           <h3 className="text-[20px] font-medium leading-[100%]">
@@ -72,13 +63,18 @@ export default function ApplicationOpen({
           </h3>
           <Card className="rounded-[16px] gap-2.5">
             <p className="font-medium text-body-md leading-[100%] text-[rgba(71,71,71,1)]">
-              {opportunity.pay}
+              {opportunity.pay || "Pay not given"}
             </p>
             <p className="font-normal leading-[100%] text-[rgba(118,118,118,1)]">
-              Start: {formatDate(opportunity.startDate)}
+              Start: {formatDate(opportunity.startDate) ?? "not given"}
+            </p>
+            <p className="font-normal leading-[100%] text-[rgba(118,118,118,1)]">
+              {deadlineLabel(opportunity.deadline)}
             </p>
           </Card>
         </Card>
+
+        <ReportListingLink opportunity={opportunity} />
       </div>
 
       <aside className=" lg:max-w-87.5 xl:max-w-112.5 flex flex-col gap-4">
@@ -123,12 +119,12 @@ export default function ApplicationOpen({
             <ExternalLink className="size-4" aria-hidden />
           </a>
 
-          {daysLeft === 0 ||
-            (daysLeft && (
-              <p className="text-[rgba(118,118,118,1)] text-center">
-                Application closes in {daysLeft} {daysLeft > 1 ? "days" : "day"}
-              </p>
-            ))}
+          <p className="text-[rgba(118,118,118,1)] text-center">
+            {deadlineLabel(opportunity.deadline)}
+            {daysLeft !== undefined && daysLeft > 0 && (
+              <> · {daysLeft} {daysLeft > 1 ? "days" : "day"} left</>
+            )}
+          </p>
         </Card>
 
         <Button

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { careers } from "../../test/fixtures/careers.fixture";
 import { DATA, FRONTEND, detailFor } from "../../test/fixtures/careersApi.fixture";
-import type { PublicCareerDetailDto } from "./career.types";
+import type { PublicCareerDetailDto, PublicCareerOutlookDto } from "./career.types";
 import {
   describeSource,
   formatMoney,
@@ -42,7 +42,102 @@ describe("toCareer", () => {
 
     expect(stats.find((s) => s.kind === "salary-median")).toMatchObject({ value: 78000, currency: "USD" });
     expect(stats.find((s) => s.kind === "employment-projection")).toMatchObject({ value: 11 });
-    expect(stats.find((s) => s.kind === "demand")).toMatchObject({ value: "Moderate" });
+    expect(stats.find((s) => s.kind === "demand")).toMatchObject({ value: "Medium" });
+  });
+
+  describe("outlook figures (FR-02)", () => {
+    const row = (overrides: Partial<PublicCareerOutlookDto>): PublicCareerOutlookDto => ({
+      id: "o1",
+      type: "SALARY",
+      geography: "United States",
+      sourceId: null,
+      period: "2024",
+      median: "90000",
+      percentile25: "70000",
+      percentile75: "110000",
+      currency: "USD",
+      payPeriod: "year",
+      grossOrNet: "gross",
+      experienceLevel: null,
+      baseYear: null,
+      baseValue: null,
+      projectedYear: null,
+      projectedValue: null,
+      growthPercent: null,
+      demandLevel: null,
+      ...overrides,
+    });
+    const statsFor = (...rows: PublicCareerOutlookDto[]) =>
+      toCareer({ ...publicDetail(DATA), projection: rows }, DATA).stats;
+
+    it("says each figure's meaning", () => {
+      const stats = statsFor(row({}));
+
+      expect(stats.find((s) => s.kind === "salary-median")?.meaning).toMatch(/^Median pay: half of workers earn more/);
+      expect(stats.find((s) => s.kind === "salary-range")?.meaning).toMatch(/25th to the 75th percentile/);
+    });
+
+    it("leaves a missing pay period unspecified instead of calling it a year", () => {
+      const median = statsFor(row({ payPeriod: null })).find((s) => s.kind === "salary-median");
+
+      expect(median).toMatchObject({ payPeriod: "unspecified" });
+    });
+
+    it("keeps pay with no currency as unavailable instead of dropping it", () => {
+      const stats = statsFor(row({ currency: null }));
+
+      expect(stats.find((s) => s.kind === "salary-median")).toMatchObject({ value: null, currency: "" });
+      expect(stats.find((s) => s.kind === "salary-range")).toMatchObject({
+        low: { value: null },
+        high: { value: null },
+      });
+    });
+
+    it("keeps a demand row with no level as unavailable", () => {
+      const demand = statsFor(row({ type: "DEMAND", median: null, currency: null })).find((s) => s.kind === "demand");
+
+      expect(demand).toMatchObject({ value: null, geography: "United States" });
+    });
+
+    it("keeps a growth row with no figures as unavailable", () => {
+      const projection = statsFor(row({ type: "EMPLOYMENT_GROWTH", median: null, currency: null })).find(
+        (s) => s.kind === "employment-projection",
+      );
+
+      expect(projection).toMatchObject({ value: null, meaning: "Projected change in jobs" });
+    });
+
+    it("names the years a projection runs between", () => {
+      const projection = statsFor(
+        row({
+          type: "EMPLOYMENT_GROWTH",
+          baseYear: 2023,
+          baseValue: 208,
+          projectedYear: 2033,
+          projectedValue: 225,
+          growthPercent: "8",
+        }),
+      ).find((s) => s.kind === "employment-projection");
+
+      expect(projection).toMatchObject({
+        value: 8,
+        years: { base: 2023, projected: 2033 },
+        meaning: "Projected change in jobs, 2023–2033",
+        seriesUnit: "thousand jobs",
+      });
+    });
+
+    it("keeps every place's figures, each with its own geography", () => {
+      const stats = statsFor(
+        row({ type: "DEMAND", geography: "United States", demandLevel: "HIGH" }),
+        row({ id: "o2", type: "DEMAND", geography: "Lagos, Nigeria", demandLevel: "LOW" }),
+      ).filter((s) => s.kind === "demand");
+
+      expect(stats.map((s) => [s.geography, s.value])).toEqual([
+        ["United States", "High"],
+        ["Lagos, Nigeria", "Low"],
+      ]);
+    });
   });
 
   it("lists the courses and certifications it recommends", () => {

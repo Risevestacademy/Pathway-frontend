@@ -213,7 +213,8 @@ describe("AppTopNav", () => {
 
     await userEvent.click(screen.getByRole("menuitem", { name: "Send feedback" }));
     expect(screen.getByRole("dialog", { name: "Send feedback" })).toBeTruthy();
-    expect((screen.getByLabelText("Email for a reply (optional)") as HTMLInputElement).value).toBe("ada@example.com");
+    // Never pre-filled: a signed-in learner's reply reaches their notifications (PRD FR-08).
+    expect((screen.getByLabelText("Email for a reply (optional)") as HTMLInputElement).value).toBe("");
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
     await userEvent.click(screen.getByRole("button", { name: "Account menu" }));

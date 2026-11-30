@@ -55,6 +55,7 @@ const detail: ResourceDetail = {
   description: "A collection of the main psychological principles.",
   outcomes: ["UX laws", "Visual hierarchy"],
   usageNote: "Read two or three laws at a time.",
+  rationale: "The clearest short guide to the principles this step covers.",
   lastChecked: "2026-09-12",
   estimatedWeeks: 2,
   nextTask: { id: "t1", title: "Build a typed API client", goal: "Practise generics", estimatedWeeks: 1 },
@@ -110,8 +111,17 @@ describe("ResourceDetailScreen", () => {
     expect(within(card).getByText("Read two or three laws at a time.")).toBeTruthy();
   });
 
+  it("says why the resource was chosen", () => {
+    screenOf();
+
+    const card = screen.getByRole("region", { name: "Why this resource" });
+    expect(within(card).getByText("The clearest short guide to the principles this step covers.")).toBeTruthy();
+  });
+
   it("leaves out a card when the backend has nothing for it", () => {
-    screenOf({ description: null, outcomes: [], usageNote: null, nextTask: null });
+    screenOf({ description: null, outcomes: [], usageNote: null, rationale: null, nextTask: null });
+
+    expect(screen.queryByRole("region", { name: "Why this resource" })).toBeNull();
 
     expect(screen.queryByRole("region", { name: "What it covers" })).toBeNull();
     expect(screen.queryByRole("region", { name: "What you'll learn" })).toBeNull();
@@ -210,7 +220,7 @@ describe("ResourceDetailScreen", () => {
     screenOf();
 
     expect(screen.getByText("Opens on the provider’s site. Opening it does not mark it done.")).toBeTruthy();
-    expect(screen.getByText("Last checked 12 Sep 2026")).toBeTruthy();
+    expect(screen.getByText("Link last checked 12 Sep 2026")).toBeTruthy();
   });
 
   it("lets them report a problem with the resource", () => {

@@ -189,6 +189,7 @@ function StepRoute() {
           subject="this step"
           section="PATHWAY"
           careerId={career.id}
+          item={{ type: "PATHWAY_STEP", id: step.stepId }}
           about={`${career.title} · Step ${number}, ${step.title}`}
         />
       )}

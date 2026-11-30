@@ -82,25 +82,37 @@ export default function ExplorePage() {
                 action={<LandingButton onClick={() => void careers.refetch()}>{EXPLORE_LIST.retry}</LandingButton>}
               />
             ) : careers.isPending ? (
-              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-                {Array.from({ length: 4 }, (_, i) => (
-                  <ExploreCareerCardSkeleton key={i} />
-                ))}
+              <div role="status">
+                <p className="mb-5 text-base text-grey-600">{EXPLORE_LIST.loading}</p>
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                  {Array.from({ length: 4 }, (_, i) => (
+                    <ExploreCareerCardSkeleton key={i} />
+                  ))}
+                </div>
               </div>
+            ) : visible.length === 0 && !hasFilters ? (
+              <StateMessage
+                icon={SearchX}
+                title={EXPLORE_LIST.noCareersTitle}
+                body={EXPLORE_LIST.noCareersBody}
+                action={
+                  <LandingButton variant="secondary" onClick={() => void careers.refetch()}>
+                    {EXPLORE_LIST.checkAgain}
+                  </LandingButton>
+                }
+              />
             ) : visible.length === 0 ? (
               <StateMessage
                 icon={SearchX}
                 title={EXPLORE_LIST.emptyTitle}
                 body={EXPLORE_LIST.emptyBody}
                 action={
-                  hasFilters ? (
-                    <LandingButton
-                      variant="secondary"
-                      onClick={() => setSearch({ q: undefined, level: undefined, field: undefined })}
-                    >
-                      {EXPLORE_LIST.clearFilters}
-                    </LandingButton>
-                  ) : undefined
+                  <LandingButton
+                    variant="secondary"
+                    onClick={() => setSearch({ q: undefined, level: undefined, field: undefined })}
+                  >
+                    {EXPLORE_LIST.clearFilters}
+                  </LandingButton>
                 }
               />
             ) : (

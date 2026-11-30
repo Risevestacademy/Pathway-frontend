@@ -9,11 +9,26 @@ export type FeedbackSection = "CAREER_DETAILS" | "OUTLOOK" | "PATHWAY" | "RESOUR
 /** POST /feedback caps the description at this many characters. */
 export const FEEDBACK_DESCRIPTION_MAX = 2000;
 
+/** What a report is about, so it reaches the right item. The backend checks it exists and is visible. */
+export type FeedbackTargetType =
+  | "CAREER"
+  | "PATHWAY"
+  | "PATHWAY_STAGE"
+  | "PATHWAY_STEP"
+  | "RESOURCE"
+  | "TASK"
+  | "OUTLOOK"
+  | "CERTIFICATION"
+  | "OTHER";
+
 export interface SubmitFeedbackInput {
   category: FeedbackCategory;
   description: string;
   section: FeedbackSection;
   careerId?: string;
+  /** With targetId, the exact item the report is about. Leave both out to report the career. */
+  targetType?: FeedbackTargetType;
+  targetId?: string;
   /** Optional: a reply address. The backend stores it but never logs it. */
   userEmail?: string;
   platform: "WEB";

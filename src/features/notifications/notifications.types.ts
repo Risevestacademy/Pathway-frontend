@@ -1,6 +1,6 @@
 /**
- * The kinds of notification the design shows. There is no notifications endpoint yet, so these
- * names are ours: rename them to match the backend's once it exists.
+ * The kinds of notification the design shows, each with its own icon. The backend's types map
+ * onto these in `toAppNotification`.
  */
 export type NotificationKind =
   | "OPENING"

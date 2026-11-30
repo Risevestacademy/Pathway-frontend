@@ -153,7 +153,7 @@ export const FAQS: readonly Faq[] = [
     id: "setup-time",
     question: "How long does setup take?",
     answer:
-      "About 3 minutes. You can skip any question and finish later in your profile.",
+      "About 3 minutes. You can skip any question. Once you have an account, add or change your details in your profile.",
   },
   {
     id: "get-job",

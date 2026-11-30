@@ -53,6 +53,7 @@ export function UpNextCard({
 
       <StartStepButton
         careerId={careerId}
+        stepId={step.id}
         stepNumber={step.number}
         started={started}
         activation={activation}

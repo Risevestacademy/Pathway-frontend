@@ -17,6 +17,8 @@ interface SkillsInputProps {
   max?: number;
   onChange: (values: string[]) => void;
   disabled?: boolean;
+  /** What is being chosen, for the button and the limit text. Defaults to "skills". */
+  noun?: string;
 }
 
 export function SkillsInput({
@@ -25,6 +27,7 @@ export function SkillsInput({
   max = Infinity,
   onChange,
   disabled = false,
+  noun = "skills",
 }: SkillsInputProps) {
   const [open, setOpen] = useState(false);
   const helperId = useId();
@@ -77,11 +80,11 @@ export function SkillsInput({
               <button
                 type="button"
                 disabled={disabled}
-                aria-label="Select skills"
+                aria-label={`Select ${noun}`}
                 aria-describedby={Number.isFinite(max) ? helperId : undefined}
                 className="min-h-6 min-w-24 flex-1 cursor-pointer text-left text-body-md text-ink-muted focus-visible:outline-none disabled:cursor-not-allowed"
               >
-                {shown.length === 0 ? "Select skills" : ""}
+                {shown.length === 0 ? `Select ${noun}` : ""}
               </button>
             </PopoverTrigger>
           </div>
@@ -120,8 +123,8 @@ export function SkillsInput({
       {Number.isFinite(max) && (
         <HelperText id={helperId} aria-live="polite" className="mt-1">
           {atLimit
-            ? `Limit reached: ${max} of ${max} skills`
-            : `You can add up to ${max} skills`}
+            ? `Limit reached: ${max} of ${max} ${noun}`
+            : `You can add up to ${max} ${noun}`}
         </HelperText>
       )}
     </div>

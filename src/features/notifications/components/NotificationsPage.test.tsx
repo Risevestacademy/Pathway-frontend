@@ -4,6 +4,15 @@ import userEvent from "@testing-library/user-event";
 import type { AppNotification } from "../notifications.types";
 import { NotificationsPage } from "./NotificationsPage";
 
+vi.mock("@tanstack/react-router", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tanstack/react-router")>()),
+  Link: ({ children, to, className }: { children: React.ReactNode; to: string; className?: string }) => (
+    <a href={to} className={className}>
+      {children}
+    </a>
+  ),
+}));
+
 afterEach(cleanup);
 
 const NOW = new Date(2026, 10, 18, 12, 0, 0);
@@ -100,11 +109,55 @@ describe("NotificationsPage", () => {
     expect(screen.queryByRole("button", { name: "Mark all read" })).toBeNull();
   });
 
-  it("keeps Notification settings visible but unavailable until there is a settings page", () => {
+  it("links Notification settings to the settings page", () => {
     render(<NotificationsPage notifications={[]} now={NOW} />);
 
-    const settings = screen.getAllByRole("button", { name: "Notification settings" });
+    const settings = screen.getAllByRole("link", { name: "Notification settings" });
     expect(settings.length).toBeGreaterThan(0);
-    expect(settings.every((button) => (button as HTMLButtonElement).disabled)).toBe(true);
+    expect(settings.every((link) => link.getAttribute("href") === "/settings")).toBe(true);
+  });
+
+  it("marks one notification read from its row", async () => {
+    const onMarkRead = vi.fn();
+    render(
+      <NotificationsPage
+        notifications={[item("a"), item("b", { read: true })]}
+        onMarkRead={onMarkRead}
+        now={NOW}
+      />,
+    );
+
+    const buttons = screen.getAllByRole("button", { name: /^Mark as read/ });
+    expect(buttons).toHaveLength(1);
+    await userEvent.click(buttons[0]);
+
+    expect(onMarkRead).toHaveBeenCalledWith("a");
+  });
+
+  it("counts unread from the server, which can be more than the loaded list holds", () => {
+    render(<NotificationsPage notifications={[item("a")]} unreadCount={12} onMarkAllRead={vi.fn()} now={NOW} />);
+
+    expect(screen.getByRole("tab", { name: /Unread/ }).textContent).toContain("12");
+  });
+
+  it("offers older notifications when there are more to load", async () => {
+    const onLoadMore = vi.fn();
+    render(<NotificationsPage notifications={[item("a")]} hasMore onLoadMore={onLoadMore} now={NOW} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Show older notifications" }));
+
+    expect(onLoadMore).toHaveBeenCalledOnce();
+  });
+
+  it("says when it is loading, and offers a retry when loading fails", async () => {
+    const { unmount } = render(<NotificationsPage status="loading" now={NOW} />);
+    expect(screen.getByText("Loading your notifications…")).toBeTruthy();
+    unmount();
+
+    const onRetry = vi.fn();
+    render(<NotificationsPage status="error" onRetry={onRetry} now={NOW} />);
+    expect(screen.getByText("We couldn’t load your notifications")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(onRetry).toHaveBeenCalledOnce();
   });
 });

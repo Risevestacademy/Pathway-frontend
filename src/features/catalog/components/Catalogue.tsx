@@ -129,6 +129,7 @@ export default function Catalogue() {
                 interestLabel={interestLabel}
                 levelLabel={levelLabel}
                 onShowAll={() => setSelectedView("all")}
+                onRetry={() => void refetch()}
               />
             ) : matches.length === 0 ? (
               <StateMessage
@@ -142,12 +143,55 @@ export default function Catalogue() {
                 }
               />
             ) : (
-              <CareerGrid careers={matches} />
+              <>
+                {view === "recommended" && interestLabel && (
+                  <RecommendationReason
+                    levelLabel={levelLabel}
+                    interestLabel={interestLabel}
+                    onShowAll={() => setSelectedView("all")}
+                  />
+                )}
+                <CareerGrid careers={matches} />
+              </>
             )}
           </div>
         )}
       </div>
     </CareerFrame>
+  );
+}
+
+/**
+ * Why these careers are recommended (PRD FR-11). The rule is the level and interest they
+ * chose, so naming both explains it fully; every other career stays one click away.
+ */
+function RecommendationReason({
+  levelLabel,
+  interestLabel,
+  onShowAll,
+}: {
+  levelLabel: string | undefined;
+  interestLabel: string;
+  onShowAll: () => void;
+}) {
+  return (
+    <p className="mb-4 text-body-md text-ink-muted">
+      Recommended because {levelLabel ? "they match your level, " : "they match your interest, "}
+      {levelLabel && (
+        <>
+          <span className="font-medium text-ink">{levelLabel}</span>, and your interest,{" "}
+        </>
+      )}
+      <span className="font-medium text-ink">{interestLabel}</span>. Change them with the filters above, or{" "}
+      <button
+        type="button"
+        onClick={onShowAll}
+        className="focus-ring cursor-pointer rounded font-medium text-brand-600 underline underline-offset-2"
+      >
+        see all careers
+      </button>
+      .
+    </p>
   );
 }
 
@@ -197,8 +241,9 @@ function CareerCard({ career }: { career: CareerListItem }) {
 
 function LoadingGrid() {
   return (
-    <div role="status" aria-label="Loading careers">
-      <ul className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+    <div role="status">
+      <p className="mb-4 text-body-md text-ink-muted">Loading careers…</p>
+      <ul aria-hidden className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 6 }, (_, i) => (
           <li key={i}>
             <Card className="p-6">

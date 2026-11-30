@@ -10,19 +10,23 @@ const describe = (step: PathwayStepDto): string =>
 /**
  * One card for each pathway the person has saved, the active one first.
  *
- * The active pathway says exactly which step is next. For the others the server
- * gives only how many steps are done, so the step they are at is the one after
- * those, by number. Descriptions come from the career's own roadmap.
+ * The step each card is at is the one the server suggests next: from the active
+ * pathway's progress, or from each other pathway's own progress read. Only when that
+ * read is missing is it the step after those completed, by number. Descriptions come
+ * from the career's own roadmap.
  */
 export function buildPathwayCards({
   saved,
   active,
   pathways,
+  nextStepIds = {},
 }: {
   saved: SavedPathwayDto[];
   active: ActivePathwayDto | null | undefined;
   /** Each saved career's roadmap, by career id, once it has loaded. */
   pathways: Record<string, PublicPathway>;
+  /** For pathways that aren't active, the step the server suggests next, by career id. */
+  nextStepIds?: Record<string, string | null>;
 }): PathwayCardProps[] {
   const ordered = [...saved].sort((a, b) => Number(b.isActive) - Number(a.isActive));
 
@@ -38,7 +42,11 @@ export function buildPathwayCards({
         currentStep = { title: next.title, description: detail ? describe(detail) : "" };
       }
     } else {
-      const step = steps[progress.completed];
+      const suggested = nextStepIds[career.id];
+      const step =
+        suggested !== undefined
+          ? steps.find((candidate) => candidate.id === suggested)
+          : steps[progress.completed];
       if (step) currentStep = { title: step.title, description: describe(step) };
     }
 

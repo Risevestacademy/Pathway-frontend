@@ -1,6 +1,5 @@
 import { useId } from "react";
 import type { ReactNode } from "react";
-import { Tag } from "../../skillCheck/components/Tag";
 
 export function ProfileSection({
   title,
@@ -26,20 +25,5 @@ export function ProfileSection({
       </div>
       {children}
     </section>
-  );
-}
-
-export function ComingSoonSection({ title, description }: { title: string; description: string }) {
-  return (
-    <ProfileSection
-      title={title}
-      action={
-        <Tag tone="neutral" className="font-medium">
-          Coming soon
-        </Tag>
-      }
-    >
-      <p className="text-sm leading-5 text-grey-600">{description}</p>
-    </ProfileSection>
   );
 }

@@ -2,7 +2,7 @@ import type {
   PathwayResourceDetailDto,
   PathwayResourcesDto,
 } from "../../lib/api/pathwayResources.api";
-import { resourceKindMap } from "../resources/resources.utils";
+import { costLabelFor, resourceKindMap } from "../resources/resources.utils";
 import type { Resource } from "../resources/resources.types";
 
 export interface ResourceDetail {
@@ -15,6 +15,8 @@ export interface ResourceDetail {
   outcomes: string[];
   /** How the step uses it, or null when there's no step to say. */
   usageNote: string | null;
+  /** Why a reviewer chose it for the step, or null when none is recorded. */
+  rationale: string | null;
   /** When it was last checked, as the backend gave it. */
   lastChecked: string;
   estimatedWeeks: number;
@@ -43,9 +45,14 @@ export function findResourceStep(
 }
 
 /** The detail page's view of the backend's resource read, with the step it was opened under. */
+/**
+ * `rationale` comes from the career's pathway (GET /careers/:id/pathway), since the
+ * resource read itself doesn't carry it.
+ */
 export function buildResourceDetail(
   read: PathwayResourceDetailDto,
   step: ResourceDetail["step"],
+  rationale: string | null = null,
 ): ResourceDetail {
   return {
     step,
@@ -55,12 +62,12 @@ export function buildResourceDetail(
       provider: read.provider,
       kind: resourceKindMap[read.type],
       url: read.url,
-      costLabel:
-        read.costStatus === "UNKNOWN" ? "Cost unknown" : `Course: ${read.costStatus.toLowerCase()}`,
+      costLabel: costLabelFor(read.type, read.costStatus),
     },
     description: read.description?.trim() || null,
     outcomes: read.outcomes,
     usageNote: read.usageNote?.trim() || null,
+    rationale: rationale?.trim() || null,
     lastChecked: read.lastCheckedDate,
     estimatedWeeks: read.estimatedWeeks,
     nextTask: read.nextTask ?? null,

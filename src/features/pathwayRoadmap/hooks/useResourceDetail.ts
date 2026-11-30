@@ -61,11 +61,19 @@ export function useResourceDetail(
   if (detailQuery.isPending) return { state: { kind: "loading" }, retry };
   if (!detailQuery.data) return { state: { kind: "not-found" }, retry };
 
+  // The resource read has no curation rationale; the career's pathway, already loaded, does.
+  const rationale =
+    roadmap.kind === "ready"
+      ? (roadmap.pathway.steps
+          .flatMap((pathwayStep) => pathwayStep.resources)
+          .find((resource) => resource.id === resourceId)?.curationRationale ?? null)
+      : null;
+
   return {
     state: {
       kind: "ready",
       careerTitle: roadmap.kind === "ready" ? roadmap.careerTitle : "",
-      detail: buildResourceDetail(detailQuery.data, step),
+      detail: buildResourceDetail(detailQuery.data, step, rationale),
     },
     retry,
   };

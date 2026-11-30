@@ -140,3 +140,64 @@ export const pathways: Record<string, unknown> = {
     },
   },
 };
+
+type FixtureOutlook = {
+  type: string;
+  geography: string;
+  period: string;
+  experienceLevel: string | null;
+  median: string | null;
+  currency: string | null;
+  payPeriod: string | null;
+  grossOrNet: string | null;
+  demandLevel: string | null;
+};
+
+/** GET /careers/compare?ids=a,b, built from the same careers as GET /careers/{id}. */
+export function comparisonFor(firstId: string, secondId: string) {
+  const careerOf = (id: string) => {
+    const detail = details[id as keyof typeof details];
+    const rows = (detail?.projection ?? []) as FixtureOutlook[];
+    const salary = rows.find((row) => row.type === "SALARY");
+    const demand = rows.find((row) => row.type === "DEMAND");
+    return {
+      id,
+      title: detail?.overview.title ?? "",
+      salary: salary
+        ? {
+            geography: salary.geography,
+            period: salary.period,
+            experienceLevel: salary.experienceLevel,
+            median: salary.median,
+            currency: salary.currency,
+            payPeriod: salary.payPeriod,
+            grossOrNet: salary.grossOrNet,
+            source: { name: "Bureau of Labor Statistics", url: "https://www.bls.gov/ooh/" },
+          }
+        : null,
+      demand: demand
+        ? {
+            geography: demand.geography,
+            period: demand.period,
+            demandLevel: demand.demandLevel,
+            source: { name: "Bureau of Labor Statistics", url: null },
+          }
+        : null,
+    };
+  };
+  const [a, b] = [careerOf(firstId), careerOf(secondId)];
+  const verdict = (x: Record<string, unknown> | null, y: Record<string, unknown> | null, fields: string[]) => {
+    if (!x || !y) return { comparable: false, reasons: ["MISSING_VALUE"] };
+    const reasons = fields.filter((field) => x[field] !== y[field]).map((field) =>
+      ({ geography: "GEOGRAPHY", period: "PERIOD", currency: "CURRENCY", payPeriod: "PAY_PERIOD" })[field],
+    );
+    return { comparable: reasons.length === 0, reasons };
+  };
+  return {
+    careers: [a, b],
+    outlook: {
+      salary: verdict(a.salary, b.salary, ["geography", "period", "currency", "payPeriod"]),
+      demand: verdict(a.demand, b.demand, ["geography", "period"]),
+    },
+  };
+}

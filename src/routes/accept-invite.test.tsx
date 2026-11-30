@@ -15,7 +15,7 @@ vi.mock("../lib/api/auth.api", () => ({
   ensureAuthHydrated: () => ensureAuthHydrated(),
   logout: vi.fn(),
 }));
-vi.mock("../lib/monitoring/events", () => ({ analytics: { logout: vi.fn() } }));
+vi.mock("../lib/monitoring/events", () => ({ analytics: { identify: vi.fn(), logout: vi.fn() } }));
 
 import { Route } from "./accept-invite";
 

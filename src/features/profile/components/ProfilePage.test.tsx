@@ -21,8 +21,52 @@ const catalogue = [
   { id: "k3", name: "Prototyping", description: null },
 ];
 const meWithSkills = { ...me, skills: [{ id: "k1", name: "Figma" }, { id: "k2", name: "User research" }] };
+const fields = [
+  { id: "f1", name: "Software", slug: "software" },
+  { id: "f2", name: "Design", slug: "design" },
+];
+const onboardingOptions = {
+  educationLevels: [
+    { value: "BACHELOR_IN_PROGRESS", label: "Bachelor's (in progress)" },
+    { value: "BACHELOR", label: "Bachelor's degree" },
+  ],
+  internshipOptions: [
+    { value: "NONE", label: "None" },
+    { value: "ONE", label: "One" },
+  ],
+  experienceOptions: [
+    { value: "ZERO", label: "No experience" },
+    { value: "UNDER_ONE", label: "Less than a year" },
+  ],
+  skills: [],
+  fields,
+};
 
-beforeAll(() => server.listen({ onUnhandledRequest: "bypass" }));
+type PatchBody = Record<string, unknown> & {
+  firstName?: string;
+  lastName?: string | null;
+  careerInterests?: string[] | null;
+};
+
+/** What PATCH /users/me answers: the profile with the sent fields applied. */
+function patchedProfile(body: PatchBody) {
+  const next: Record<string, unknown> = { ...meWithSkills, ...body };
+  if ("firstName" in body) {
+    next.fullName = [body.firstName, body.lastName].filter(Boolean).join(" ");
+  }
+  if ("careerInterests" in body) {
+    next.careerInterests = fields.filter((field) => body.careerInterests?.includes(field.slug));
+  }
+  return next;
+}
+
+beforeAll(() => {
+  server.listen({ onUnhandledRequest: "bypass" });
+  // The Radix selects use pointer capture and scrolling, which jsdom lacks.
+  Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.releasePointerCapture ??= () => {};
+  Element.prototype.scrollIntoView ??= () => {};
+});
 beforeEach(() => {
   patched = [];
   putSkills = [];
@@ -35,10 +79,12 @@ beforeEach(() => {
     }),
     http.get("*/me/active-pathway", () => HttpResponse.json(active)),
     http.patch("*/users/me", async ({ request }) => {
-      const body = (await request.json()) as { firstName: string; lastName: string | null };
+      const body = (await request.json()) as PatchBody;
       patched.push(body);
-      return HttpResponse.json({ ...me, ...body, fullName: [body.firstName, body.lastName].filter(Boolean).join(" ") });
+      return HttpResponse.json(patchedProfile(body));
     }),
+    http.get("*/onboarding/options", () => HttpResponse.json(onboardingOptions)),
+    http.get("*/fields", () => HttpResponse.json(fields)),
     ...apiHandlers(),
   );
   signIn();
@@ -72,13 +118,76 @@ describe("Profile page", () => {
     expect(screen.getByRole("link", { name: "Go to My Pathway" }).getAttribute("href")).toBe("/my-pathway/c1/overview");
   });
 
-  it("marks the sections that cannot be saved yet", async () => {
+  it("shows education, experience and career interests with nothing added yet", async () => {
     await renderAt("/profile");
 
     for (const title of ["Education", "Experience", "Career interests"]) {
       expect(await screen.findByRole("heading", { name: title })).toBeTruthy();
     }
-    expect(screen.getAllByText("Coming soon")).toHaveLength(3);
+    expect(screen.queryByText("Coming soon")).toBeNull();
+    expect(screen.getAllByText("Nothing added yet.")).toHaveLength(3);
+  });
+
+  it("saves education to the account, sending only what changed", async () => {
+    await renderAt("/profile");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Add education" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Level of study" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Bachelor's degree" }));
+    await userEvent.type(screen.getByLabelText("Course of study"), "  Computer Science ");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByText("Education saved.")).toBeTruthy();
+    expect(patched).toEqual([{ educationLevel: "BACHELOR", courseOfStudy: "Computer Science" }]);
+    expect(screen.getByText("Bachelor's degree")).toBeTruthy();
+    expect(screen.getByText("Computer Science")).toBeTruthy();
+  });
+
+  it("saves experience to the account", async () => {
+    await renderAt("/profile");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Add experience" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Internships" }));
+    await userEvent.click(await screen.findByRole("option", { name: "One" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByText("Experience saved.")).toBeTruthy();
+    expect(patched).toEqual([{ internshipCount: "ONE" }]);
+  });
+
+  it("saves career interests as field slugs", async () => {
+    await renderAt("/profile");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Add career interests" }));
+    await userEvent.click(screen.getByRole("button", { name: "Select interests" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Design" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByText("Career interests saved.")).toBeTruthy();
+    expect(patched).toEqual([{ careerInterests: ["design"] }]);
+    expect(screen.getByText("Design")).toBeTruthy();
+  });
+
+  it("keeps a section open and explains when it does not save", async () => {
+    server.use(http.patch("*/users/me", () => new HttpResponse(null, { status: 500 })));
+    await renderAt("/profile");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Add education" }));
+    await userEvent.type(screen.getByLabelText("School"), "Unilag");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect((await screen.findByRole("alert")).textContent).toMatch(/could not save your education/i);
+    expect((screen.getByLabelText("School") as HTMLInputElement).value).toBe("Unilag");
+  });
+
+  it("closes a section without a request when nothing changed", async () => {
+    await renderAt("/profile");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Add experience" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByRole("button", { name: "Add experience" })).toBeTruthy();
+    expect(patched).toEqual([]);
   });
 
   it("lists the profile skills", async () => {
@@ -237,15 +346,38 @@ describe("Profile page", () => {
     await waitFor(() => expect(screen.getByRole("radiogroup", { name: "Level" }).closest("[inert]")).toBeNull());
   });
 
-  it("lets the learner pick one level", async () => {
+  it("saves the chosen level to the account and filters the catalogue by it", async () => {
     await renderAt("/profile");
 
     const graduate = await screen.findByRole("radio", { name: "Recent graduate" });
     await userEvent.click(graduate);
 
+    expect(await screen.findByText("Level saved.")).toBeTruthy();
+    expect(patched).toEqual([{ careerStage: "RECENT_GRAD" }]);
     expect((graduate as HTMLInputElement).checked).toBe(true);
     expect((screen.getByRole("radio", { name: "University student" }) as HTMLInputElement).checked).toBe(false);
     expect(useSession.getState().level).toBe("recent-graduate");
+  });
+
+  it("shows the level saved on the account, not one chosen while browsing", async () => {
+    server.use(http.get("*/auth/me", () => HttpResponse.json({ ...meWithSkills, careerStage: "EARLY_CAREER" })));
+    useSession.setState({ level: "university-student" });
+    await renderAt("/profile");
+
+    const early = await screen.findByRole("radio", { name: "Early-career professional" });
+    expect((early as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole("radio", { name: "University student" }) as HTMLInputElement).checked).toBe(false);
+  });
+
+  it("puts the level back and explains when it does not save", async () => {
+    server.use(http.patch("*/users/me", () => new HttpResponse(null, { status: 500 })));
+    await renderAt("/profile");
+
+    await userEvent.click(await screen.findByRole("radio", { name: "Recent graduate" }));
+
+    expect((await screen.findByRole("alert")).textContent).toMatch(/could not save your level/i);
+    expect((screen.getByRole("radio", { name: "Recent graduate" }) as HTMLInputElement).checked).toBe(false);
+    expect(useSession.getState().level).toBeNull();
   });
 
   it("invites a learner with no pathway to explore careers", async () => {

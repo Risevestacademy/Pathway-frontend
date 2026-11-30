@@ -9,11 +9,14 @@ import StartTrackingButton from "../../progress/components/StartTrackingButton";
  */
 export function StartStepButton({
   careerId,
+  stepId,
   stepNumber,
   started,
   activation,
 }: {
   careerId: string;
+  /** The step to open the resources on. */
+  stepId: string;
   stepNumber: number;
   /** Whether they have already marked any step of this pathway done. */
   started: boolean;
@@ -30,14 +33,18 @@ export function StartStepButton({
         activeCareerTitle={activation.activeCareerTitle}
         label={label}
         onStarted={() =>
-          void navigate({ to: "/my-pathway/$careerId/resources", params: { careerId } })
+          void navigate({
+            to: "/my-pathway/$careerId/resources",
+            params: { careerId },
+            search: { step: stepId },
+          })
         }
       />
     );
   }
 
   return (
-    <LinkButton to="/my-pathway/$careerId/resources" params={{ careerId }}>
+    <LinkButton to="/my-pathway/$careerId/resources" params={{ careerId }} search={{ step: stepId }}>
       {label}
     </LinkButton>
   );

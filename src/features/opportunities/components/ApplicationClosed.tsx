@@ -1,18 +1,18 @@
+import { ExternalLink } from "lucide-react";
 import { Card } from "./OpportunityPage";
 import { Button } from "@/components/ui/Button";
-// import type { Requirement } from "../opportunities.type";
+import type { Opportunity } from "../opportunities.type";
+import { formatDate } from "../opportunities.util";
+import { ListingFacts } from "./ListingFacts";
+import { ReportListingLink } from "./ReportListingLink";
 import { cn } from "cn";
 
-export default function ApplicationClosed({
-  requirement,
-  deadline,
-}: {
-  requirement: string[];
-  deadline?: string;
-}) {
+export default function ApplicationClosed({ opportunity }: { opportunity: Opportunity }) {
+  const requirement = opportunity.responsibilities;
+  const deadline = formatDate(opportunity.deadline);
   return (
     <div className="flex flex-col gap-6">
-      <div className="h-38.25 rounded-2xl p-6 flex gap-3.5 bg-[rgba(245,235,235,1)]">
+      <div className="min-h-38.25 rounded-2xl p-6 flex gap-3.5 bg-[rgba(245,235,235,1)]">
         <span className="w-7 h-7 flex items-center justify-center rounded-full bg-danger-700 font-semibold leading-5 text-white">
           !
         </span>
@@ -25,6 +25,16 @@ export default function ApplicationClosed({
               We kept this page so you can see its requirements. We will add
               similar roles when they open.
             </p>
+            {/* The source listing, so it can be checked (PRD FR-12). */}
+            <a
+              href={opportunity.applyUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="focus-ring mt-1 inline-flex w-fit items-center gap-1.5 rounded text-body-md font-medium text-brand-600 underline underline-offset-2"
+            >
+              View the original listing
+              <ExternalLink className="size-4" aria-hidden />
+            </a>
           </div>
           <div className="flex gap-3">
             <Button disabled>See similar roles</Button>
@@ -60,6 +70,9 @@ export default function ApplicationClosed({
           </ul>
         </Card>
       </Card>
+
+      <ListingFacts opportunity={opportunity} />
+      <ReportListingLink opportunity={opportunity} />
     </div>
   );
 }

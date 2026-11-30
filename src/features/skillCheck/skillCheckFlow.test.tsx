@@ -205,6 +205,16 @@ describe("Skill check against the API", () => {
     expect(screen.getByText("Step 3, JavaScript basics")).toBeTruthy();
   });
 
+  it("links each gap to its step in My Pathway (PRD FR-10)", async () => {
+    saveResult();
+    await renderAt("/my-pathway/skill-check/c1/result");
+
+    const gaps = await screen.findByRole("region", { name: "Skill gaps, in roadmap order" });
+    const link = within(gaps).getByRole("link", { name: "Step 3 · JavaScript basics" });
+    expect(link.getAttribute("href")).toMatch(/^\/my-pathway\/c1\/resources\?step=[^&]+$/);
+    expect(within(gaps).getAllByRole("link")).toHaveLength(3);
+  });
+
   it("rates a skill marked Have", async () => {
     saveResult();
     await renderAt("/my-pathway/skill-check/c1/result");

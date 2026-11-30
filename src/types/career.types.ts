@@ -33,11 +33,13 @@ export interface StatMeta {
   meaning: string;
 }
 
-export type PayPeriod = "year" | "month" | "hour";
+/** "unspecified" when the source doesn't say, rather than guessing a year. */
+export type PayPeriod = "year" | "month" | "hour" | "unspecified";
 export type ExperienceScope = "entry-level" | "mid-career" | "senior";
 export type PayBasis = "gross" | "net" | "unspecified";
 
 interface SalaryMeta extends StatMeta {
+  /** Empty when the source gives none; the figures are then shown as unavailable. */
   currency: string;
   payPeriod: PayPeriod;
   experienceLevel?: ExperienceScope;
@@ -60,11 +62,13 @@ export interface ProjectionStat extends StatMeta {
   value: number | null;
   series?: { label: string; value: number }[];
   seriesUnit?: string;
+  /** The years the projection runs between, when the source gives them. */
+  years?: { base: number; projected: number };
 }
 
 export interface DemandStat extends StatMeta {
   kind: "demand";
-  value: "Low" | "Moderate" | "High" | "Very high" | null;
+  value: "Low" | "Medium" | "Moderate" | "High" | "Very high" | null;
 }
 
 export type SalaryStat = SalaryMedianStat | SalaryRangeStat;
@@ -95,4 +99,6 @@ export interface Career {
   /** Absent on mock data. */
   field?: { name: string; slug: string } | null;
   roadmapStepCount?: number | null;
+  /** How many resources the career's roadmap links to. */
+  resourceCount?: number | null;
 }

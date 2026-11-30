@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AppNotification } from "./notifications.types";
-import { countUnread, formatRelativeTime, groupNotifications } from "./notifications.utils";
+import { countUnread, formatRelativeTime, groupNotifications, toAppNotification } from "./notifications.utils";
 
 // Wednesday 18 November 2026, midday.
 const NOW = new Date(2026, 10, 18, 12, 0, 0);
@@ -94,5 +94,42 @@ describe("groupNotifications", () => {
     const broken = { ...at("x", NOW), createdAt: "string" };
 
     expect(groupNotifications([broken], NOW)[0].label).toBe("Earlier");
+  });
+});
+
+describe("toAppNotification", () => {
+  const dto = {
+    id: "n1",
+    type: "FEEDBACK_REPLIED",
+    category: "FEEDBACK_REPLIES",
+    title: "We replied to your feedback",
+    body: "Open it to read the reply.",
+    isRead: false,
+    readAt: null,
+    targetType: "FEEDBACK",
+    targetId: "f1",
+    createdAt: "2026-11-18T11:20:00.000Z",
+  };
+
+  it("maps an inbox item to a row", () => {
+    expect(toAppNotification(dto)).toEqual({
+      id: "n1",
+      kind: "FEEDBACK_REPLY",
+      title: "We replied to your feedback",
+      body: "Open it to read the reply.",
+      createdAt: "2026-11-18T11:20:00.000Z",
+      read: false,
+    });
+  });
+
+  it("gives a resolved report the feedback icon too", () => {
+    expect(toAppNotification({ ...dto, type: "FEEDBACK_RESOLVED" }).kind).toBe("FEEDBACK_REPLY");
+  });
+
+  it("picks the icon from the category for a type the app doesn't know yet", () => {
+    expect(toAppNotification({ ...dto, type: "ROADMAP_CHANGED", category: "ROADMAP_UPDATES" }).kind).toBe(
+      "ROADMAP_UPDATED",
+    );
+    expect(toAppNotification({ ...dto, type: "SOMETHING_NEW", category: "NEW_OPENINGS" }).kind).toBe("OPENING");
   });
 });

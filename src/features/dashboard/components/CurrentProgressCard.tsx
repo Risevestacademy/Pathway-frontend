@@ -25,9 +25,14 @@ export function CurrentProgressCard({ summary }: { summary: DashboardSummary }) 
           draggable={false}
           className="pointer-events-none absolute right-0 bottom-0 h-full w-auto max-w-none select-none"
         />
-        <p className="relative font-display text-4xl font-medium text-ink">
-          {summary.progressPercent}%
-        </p>
+        <div className="relative flex flex-col gap-1">
+          <p className="font-display text-4xl font-medium text-ink">{summary.progressPercent}%</p>
+          {summary.hasActivePathway && (
+            <p className="max-w-[60%] text-sm text-ink-muted">
+              Self-reported: the steps you have marked complete.
+            </p>
+          )}
+        </div>
         <div className="relative flex flex-col gap-3">
           {summary.hasActivePathway ? (
             <>

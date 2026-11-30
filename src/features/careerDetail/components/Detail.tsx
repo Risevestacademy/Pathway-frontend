@@ -95,8 +95,12 @@ export default function Detail({ career }: { career: Career }) {
             </Card>
           ) : (
             <div className="grid gap-8">
-              <StatGroup title="Pay" stats={salary} />
-              <StatGroup title="Job outlook" stats={outlook} />
+              <StatGroup title="Pay" stats={salary} emptyText="No pay figures for this career yet." />
+              <StatGroup
+                title="Job outlook"
+                stats={outlook}
+                emptyText="No job outlook figures for this career yet."
+              />
             </div>
           )}
         </Section>

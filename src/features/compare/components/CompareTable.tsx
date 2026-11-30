@@ -4,7 +4,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import type { PathwaySummary } from "@/features/explore/hooks/useCareerPathway";
 import type { Career } from "@/types/career.types";
 import { COMPARE } from "../compare.copy";
-import { commonSkills, stepCountLabel } from "../compare.utils";
+import { commonSkills, mismatchNote, stepCountLabel } from "../compare.utils";
 import {
   ExamplesCell,
   FirstStepCell,
@@ -12,6 +12,7 @@ import {
   PayCell,
   SkillChips,
   bodyText,
+  type ComparisonQuery,
 } from "./CompareCells";
 import StartAction from "./StartAction";
 
@@ -22,6 +23,8 @@ interface CompareTableProps {
   second: Career;
   firstPathway: PathwayQuery;
   secondPathway: PathwayQuery;
+  /** The backend's comparison, for pay, hiring demand and whether they can be compared. */
+  comparison: ComparisonQuery;
 }
 
 const R = COMPARE.result;
@@ -36,9 +39,12 @@ export default function CompareTable({
   second,
   firstPathway,
   secondPathway,
+  comparison,
 }: CompareTableProps) {
   const careers = [first, second];
   const shared = commonSkills(first.tags, second.tags);
+  const payNote = mismatchNote(comparison.data?.outlook?.salary);
+  const demandNote = mismatchNote(comparison.data?.outlook?.demand);
 
   return (
     <div
@@ -77,17 +83,19 @@ export default function CompareTable({
         <Row label={R.rows.pay}>
           {careers.map((career) => (
             <Cell key={career.id} career={career}>
-              <PayCell career={career} />
+              <PayCell careerId={career.id} comparison={comparison} />
             </Cell>
           ))}
+          {payNote && <RowNote>{payNote}</RowNote>}
         </Row>
 
         <Row label={R.rows.outlook}>
           {careers.map((career) => (
             <Cell key={career.id} career={career}>
-              <OutlookCell career={career} />
+              <OutlookCell career={career} comparison={comparison} />
             </Cell>
           ))}
+          {demandNote && <RowNote>{`Hiring demand: ${demandNote.charAt(0).toLowerCase()}${demandNote.slice(1)}`}</RowNote>}
         </Row>
 
         <Row label={R.rows.skills}>
@@ -161,6 +169,18 @@ function Row({
         {label}
       </div>
       {hideLabel && <div aria-hidden className="hidden md:block" />}
+      {children}
+    </div>
+  );
+}
+
+/** A warning across both careers' cells, e.g. that their figures can't be compared (PRD FR-11). */
+function RowNote({ children }: { children: ReactNode }) {
+  return (
+    <div
+      role="cell"
+      className="col-span-2 rounded-[10px] bg-warning-50 px-3 py-2 text-sm leading-5 text-warning-700 md:col-start-2"
+    >
       {children}
     </div>
   );

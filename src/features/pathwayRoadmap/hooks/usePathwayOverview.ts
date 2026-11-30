@@ -9,6 +9,8 @@ export type PathwayOverviewState =
   | {
       kind: "ready";
       careerTitle: string;
+      /** The pathway's own id, for the roadmap-viewed event. */
+      pathwayId: string;
       overview: PathwayOverview;
       /**
        * Set when starting a step must first make this career their active
@@ -31,6 +33,7 @@ export function usePathwayOverview(careerId: string): {
     state: {
       kind: "ready",
       careerTitle: data.careerTitle,
+      pathwayId: data.pathway.id,
       overview: buildOverview(data.pathway, data.progress),
       activation:
         data.progress.kind === "active"

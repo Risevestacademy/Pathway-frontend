@@ -21,8 +21,11 @@ type StepCompletionButtonProps = {
    * for a step that isn't done.
    */
   variant?: "compact" | "full" | "primary" | "undo";
-  /** Called once a save that marks the step complete has been confirmed. */
-  onCompleted?: () => void;
+  /**
+   * Called once a save that marks the step complete has been confirmed, with the
+   * step the server now suggests next (null when every step is done).
+   */
+  onCompleted?: (nextStepId: string | null) => void;
 };
 
 /**
@@ -44,13 +47,13 @@ export default function StepCompletionButton({
   const save = (next: StepCompletionStatus) => {
     setAnnouncement("");
     mutation.mutate(next, {
-      onSuccess: () => {
+      onSuccess: (response) => {
         setAnnouncement(
           next === "COMPLETED"
             ? `${stepTitle} marked done`
             : `${stepTitle} marked not done`,
         );
-        if (next === "COMPLETED") onCompleted?.();
+        if (next === "COMPLETED") onCompleted?.(response.nextStepId);
       },
     });
   };

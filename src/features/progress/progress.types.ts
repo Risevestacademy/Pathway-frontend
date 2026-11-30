@@ -20,6 +20,11 @@ export type CareerProgress =
       kind: "inactive";
       counts: ProgressCountsDto;
       activeCareerTitle: string | null;
+      /**
+       * The step the server suggests next, from the pathway's progress read. Undefined
+       * until that has loaded (or when it couldn't); null once every step is done.
+       */
+      nextStepId?: string | null;
     }
   | {
       kind: "active";
