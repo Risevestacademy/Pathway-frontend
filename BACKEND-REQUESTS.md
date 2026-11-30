@@ -10,6 +10,7 @@ These are changes the frontend needs from the backend to close gaps in [PRD-AUDI
 | R-02 | Return the source's name, link and check date with each outlook figure | FR-02.2 | `GET /careers/:id` | Open |
 | R-03 | Refuse to publish a career with no roadmap steps | FR-03.1 | `POST /admin/sessions/:sessionId/publish` | Open |
 | R-04 | Give a certification's cost a currency | FR-04.1 | Resource schema; `GET /careers/:id/pathway`, `/pathways/:id/resources` | Open |
+| R-05 | Notify learners when a roadmap they saved changes | FR-06.5 | Publishing (`/admin/sessions/:sessionId/publish`); `GET /me/notifications` | Open |
 
 ---
 
@@ -149,3 +150,34 @@ As a result, the web builds "entry considerations" only from key skills and cour
 - Show "currency unspecified" when the currency is missing.
 
 **Done when:** every resource with a `certificationCost` returns its `certificationCurrency`, and existing seeded costs have one set.
+
+---
+
+## R-05: Notify learners when a roadmap they saved changes
+
+**PRD:** FR-06, fifth criterion: "Content updates preserve completion for unchanged step IDs. Removed steps do not remain in the current denominator; newly added steps begin incomplete. **A changed roadmap is signalled to affected users.**"
+
+**Today:**
+- **Already right:** progress is kept through content updates. Step IDs don't change, removed steps leave the count, and new steps start incomplete.
+- **The inbox exists:** `GET /me/notifications`, the unread count and mark-as-read (#176, #177).
+- **The notification preferences exist** (#181). They include a `ROADMAP_UPDATES` category.
+- **No roadmap notification is ever sent.**
+  - `NotificationType` has only `FEEDBACK_REPLIED` and `FEEDBACK_RESOLVED`.
+  - `NotificationDispatcher` has only `feedbackReplied` and `feedbackResolved`.
+  - Nothing sends anything in the `ROADMAP_UPDATES` category.
+- **On the web:** since this branch, the bell and `/notifications` page show the inbox. They show a roadmap notification as soon as the backend sends one, with its own icon (any notification in `ROADMAP_UPDATES` gets it).
+
+**Request:** when a publish changes a pathway's steps, notify every user who has saved that career.
+- **Counts as a change:** a step added, removed or reordered, or a step's title, objective or expected activity edited. Changes to resources alone could be left out, or grouped; the backend team's call.
+- **New type:** `ROADMAP_UPDATED`, in the `ROADMAP_UPDATES` category, with the users' `ROADMAP_UPDATES` preference applied (in-app and email) as the feedback notifications do.
+- **Target:** `targetType: "PATHWAY"` and `targetId: <pathwayId>`, so the web can link to the career's My Pathway.
+  - Include the career ID, either in the target or as a `careerId` field, because the web routes My Pathway by career.
+- **One per publish:** send one notification per user per publish, not one per changed step.
+- **Wording:** something like "{Career} roadmap updated" / "We changed some steps in your {Career} roadmap. Your progress is saved." The second line matters, because the PRD says a change mustn't suggest earlier learning was wasted.
+- **Retired careers:** don't notify users who saved a career that's been retired.
+
+**Frontend follow-up:**
+- Make a roadmap notification open that career's My Pathway overview, once the target is there.
+- Nothing else: the icon and the inbox are already in place.
+
+**Done when:** publishing a change to a pathway's steps creates one unread `ROADMAP_UPDATED` notification for each user who saved that career and hasn't turned the category off. Publishing again with no step changes creates none.

@@ -5,7 +5,7 @@
 **Audited:** 24 Nov 2026. **Updated:** 30 Nov 2026, for merges to `dev` since then:
 - **Frontend `dev` at `e56ec7e`:** #85 (Settings page) and #86 (My Pathway backend integration). These aren't on `main` yet.
 - **Backend `dev` at `92da68b`:** #176–#190 (notifications inbox and preferences, feedback notifications, and the new revisions system).
-- **Branch `chore/close-prd-gaps`:** FR-01 items 1, 5 and 8, and the frontend parts of FR-02 and FR-04. Not yet merged to `dev`.
+- **Branch `chore/close-prd-gaps`:** FR-01 items 1, 5 and 8, and the frontend parts of FR-02, FR-04 and FR-06. Not yet merged to `dev`.
 
 **Method:** each acceptance criterion was checked against the code. Nothing was tested in a running app. The mobile app wasn't assessed.
 
@@ -39,8 +39,9 @@ Items changed in this update are marked **🔄 30 Nov**.
 | **Branch `chore/close-prd-gaps`:** "Get started" goes to sign-up; catalogue and Explore loading and empty states; onboarding answers cleared at sign-in and sign-out; Level, Education, Experience and Career interests saved to the account | **FR-01.1 is done**, as recorded in [PRD-UPDATES.md](PRD-UPDATES.md) U-01. **FR-01.5 and FR-01.8 are done.** FR-01.2 is left as it is for now. |
 | **Branch `chore/close-prd-gaps`:** outlook figures say what they mean; "unspecified" replaces guessed or hidden values; demand and growth wording follow the data; missing figures and every place's figures are shown | **FR-02.3 and FR-02.4 are done.** FR-02.1 and FR-02.2 now wait only on the backend: the education and certification notes, and the source. |
 | **Branch `chore/close-prd-gaps`:** only courses say "Course:"; "Why this resource" and "Link last checked" shown to learners; resource reports filed against the resource | **FR-04's frontend part is done.** Items 1, 2 and 4 now wait on R-04 (certification currency) and on connecting the admin (FR-07). The counts don't change. |
+| **Branch `chore/close-prd-gaps`:** the server's suggested next step used everywhere; "Continue step N" opens step N; progress labelled self-reported on the dashboard and career hero; hero shows real counts; notifications bell and page connected to the inbox | **FR-06.2 and FR-06.4 are done.** FR-06.5 now waits only on the backend's roadmap-changed notification (R-05). |
 
-**Net change:** 33 criteria done (was 27), 25 partial (was 30), 7 not done (was 8).
+**Net change:** 35 criteria done (was 27), 23 partial (was 30), 7 not done (was 8).
 
 ---
 
@@ -53,7 +54,7 @@ Items changed in this update are marked **🔄 30 Nov**.
 | FR-03 | Follow a roadmap | P0 | 3 | 1 | 0 | 🟢 Mostly done: waiting on the backend | 🟡 Publishing no longer requires steps (R-03) |
 | FR-04 | Open curated learning resources | P0 | 1 | 3 | 0 | 🟠 Partial: waiting on R-04 and the admin (FR-07) | 🟡 No currency on certification cost (R-04); no link checks |
 | FR-05 | Authenticate and save a pathway | P0 | 4 | 0 | 0 | 🟢 Done | ✅ Ready, except account deletion |
-| FR-06 | Maintain self-reported progress | P0 | **3** 🔄 | **3** 🔄 | 0 | 🟠 Partial | 🟡 Inbox ready; no roadmap-changed notice |
+| FR-06 | Maintain self-reported progress | P0 | **5** 🔄 | **1** 🔄 | 0 | 🟢 Mostly done: waiting on the backend (R-05) | 🟡 Inbox ready; no roadmap-changed notice (R-05) |
 | FR-07 | Maintain and publish content | P0 | 0 | 4 | 0 | 🔴 Web admin mostly not connected to the backend | 🟡 New revisions system; no review queue, restore or reordering |
 | FR-08 | Collect actionable feedback | P0 | 2 | 1 | 0 | 🟢 Mostly done | ✅ Ready, and notifies reporters |
 | FR-09 | Observe usage and failures | P0 | 2 | 2 | 0 | 🟠 Partial | 🟡 Server events off by default |
@@ -62,9 +63,9 @@ Items changed in this update are marked **🔄 30 Nov**.
 | FR-12 | Surface opportunities | P1 | 1 | 2 | 0 | 🟠 Partial | 🟡 Some fields not sent; no verification endpoint |
 | FR-13 | Skills assessment and headstart | P1 | 3 | 1 | 3 | 🔴 Built differently from the PRD | 🟡 Built to match the shipped flow, not the PRD |
 | FR-14 | Post-step skill ratings | P1 | 1 | 2 | 4 | 🔴 Built differently from the PRD | ❌ No post-step ratings or history endpoint |
-| | **Total (65 criteria)** | | **33** | **25** | **7** | | |
+| | **Total (65 criteria)** | | **35** | **23** | **7** | | |
 
-**P0 (FR-01 to FR-09): 26 of 43 criteria done, 17 partial, 0 not done.** The core learner journey works end to end: browse, open a career, follow its roadmap, open a resource, save a pathway and track progress. Since #86, progress is saved on the server, including resource ticks, tasks and checklists. Content publishing (FR-07), sources on statistics (FR-02) and the privacy basics in §8 remain the largest P0 gaps.
+**P0 (FR-01 to FR-09): 28 of 43 criteria done, 15 partial, 0 not done.** The core learner journey works end to end: browse, open a career, follow its roadmap, open a resource, save a pathway and track progress. Since #86, progress is saved on the server, including resource ticks, tasks and checklists. Content publishing (FR-07), sources on statistics (FR-02) and the privacy basics in §8 remain the largest P0 gaps.
 
 Many web gaps are **frontend-only**: the backend already has the endpoint or data, and the web doesn't use it. The section [Backend features the web doesn't use yet](#backend-features-the-web-doesnt-use-yet) lists them.
 
@@ -99,12 +100,11 @@ Many web gaps are **frontend-only**: the backend already has the endpoint or dat
 6. **Finish the analytics events (FR-09).**
    - On the web: `identify` is never called, and Explore and the My Pathway roadmap send no events.
    - **Backend:** 🟡 Sends `pathway_saved` and `step_completion_changed`, only when `ANALYTICS_ENABLED=true`.
-7. **Signal roadmap changes to affected users (FR-06.5).** 🔄 30 Nov
-   - **Backend:** 🟡 The in-app inbox now exists (`/me/notifications`). ❌ Only feedback notifications are produced, with no roadmap-changed type.
+7. **Signal roadmap changes to affected users (FR-06.5).** 🔄 30 Nov: the web inbox is connected, so this now waits only on the backend (R-05).
+   - **Backend:** 🟡 The in-app inbox exists (`/me/notifications`). ❌ Only feedback notifications are produced, with no roadmap-changed type.
 8. **Resource maintenance (FR-04.2, FR-04.4).** 🔄 30 Nov: learners see the rationale and link check date, and reports are tied to the resource. **What's left is part of connecting the admin (item 1):** recording the rationale and check date, and withdrawing or replacing a resource.
    - **Backend:** ✅ Rationale and last-checked date are required. ✅ `WITHDRAWN` can be set through a resource revision. ✅ Feedback accepts resource targets. ❌ No scheduled link checks.
-9. **Remove the placeholder numbers** (career hero: 113 topics / 30 projects / 0%).
-   - **Backend:** ✅ `topicCount` and `resourceCount` are already sent.
+9. ~~**Remove the placeholder numbers** (career hero: 113 topics / 30 projects / 0%).~~ 🔄 Done on `chore/close-prd-gaps`.
 
 ### P1: decisions needed before more work
 
@@ -255,19 +255,25 @@ Many web gaps are **frontend-only**: the backend already has the endpoint or dat
   - The browser keeps only unconfirmed or failed ticks (`resourceTicks.store.ts`).
   - Skill Check answers in progress stay on the device until it's finished, as designed.
   - **Backend:** ✅ `PUT /pathways/:pathwayId/steps/:stepId/completion`, `.../resources/:resourceId/completion`, `.../tasks/:taskId/completion`, and checklist items.
-- [ ] **Partial — Progress counts current steps; the next step follows the published order or an accepted start.**
-  - Inactive pathways still guess the next step as the one after the completed count (`src/features/pathwayRoadmap/overview.utils.ts:49-54`, `pathwayCards.utils.ts:41`).
-  - "Continue step N" opens the Resources tab at its first section (`StartStepButton.tsx:40`).
-  - **Backend:** ✅ `GET /pathways/:pathwayId/progress` gives `nextStepId` for any pathway. The web now has a client for it (`pathwayProgress.api.ts`) but doesn't call it.
+- [x] **🔄 Progress counts current steps; the next step follows the published order or an accepted start.**
+  - Every pathway now uses the step the server suggests next, not just the active one.
+    - Saved pathways that aren't active read it from `GET /pathways/:pathwayId/progress`, on the overview and on the My Pathway cards (`useCareerPathwayData.ts`, `usePathwayCards.ts`).
+    - If that read fails, they fall back to the step after those completed.
+  - "Start/Continue step N" opens the Resources tab on step N (`?step=`, `StartStepButton.tsx`).
+  - "Next step" after completing a step goes to the server's suggestion from the completion response, not simply the following step (`ResourcesScreen.tsx`).
+  - **Backend:** ✅ `nextStepId` on the active pathway, the per-pathway progress read and the step-completion response.
 - [x] Save failures are shown, and retrying doesn't double-count. 🔄 The failure banner now describes a failed request, or says to start tracking the pathway.
   - **Backend:** ✅ Idempotent; XP is awarded once.
-- [ ] **Partial — Progress is labelled self-reported.**
-  - The dashboard's Current Progress percentage isn't labelled.
-  - The career hero shows a hard-coded 0%.
-  - **Backend:** ➖ Not needed.
-- [ ] **Partial — Content updates keep progress, and changed roadmaps are signalled.** 🔄 30 Nov
-  - **No roadmap-changed notice exists.**
-  - **Backend:** ✅ Step IDs are kept, and revisions never delete steps. ✅ **New:** in-app inbox at `/me/notifications`. ❌ No roadmap-changed notification type: types are only `FEEDBACK_REPLIED` and `FEEDBACK_RESOLVED`.
+- [x] **🔄 Progress is labelled self-reported.**
+  - My Pathway was already labelled.
+  - The dashboard's Current Progress now says "Self-reported: the steps you have marked complete."
+  - The career hero shows the person's own progress as "Your progress", marked "Self-reported", and only when they've saved the career. The hard-coded "113 Topics / 30 Projects / 0%" is replaced by the career's real step and resource counts (`careerHero.placeholders.ts`, `useCareerHeroMeta.ts`).
+  - **Backend:** ✅ `topicCount` and `resourceCount` on the career; progress from `/me/pathways`.
+- [ ] **Partial — Content updates keep progress, and changed roadmaps are signalled.** 🔄 30 Nov: **web inbox done; waiting on the backend**, see [BACKEND-REQUESTS.md](BACKEND-REQUESTS.md) R-05.
+  - Progress is kept through content updates.
+  - The notifications bell and `/notifications` page now show the inbox from the API: unread count (checked every minute), mark one or all as read, and loading older notifications. Roadmap notifications already have their own icon.
+  - Missing: the backend sends no roadmap-changed notification.
+  - **Backend:** ✅ Step IDs are kept. ✅ In-app inbox at `/me/notifications`. ❌ No roadmap-changed notification: types are only `FEEDBACK_REPLIED` and `FEEDBACK_RESOLVED` (R-05).
 - [x] Nothing claims offline editing or verified completion.
   - **Backend:** ➖ Not needed.
 
@@ -404,10 +410,10 @@ Many web gaps are **frontend-only**: the backend already has the endpoint or dat
 - **Settings page isn't connected (#85).** 🔄 30 Nov
   - Change email, change password, notification preferences, the analytics switch and data download are UI only, by design until the endpoints exist (see the PR description).
   - **Backend:** ✅ Notification preferences: `GET /me/notification-preferences`, `PATCH /me/notification-preferences/:category`. ✅ Analytics: `PATCH /users/me`. ❌ No endpoints to change the password while signed in or to change email. ❌ No data export or account deletion.
-- **Notifications bell is always empty (#79).** 🔄 30 Nov
-  - **Backend:** ✅ **Now ready:** `GET /me/notifications` (all or unread, paginated), `GET /me/notifications/unread-count`, `PATCH /me/notifications/:id/read` and `PATCH /me/notifications/read-all`. Only feedback notifications are produced so far. The web doesn't call any of these.
+- ~~**Notifications bell is always empty (#79).**~~ 🔄 Fixed on `chore/close-prd-gaps`: the bell and page show the inbox. The Settings page's Notifications tab (#85) still doesn't save preferences.
+  - **Backend:** ✅ Inbox and preference endpoints. Only feedback notifications are produced so far.
 - **Hard-coded content:**
-  - The career hero always shows 113 topics, 30 projects and 0%. The hero now also shows the stage count.
+  - 🔄 Fixed: the career hero's "113 topics, 30 projects, 0%".
   - My Pathway cards always show `xp: 0`.
   - The landing page's career folders aren't in the catalogue.
   - **Backend:** ✅ `topicCount` and `resourceCount` are sent, and XP is on `/me/dashboard`.
@@ -434,19 +440,19 @@ Wiring these in would close several gaps above without backend work:
 
 | Endpoint | Closes |
 |---|---|
-| `GET /pathways/:pathwayId/progress` (client exists in `pathwayProgress.api.ts`) | Next step for inactive pathways (FR-06.2) |
 | `GET /pathways/:pathwayId` (client exists as `fetchPathwayById`) | Retired-career view (FR-07.4) |
 | `PUT /me/pathways/:careerId/starting-point` | Part of accept/decline (FR-13.4) |
 | `GET /careers/compare` | Comparability warnings (FR-11.1) |
 | `/admin/sessions` revisions API; career `retire` | Content workflow (FR-07); withdrawing resources (FR-04.4) |
 | `PATCH /users/me` `analyticsEnabled` | Settings analytics switch (§8). 🔄 The profile fields are now used (FR-01.8). |
 | `POST /feedback` with `targetType`/`targetId` | Reports tied to a step or resource (FR-04.4, FR-08.2) |
-| 🔄 `GET /me/notifications`, unread count, mark read | Notifications bell and page (#79) |
 | 🔄 `GET`/`PATCH /me/notification-preferences` | Settings Notifications tab (#85) |
 | Admin feedback notes | Reviewer notes on reports (FR-08.3) |
 | `GET /me/opportunities` | A saved-opportunities list |
 
-🔄 No longer in this list: resource completion, pathway tasks and stage quizzes, now used since #86.
+🔄 No longer in this list:
+- resource completion, pathway tasks and stage quizzes, used since #86;
+- the per-pathway progress read and the notifications inbox, used on `chore/close-prd-gaps`.
 
 ## Not covered by this audit
 
