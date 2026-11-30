@@ -64,7 +64,7 @@ export default function HeroSection() {
           <LandingLinkButton to="/explore" variant="secondary">
             {HERO.explore}
           </LandingLinkButton>
-          <LandingLinkButton to="/careers/onboarding">{HERO.getStarted}</LandingLinkButton>
+          <LandingLinkButton to="/signup">{HERO.getStarted}</LandingLinkButton>
         </div>
       </div>
 
