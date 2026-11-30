@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { Career } from "@/types/career.types";
 import {
   commonSkills,
+  comparedCareer,
+  mismatchNote,
   demandStat,
   projectionStat,
   salaryMedians,
@@ -105,5 +107,45 @@ describe("stat pickers", () => {
     expect(salaryMedians(empty)).toEqual([]);
     expect(projectionStat(empty)).toBeUndefined();
     expect(demandStat(empty)).toBeUndefined();
+  });
+});
+describe("mismatchNote", () => {
+  it("says nothing when the figures can be compared, or there's no verdict yet", () => {
+    expect(mismatchNote({ comparable: true, reasons: [] })).toBeNull();
+    expect(mismatchNote(undefined)).toBeNull();
+  });
+
+  it("names why they can't be compared, in plain words", () => {
+    expect(mismatchNote({ comparable: false, reasons: ["GEOGRAPHY"] })).toBe(
+      "Not directly comparable: different region.",
+    );
+    expect(mismatchNote({ comparable: false, reasons: ["GEOGRAPHY", "CURRENCY"] })).toBe(
+      "Not directly comparable: different region and currency.",
+    );
+    expect(mismatchNote({ comparable: false, reasons: ["PERIOD", "CURRENCY", "PAY_PERIOD"] })).toBe(
+      "Not directly comparable: different period, currency and pay period.",
+    );
+  });
+
+  it("leaves a missing figure to its own cell rather than warning about it", () => {
+    expect(mismatchNote({ comparable: false, reasons: ["MISSING_VALUE"] })).toBeNull();
+  });
+});
+
+describe("comparedCareer", () => {
+  it("finds a career in the comparison by id", () => {
+    const comparison = {
+      careers: [
+        { id: "a", title: "A", salary: null, demand: null },
+        { id: "b", title: "B", salary: null, demand: null },
+      ],
+      outlook: {
+        salary: { comparable: false, reasons: ["MISSING_VALUE" as const] },
+        demand: { comparable: false, reasons: ["MISSING_VALUE" as const] },
+      },
+    };
+    expect(comparedCareer(comparison, "b")?.title).toBe("B");
+    expect(comparedCareer(comparison, "c")).toBeUndefined();
+    expect(comparedCareer(undefined, "a")).toBeUndefined();
   });
 });

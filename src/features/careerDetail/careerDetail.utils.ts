@@ -74,6 +74,11 @@ const DEMAND_LABEL: Record<string, NonNullable<DemandStat["value"]>> = {
   VERY_HIGH: "Very high",
 };
 
+/** The API's demand level in the source's own words ("MEDIUM" → "Medium"), or null. */
+export function demandLabel(level: string | null | undefined): DemandStat["value"] {
+  return level ? (DEMAND_LABEL[level.toUpperCase()] ?? null) : null;
+}
+
 function outlookStats(outlook: PublicCareerOutlookDto): Statistic[] {
   const stats: Statistic[] = [];
   const median = numberOrNull(outlook.median);

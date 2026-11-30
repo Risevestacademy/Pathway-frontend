@@ -10,6 +10,7 @@ import { useCareerPathway } from "@/features/explore/hooks/useCareerPathway";
 import { BackLinkTo } from "@/features/skillCheck/components/BackLink";
 import type { Career } from "@/types/career.types";
 import { COMPARE } from "../compare.copy";
+import { useCareerComparison } from "../hooks/useCareerComparison";
 import CompareHeaderCard from "./CompareHeaderCard";
 import CompareTable, { cardsPad, columns} from "./CompareTable";
 import StickyCompareBar from "./StickyCompareBar";
@@ -60,6 +61,7 @@ function CompareResult({ firstId, secondId }: { firstId: string; secondId: strin
   const second = useCareer(secondId);
   const firstPathway = useCareerPathway(firstId);
   const secondPathway = useCareerPathway(secondId);
+  const comparison = useCareerComparison(firstId, secondId);
 
   if (first.isPending || second.isPending) return <ResultSkeleton />;
 
@@ -122,6 +124,7 @@ function CompareResult({ firstId, secondId }: { firstId: string; secondId: strin
           second={second.data}
           firstPathway={firstPathway}
           secondPathway={secondPathway}
+          comparison={comparison}
         />
       </div>
 

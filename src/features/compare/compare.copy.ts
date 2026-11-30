@@ -40,6 +40,8 @@ export const COMPARE = {
     notYet: "Not known yet",
     payUnavailable: "Pay data isn’t available for this career yet.",
     noMedian: "The source does not give a median for this role.",
+    noCurrency: "The source doesn’t give a currency for this pay, so we don’t show the figure.",
+    comparisonError: "We couldn’t load this just now.",
     growthUnavailable: "Employment projections aren’t available yet.",
     noCommonSkills: "No skills in common.",
     noActivities: "No example activities yet.",

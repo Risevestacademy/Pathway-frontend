@@ -3,7 +3,7 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { apiHandlers, renderAt, signIn, signOut } from "@/test/renderApp";
-import { detailFor, DATA, DESIGN, FRONTEND } from "@/test/fixtures/careersApi.fixture";
+import { comparisonFor, detailFor, DATA, DESIGN, FRONTEND } from "@/test/fixtures/careersApi.fixture";
 
 vi.setConfig({ testTimeout: 90_000 });
 const server = setupServer();
@@ -52,12 +52,81 @@ describe("Compare result", () => {
     await renderAt(`/careers/compare/result?a=${FRONTEND}&b=${DATA}`);
 
     const pay = within(await row("Median pay"));
-    expect(pay.getByText("$92,750")).toBeTruthy();
+    expect(await pay.findByText("$92,750")).toBeTruthy();
     expect(pay.getByText("$78,000")).toBeTruthy();
 
     const growth = within(await row("Growth and demand"));
     expect(growth.getByText("+8%")).toBeTruthy();
     expect(growth.getByText("+11%")).toBeTruthy();
+  });
+
+  it("names each pay figure's source and period, linked when it has an address (PRD FR-02)", async () => {
+    await renderAt(`/careers/compare/result?a=${FRONTEND}&b=${DATA}`);
+
+    const pay = within(await row("Median pay"));
+    const sources = await pay.findAllByRole("link", { name: "Bureau of Labor Statistics" });
+    expect(sources).toHaveLength(2);
+    expect(sources[0].getAttribute("href")).toBe("https://www.bls.gov/ooh/");
+    expect(pay.getAllByText(/· 2024/)).toHaveLength(2);
+  });
+
+  it("says nothing extra when the two pay figures can be compared", async () => {
+    await renderAt(`/careers/compare/result?a=${FRONTEND}&b=${DATA}`);
+
+    const pay = within(await row("Median pay"));
+    await pay.findByText("$92,750");
+    expect(pay.queryByText(/Not directly comparable/)).toBeNull();
+  });
+
+  it("warns when the backend says the pay figures can't be compared, and why (PRD FR-11)", async () => {
+    server.use(
+      http.get("*/careers/compare", () => {
+        const comparison = comparisonFor(FRONTEND, DATA);
+        return HttpResponse.json({
+          ...comparison,
+          outlook: { ...comparison.outlook, salary: { comparable: false, reasons: ["GEOGRAPHY", "CURRENCY"] } },
+        });
+      }),
+    );
+    await renderAt(`/careers/compare/result?a=${FRONTEND}&b=${DATA}`);
+
+    const pay = within(await row("Median pay"));
+    expect(await pay.findByText("Not directly comparable: different region and currency.")).toBeTruthy();
+  });
+
+  it("shows hiring demand from the comparison, with its source, and warns when it can't be compared", async () => {
+    server.use(
+      http.get("*/careers/compare", () => {
+        const comparison = comparisonFor(FRONTEND, DATA);
+        const demand = (geography: string, level: string) => ({
+          geography,
+          period: "2025",
+          demandLevel: level,
+          source: { name: "Local Tech Ecosystem Report", url: null },
+        });
+        return HttpResponse.json({
+          careers: [
+            { ...comparison.careers[0], demand: demand("Lagos, Nigeria", "HIGH") },
+            { ...comparison.careers[1], demand: demand("United States", "MEDIUM") },
+          ],
+          outlook: { ...comparison.outlook, demand: { comparable: false, reasons: ["GEOGRAPHY"] } },
+        });
+      }),
+    );
+    await renderAt(`/careers/compare/result?a=${FRONTEND}&b=${DATA}`);
+
+    const outlook = within(await row("Growth and demand"));
+    expect(await outlook.findByText("High")).toBeTruthy();
+    expect(outlook.getByText("Medium")).toBeTruthy();
+    expect(outlook.getAllByText("Local Tech Ecosystem Report · 2025")).toHaveLength(2);
+    expect(outlook.getByText("Hiring demand: not directly comparable: different region.")).toBeTruthy();
+  });
+
+  it("shows no skill match percentage (PRD FR-10)", async () => {
+    await renderAt(`/careers/compare/result?a=${FRONTEND}&b=${DATA}`);
+
+    await within(await row("Median pay")).findByText("$92,750");
+    expect(screen.queryByText(/%\s*match/i)).toBeNull();
   });
 
   it("finds skills in common whatever the capital letters", async () => {
@@ -95,7 +164,9 @@ describe("Compare result", () => {
     await renderAt(`/careers/compare/result?a=${FRONTEND}&b=${DESIGN}`);
 
     const pay = within(await row("Median pay"));
-    expect(pay.getByText(/pay data isn.t available/i)).toBeTruthy();
+    expect(await pay.findByText(/pay data isn.t available/i)).toBeTruthy();
+    // A missing figure is said in its cell, not as a comparability warning.
+    expect(pay.queryByText(/Not directly comparable/)).toBeNull();
   });
 
   it("asks a signed-out visitor to sign in before starting", async () => {
@@ -134,6 +205,8 @@ describe("Compare result", () => {
   it("shows an error with retry when the server fails, and recovers", async () => {
     let fail = true;
     server.use(
+      // Listed first so the :id handler below doesn't take "compare" as a career id.
+      http.get("*/careers/compare", () => HttpResponse.json(comparisonFor(FRONTEND, DATA))),
       http.get("*/careers/:id", ({ params }) =>
         fail && params.id === DATA
           ? new HttpResponse(null, { status: 500 })
