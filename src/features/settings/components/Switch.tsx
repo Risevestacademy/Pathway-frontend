@@ -1,14 +1,20 @@
+import { Skeleton } from "@/components/ui/Skeleton";
+
 export default function Switch({
   name,
   onChange,
   checked,
+  isPending,
   disabled = false,
 }: {
   name?: string;
   onChange?: () => void;
   checked?: boolean;
+  isPending?: boolean;
   disabled?: boolean;
 }) {
+  if (isPending) return <SwitchSkeleton />;
+
   return (
     <input
       type="checkbox"
@@ -24,4 +30,8 @@ export default function Switch({
       disabled={disabled}
     />
   );
+}
+
+function SwitchSkeleton() {
+  return <Skeleton className="w-11.5 h-7 rounded-[14px]" />;
 }

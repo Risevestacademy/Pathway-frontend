@@ -54,7 +54,8 @@ export const queryKeys = {
   skillCheck: {
     all: ["skill-check"] as const,
     /** Every cached assessment for the user, to refresh after a save. */
-    assessments: (userId: string) => ["skill-check", userId, "assessment"] as const,
+    assessments: (userId: string) =>
+      ["skill-check", userId, "assessment"] as const,
     /** Keyed by career, so switching the active pathway anywhere loads its own assessment. */
     assessment: (userId: string, careerId: string) =>
       ["skill-check", userId, "assessment", careerId] as const,
@@ -78,5 +79,10 @@ export const queryKeys = {
   opportunities: {
     list: (params: FetchOpportunitiesParams) =>
       ["opportunities", params] as const,
+  },
+  settings: {
+    notificationPreferences: {
+      list: (userId: string) => ["notificationPreference", userId] as const,
+    },
   },
 };
