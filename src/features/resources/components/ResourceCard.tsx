@@ -11,7 +11,9 @@ import {
 import { Badge } from "../../../components/ui/Badge";
 import { Card } from "../../../components/ui/Card";
 import type { Resource } from "../resources.types";
+import { reportItemFor } from "../resources.utils";
 import { ReportIssueLink } from "../../feedback/components/ReportIssueLink";
+import { formatCheckedDate } from "../../pathwayRoadmap/resourceDetail.utils";
 import { analytics } from "@/lib/monitoring/events";
 
 /** Where the resource appears, so a report reaches the right career. */
@@ -91,6 +93,18 @@ export default function ResourceCard({ resource, context }: ResourceCardProps) {
                 ))}
             </div>
           )}
+
+          {resource.rationale && (
+            <div className="mt-4">
+              <p className="text-sm font-semibold text-ink">Why this resource</p>
+              <p className="mt-1 text-base text-ink-muted">{resource.rationale}</p>
+            </div>
+          )}
+          {resource.lastChecked && (
+            <p className="mt-3 text-sm text-ink-muted">
+              Link last checked {formatCheckedDate(resource.lastChecked)}
+            </p>
+          )}
         </div>
       </div>
 
@@ -101,6 +115,7 @@ export default function ResourceCard({ resource, context }: ResourceCardProps) {
             subject={resource.title}
             section="RESOURCES"
             careerId={context.careerId}
+            item={reportItemFor(resource)}
             about={`${context.careerTitle} · ${context.stepTitle} · ${resource.title}`}
           />
         )}

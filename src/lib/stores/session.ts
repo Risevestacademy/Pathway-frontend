@@ -45,6 +45,8 @@ interface SessionState extends SessionAnswers {
   clearOptional: () => void;
   clearGoals: () => void;
   clearFilters: () => void;
+  /** Forgets every answer, the level included. Used when someone signs in or out. */
+  resetSession: () => void;
 }
 
 const createEmptyOptional = (): Omit<SessionAnswers, "level"> => ({
@@ -95,6 +97,7 @@ export const useSession = create<SessionState>()(
       clearGoals: () =>
         set({ strengths: [], goal: null, timeCommitment: null }),
       clearFilters: () => set({ level: null, interest: null }),
+      resetSession: () => set({ level: null, ...createEmptyOptional() }),
     }),
     {
       name: "pathway-onboarding-session",

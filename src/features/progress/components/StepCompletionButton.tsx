@@ -3,6 +3,7 @@ import { Check, CheckCircle2, Circle } from "lucide-react";
 import { useState } from "react";
 import { Button } from "../../../components/ui/Button";
 import { LoadingSpinner } from "../../../components/ui/LoadingSpinner";
+import { CareerNotSavedError } from "../../../lib/api/pathways.api";
 import type {
   PathwayStepStatus,
   StepCompletionStatus,
@@ -20,8 +21,11 @@ type StepCompletionButtonProps = {
    * for a step that isn't done.
    */
   variant?: "compact" | "full" | "primary" | "undo";
-  /** Called once a save that marks the step complete has been confirmed. */
-  onCompleted?: () => void;
+  /**
+   * Called once a save that marks the step complete has been confirmed, with the
+   * step the server now suggests next (null when every step is done).
+   */
+  onCompleted?: (nextStepId: string | null) => void;
 };
 
 /**
@@ -43,30 +47,37 @@ export default function StepCompletionButton({
   const save = (next: StepCompletionStatus) => {
     setAnnouncement("");
     mutation.mutate(next, {
-      onSuccess: () => {
+      onSuccess: (response) => {
         setAnnouncement(
           next === "COMPLETED"
             ? `${stepTitle} marked done`
             : `${stepTitle} marked not done`,
         );
-        if (next === "COMPLETED") onCompleted?.();
+        if (next === "COMPLETED") onCompleted?.(response.nextStepId);
       },
     });
   };
 
-  const error = mutation.isError && (
-    <p role="alert" className="text-sm text-danger-700">
-      We couldn’t save that, so this step is still marked{" "}
-      {done ? "done" : "not done"}.{" "}
-      <button
-        type="button"
-        onClick={() => save(mutation.variables ?? target)}
-        className="focus-ring cursor-pointer rounded font-medium underline"
-      >
-        Try again
-      </button>
-    </p>
-  );
+  const error =
+    mutation.error instanceof CareerNotSavedError ? (
+      <p role="alert" className="text-sm text-danger-700">
+        Start tracking this pathway to save your progress.
+      </p>
+    ) : (
+      mutation.isError && (
+        <p role="alert" className="text-sm text-danger-700">
+          We couldn’t save that, so this step is still marked{" "}
+          {done ? "done" : "not done"}.{" "}
+          <button
+            type="button"
+            onClick={() => save(mutation.variables ?? target)}
+            className="focus-ring cursor-pointer rounded font-medium underline"
+          >
+            Try again
+          </button>
+        </p>
+      )
+    );
 
   const liveRegion = (
     <span role="status" className="sr-only">
@@ -192,7 +203,9 @@ export default function StepCompletionButton({
         )}
         {mutation.isPending ? "Saving" : done ? "Done" : "Mark done"}
         <span className="sr-only">
-          {done ? `: ${stepTitle}. Select to mark it not done` : `: ${stepTitle}`}
+          {done
+            ? `: ${stepTitle}. Select to mark it not done`
+            : `: ${stepTitle}`}
         </span>
       </button>
       {error}

@@ -6,11 +6,18 @@ import { NotificationRow } from "./NotificationRow";
 export function NotificationsPanel({
   notifications,
   onMarkAllRead,
+  onMarkRead,
+  status = "ready",
+  onRetry,
   now = new Date(),
 }: {
   notifications: AppNotification[];
   /** Left out when nothing can mark them read, which hides the button. */
   onMarkAllRead?: () => void;
+  /** Left out when nothing can mark one read, which hides each row's button. */
+  onMarkRead?: (id: string) => void;
+  status?: "loading" | "error" | "ready";
+  onRetry?: () => void;
   now?: Date;
 }) {
   const hasUnread = countUnread(notifications) > 0;
@@ -30,10 +37,32 @@ export function NotificationsPanel({
         )}
       </div>
 
-      {notifications.length > 0 ? (
+      {status === "loading" ? (
+        <p role="status" className="border-t border-line px-6 py-10 text-center text-sm text-ink-muted">
+          Loading your notifications…
+        </p>
+      ) : status === "error" ? (
+        <div role="alert" className="flex flex-col items-center gap-2 border-t border-line px-6 py-10 text-center">
+          <p className="text-base font-medium text-ink">We couldn’t load your notifications</p>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="focus-ring rounded text-base text-brand-600 underline underline-offset-2"
+            >
+              Try again
+            </button>
+          )}
+        </div>
+      ) : notifications.length > 0 ? (
         <ul aria-label="Notifications" className="max-h-[28rem] overflow-y-auto">
           {notifications.map((notification) => (
-            <NotificationRow key={notification.id} notification={notification} now={now} />
+            <NotificationRow
+              key={notification.id}
+              notification={notification}
+              now={now}
+              onMarkRead={onMarkRead}
+            />
           ))}
         </ul>
       ) : (

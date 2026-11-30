@@ -6,20 +6,12 @@ import { PageHeading } from "../../skillCheck/components/PageHeading";
 import { SkillButton } from "../../skillCheck/components/SkillButton";
 import { useProfile } from "../hooks/useProfileData";
 import { ActivePathwayCard } from "./ActivePathwayCard";
+import { CareerInterestsCard } from "./CareerInterestsCard";
+import { EducationCard } from "./EducationCard";
+import { ExperienceCard } from "./ExperienceCard";
 import { LevelCard } from "./LevelCard";
 import { NameCard } from "./NameCard";
-import { ComingSoonSection } from "./ProfileSection";
 import { SkillsCard } from "./SkillsCard";
-
-const COMING_SOON = [
-  { title: "Education", description: "Your level of study, field and school." },
-  { title: "Experience", description: "Internships, volunteering and projects all count." },
-  {
-    title: "Career interests",
-    description:
-      "Pick the careers you are curious about. We use them to suggest careers and openings.",
-  },
-];
 
 function Dimmable({
   dimmed,
@@ -95,11 +87,11 @@ export function ProfilePage() {
             </Dimmable>
           </div>
           <Dimmable dimmed={editingName} className="flex flex-col gap-4">
-            <LevelCard />
+            <LevelCard profile={profile.data} />
+            <EducationCard profile={profile.data} />
+            <ExperienceCard profile={profile.data} />
             <SkillsCard profile={profile.data} />
-            {COMING_SOON.map((section) => (
-              <ComingSoonSection key={section.title} {...section} />
-            ))}
+            <CareerInterestsCard profile={profile.data} />
           </Dimmable>
         </div>
       )}

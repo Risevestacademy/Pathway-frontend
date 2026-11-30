@@ -2,14 +2,21 @@ import type { TrackIconKey } from "@/features/skillCheck/skillCheck.types";
 import type { Career } from "@/types/career.types";
 
 export interface HeroStats {
+  /** Roadmap steps ("Topics" in the design). */
   topics: number;
+  /** Linked resources ("Projects" in the design). */
   projects: number;
-  progress: number;
+  /** Their own self-reported progress, or null when they haven't saved this career. */
+  progress: number | null;
 }
 
-export function getHeroStats(career: Career): HeroStats {
-  void career;
-  return { topics: 113, projects: 30, progress: 0 };
+/** The career's real counts, and the person's progress when they have saved it. */
+export function getHeroStats(career: Career, progressPercent: number | null): HeroStats {
+  return {
+    topics: career.roadmapStepCount ?? 0,
+    projects: career.resourceCount ?? 0,
+    progress: progressPercent,
+  };
 }
 
 export const HERO_TINTS: Partial<Record<TrackIconKey, string>> = {

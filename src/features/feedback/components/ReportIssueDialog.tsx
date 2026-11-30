@@ -3,7 +3,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import feedbackSentIcon from "../../../assets/images/feedback-sent.svg";
 import { Modal } from "../../../components/ui/Modal";
 import { useAuthStore } from "../../../lib/stores/authStore";
-import type { FeedbackSection } from "../../../lib/api/feedback.api";
+import type { FeedbackSection, FeedbackTargetType } from "../../../lib/api/feedback.api";
 import { validateEmail } from "../../../lib/validation/auth.schema";
 import { OnboardingSelect } from "../../catalog/components/OnboardingSelect";
 import { SkillButton } from "../../skillCheck/components/SkillButton";
@@ -37,24 +37,31 @@ export type ReportTarget =
   | { section: "GENERAL"; careerId?: undefined }
   | { section: Exclude<FeedbackSection, "GENERAL">; careerId: string };
 
+/** The exact item a report is about, e.g. one resource, so it files against that and not just the career. */
+export interface ReportItem {
+  type: FeedbackTargetType;
+  id: string;
+}
+
 export type ReportIssueDialogProps = ReportTarget & {
   open: boolean;
   onClose: () => void;
   /** What is being reported, e.g. "Frontend Developer · Step 3, SQL basics". Shown in the form and sent with it. */
   about?: string;
+  item?: ReportItem;
 };
 
 type View = "form" | "discard" | "sent";
 
-export function ReportIssueDialog({ open, onClose, section, careerId, about }: ReportIssueDialogProps) {
+export function ReportIssueDialog({ open, onClose, section, careerId, about, item }: ReportIssueDialogProps) {
   const id = useId();
-  const accountEmail = useAuthStore((s) => s.user?.email ?? "");
+  // A signed-in learner's reply reaches their notifications, so the email is never filled in for them.
+  const signedIn = useAuthStore((s) => Boolean(s.user));
   const feedback = useSubmitFeedback();
   const [view, setView] = useState<View>("form");
   const [topic, setTopic] = useState<FeedbackTopic | null>(DEFAULT_TOPIC[section]);
   const [message, setMessage] = useState("");
-  // null until edited, so a signed-in learner's email fills in once the session loads.
-  const [email, setEmail] = useState<string | null>(null);
+  const [email, setEmail] = useState("");
   const [messageError, setMessageError] = useState<string | null>(null);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<HTMLElement | null>(null);
@@ -65,7 +72,7 @@ export function ReportIssueDialog({ open, onClose, section, careerId, about }: R
   // General feedback has no subject, so the page it was sent from stands in.
   const contextNote = about ?? `Page: ${window.location.pathname}`;
   const limit = detailsLimit(contextNote);
-  const emailValue = email ?? accountEmail;
+  const emailValue = email;
 
   // The topic list portals into the dialog; anywhere else sits under its top layer.
   const formRef = useCallback((form: HTMLFormElement | null) => {
@@ -84,7 +91,7 @@ export function ReportIssueDialog({ open, onClose, section, careerId, about }: R
     setView("form");
     setTopic(DEFAULT_TOPIC[section]);
     setMessage("");
-    setEmail(null);
+    setEmail("");
     setMessageError(null);
     setEmailError(null);
     resetFeedback();
@@ -128,6 +135,7 @@ export function ReportIssueDialog({ open, onClose, section, careerId, about }: R
         description: buildDescription(message, contextNote),
         section,
         careerId,
+        ...(item ? { targetType: item.type, targetId: item.id } : {}),
         userEmail: typedEmail || undefined,
       },
       { onSuccess: () => setView("sent") },
@@ -279,7 +287,10 @@ export function ReportIssueDialog({ open, onClose, section, careerId, about }: R
             className={clsx(fieldClass, fieldTone(Boolean(emailError)))}
           />
           <p id={`${id}-email-hint`} className={hintClass(Boolean(emailError))}>
-            {emailError ?? "Only used if you want a reply. We never show it to other users."}
+            {emailError ??
+              (signedIn
+                ? "We reply in your notifications. Add an email only if you also want the reply by email."
+                : "Only used if you want a reply. We never show it to other users.")}
           </p>
         </div>
 

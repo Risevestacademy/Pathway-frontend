@@ -31,21 +31,30 @@ function BellIcon() {
  * The bell in the top nav. Hovering it opens the notifications list, and so does clicking it or
  * pressing Enter or Space, which is how touch and keyboard users get there.
  *
- * There's no notifications endpoint yet, so the app doesn't pass any: the list is empty until it does.
+ * `NotificationsBell` connects it to the inbox API; on its own it shows what it's given.
  */
 export function NotificationsButton({
   notifications = [],
+  unreadCount,
   onMarkAllRead,
+  onMarkRead,
+  status,
+  onRetry,
 }: {
   notifications?: AppNotification[];
+  /** The server's unread count, which can be more than the loaded list holds. */
+  unreadCount?: number;
   onMarkAllRead?: () => void;
+  onMarkRead?: (id: string) => void;
+  status?: "loading" | "error" | "ready";
+  onRetry?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const closeTimer = useRef<number | undefined>(undefined);
   // True while the panel is open only because of the pointer: it then closes when the pointer
   // leaves, and doesn't pull focus into itself. A click (or key press) makes it stay put.
   const openedByHover = useRef(false);
-  const unread = countUnread(notifications);
+  const unread = unreadCount ?? countUnread(notifications);
 
   const cancelClose = () => window.clearTimeout(closeTimer.current);
   useEffect(() => cancelClose, []);
@@ -86,6 +95,12 @@ export function NotificationsButton({
         className="focus-ring relative grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-grey-200 bg-surface text-grey-600 transition-colors duration-200 ease-out hover:bg-grey-50 motion-reduce:transition-none"
       >
         <BellIcon />
+        {unread > 0 && (
+          <span
+            aria-hidden
+            className="absolute top-1.5 right-1.5 size-2.5 rounded-full border-2 border-surface bg-brand-500"
+          />
+        )}
         <span className="sr-only">
           {unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
         </span>
@@ -106,7 +121,13 @@ export function NotificationsButton({
           }}
           className="z-30 w-[27.5rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-grey-100 bg-surface shadow-[0_12px_32px_rgba(0,0,0,0.12)] outline-none"
         >
-          <NotificationsPanel notifications={notifications} onMarkAllRead={onMarkAllRead} />
+          <NotificationsPanel
+            notifications={notifications}
+            onMarkAllRead={onMarkAllRead}
+            onMarkRead={onMarkRead}
+            status={status}
+            onRetry={onRetry}
+          />
           <div className="border-t border-line px-6 py-4">
             <Link
               to="/notifications"

@@ -15,16 +15,23 @@ vi.mock("../../careerDetail/hooks/useCareer", () => ({
 }));
 vi.mock("../../progress/hooks/useCareerProgress", () => ({
   useCareerProgress: (careerId: string) => useCareerProgress(careerId),
+  useProgressUserId: () => ({ userId: "u1", isHydrating: false }),
 }));
 vi.mock("../../../lib/api/pathways.api", () => ({
   fetchPathwayOrNull: (careerId: string) => fetchPathwayOrNull(careerId),
 }));
+vi.mock("../../../lib/api/pathwayProgress.api", () => ({
+  fetchPathwayProgress: (pathwayId: string) => fetchPathwayProgress(pathwayId),
+}));
+
+const fetchPathwayProgress = vi.fn();
 
 afterEach(() => {
   cleanup();
   useCareer.mockReset();
   useCareerProgress.mockReset();
   fetchPathwayOrNull.mockReset();
+  fetchPathwayProgress.mockReset();
   retryProgress.mockReset();
 });
 
@@ -52,6 +59,7 @@ const loaded = (progress: CareerProgress = { kind: "untracked", activeCareerTitl
   useCareer.mockReturnValue({ data: { title: "Product Designer" }, isError: false, isPending: false, refetch: vi.fn() });
   useCareerProgress.mockReturnValue({ progress, retry: retryProgress });
   fetchPathwayOrNull.mockResolvedValue(pathway);
+  fetchPathwayProgress.mockResolvedValue({ nextStep: { id: "s1" } });
 };
 
 function setup() {
@@ -82,6 +90,49 @@ describe("usePathwayOverview", () => {
     expect(state.careerTitle).toBe("Product Designer");
     expect(state.overview.steps.map((s) => s.title)).toEqual(["Foundations"]);
     expect(state.overview.upNext?.id).toBe("s1");
+  });
+
+  describe("a saved pathway that isn't active", () => {
+    const inactive: CareerProgress = {
+      kind: "inactive",
+      counts: { completed: 1, total: 1, percentage: 100 },
+      activeCareerTitle: "UX Designer",
+    };
+
+    it("asks the server for its next step, by the pathway's id", async () => {
+      loaded(inactive);
+      fetchPathwayProgress.mockResolvedValue({ nextStep: null });
+
+      const { result } = setup();
+
+      await waitFor(() => expect(result.current.state.kind).toBe("ready"));
+      expect(fetchPathwayProgress).toHaveBeenCalledWith("p1");
+      const state = result.current.state;
+      if (state.kind !== "ready") throw new Error("not ready");
+      // The counts alone would suggest step 2; the server says there's nothing left.
+      expect(state.overview.upNext).toBeNull();
+    });
+
+    it("falls back to counting when the server's read fails", async () => {
+      loaded({ ...inactive, counts: { completed: 0, total: 1, percentage: 0 } });
+      fetchPathwayProgress.mockRejectedValue(new Error("offline"));
+
+      const { result } = setup();
+
+      await waitFor(() => expect(result.current.state.kind).toBe("ready"));
+      const state = result.current.state;
+      if (state.kind !== "ready") throw new Error("not ready");
+      expect(state.overview.upNext?.id).toBe("s1");
+    });
+
+    it("doesn't ask for an active pathway, which already has its next step", async () => {
+      loaded({ kind: "untracked", activeCareerTitle: null });
+
+      const { result } = setup();
+
+      await waitFor(() => expect(result.current.state.kind).toBe("ready"));
+      expect(fetchPathwayProgress).not.toHaveBeenCalled();
+    });
   });
 
   describe("making it their active pathway", () => {

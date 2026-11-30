@@ -13,6 +13,7 @@ describe("CatalogueEmptyState", () => {
         interestLabel="Design"
         levelLabel="Early-career professional"
         onShowAll={() => {}}
+        onRetry={() => {}}
       />,
     );
 
@@ -29,6 +30,7 @@ describe("CatalogueEmptyState", () => {
         interestLabel={null}
         levelLabel="Recent graduate"
         onShowAll={() => {}}
+        onRetry={() => {}}
       />,
     );
 
@@ -45,6 +47,7 @@ describe("CatalogueEmptyState", () => {
           interestLabel="Design"
           levelLabel="Recent graduate"
           onShowAll={onShowAll}
+          onRetry={() => {}}
         />,
       );
 
@@ -54,17 +57,25 @@ describe("CatalogueEmptyState", () => {
     },
   );
 
-  it("shows the empty catalogue with no way out from All", () => {
+  it("offers to check again when the whole catalogue is empty", async () => {
+    const onRetry = vi.fn();
+    const onShowAll = vi.fn();
     render(
       <CatalogueEmptyState
         view="all"
         interestLabel={null}
         levelLabel="Recent graduate"
-        onShowAll={() => {}}
+        onShowAll={onShowAll}
+        onRetry={onRetry}
       />,
     );
 
     expect(screen.getByText("No careers available yet")).toBeTruthy();
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("button", { name: "See all careers" })).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Check again" }));
+
+    expect(onRetry).toHaveBeenCalledOnce();
+    expect(onShowAll).not.toHaveBeenCalled();
   });
 });

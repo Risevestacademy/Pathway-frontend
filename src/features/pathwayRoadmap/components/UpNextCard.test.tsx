@@ -139,6 +139,7 @@ describe("UpNextCard", () => {
       expect(navigate).toHaveBeenCalledWith({
         to: "/my-pathway/$careerId/resources",
         params: { careerId: "career-1" },
+        search: { step: expect.any(String) },
       });
     });
 

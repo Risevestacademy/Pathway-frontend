@@ -16,12 +16,46 @@ export const queryKeys = {
   fields: ["fields"] as const,
   onboardingOptions: ["onboarding-options"] as const,
   pathway: (careerId: string) => ["pathway", careerId] as const,
+  pathwayDetail: (pathwayId: string) => ["pathway-detail", pathwayId] as const,
+  /** Each resource with the signed-in person's completion, so it is per person. */
+  pathwayResources: (userId: string, pathwayId: string) =>
+    ["pathway-resources", userId, pathwayId] as const,
+  /** Each task with the signed-in person's completion and checklist counts. */
+  pathwayTasks: (userId: string, pathwayId: string) =>
+    ["pathway-tasks", userId, pathwayId] as const,
+  /** One task's page: its checklist with the person's ticks, so it is per person. */
+  pathwayTask: (userId: string, pathwayId: string, taskId: string) =>
+    ["pathway-task", userId, pathwayId, taskId] as const,
+  /** One resource's detail, as read from a given step (which sets its usage note). */
+  pathwayResource: (
+    userId: string,
+    pathwayId: string,
+    resourceId: string,
+    stepId: string | null,
+  ) => ["pathway-resource", userId, pathwayId, resourceId, stepId] as const,
+  stageQuiz: {
+    all: ["stage-quiz"] as const,
+    questions: (pathwayId: string, stageId: string) =>
+      ["stage-quiz", pathwayId, stageId, "questions"] as const,
+    result: (pathwayId: string, stageId: string) =>
+      ["stage-quiz", pathwayId, stageId, "result"] as const,
+    /** What a submit returned (XP, streak), handed to the result page once. */
+    submission: (careerId: string, stageId: string) =>
+      ["stage-quiz", "submission", careerId, stageId] as const,
+  },
   profile: (userId: string) => ["profile", userId] as const,
+  notifications: {
+    all: ["notifications"] as const,
+    list: (userId: string, filter: string) => ["notifications", userId, "list", filter] as const,
+    unreadCount: (userId: string) => ["notifications", userId, "unread-count"] as const,
+  },
   progress: {
     all: ["progress"] as const,
     active: (userId: string) => ["progress", userId, "active"] as const,
     saved: (userId: string) => ["progress", userId, "saved"] as const,
     dashboard: (userId: string) => ["progress", userId, "dashboard"] as const,
+    /** One pathway's progress read, including the step the server suggests next. */
+    pathway: (userId: string, pathwayId: string) => ["progress", userId, "pathway", pathwayId] as const,
   },
   realRoadmap: (careerId: string | null) => ["real-roadmap", careerId] as const,
   skillCheck: {
