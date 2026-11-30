@@ -129,6 +129,7 @@ export default function Catalogue() {
                 interestLabel={interestLabel}
                 levelLabel={levelLabel}
                 onShowAll={() => setSelectedView("all")}
+                onRetry={() => void refetch()}
               />
             ) : matches.length === 0 ? (
               <StateMessage
@@ -197,8 +198,9 @@ function CareerCard({ career }: { career: CareerListItem }) {
 
 function LoadingGrid() {
   return (
-    <div role="status" aria-label="Loading careers">
-      <ul className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+    <div role="status">
+      <p className="mb-4 text-body-md text-ink-muted">Loading careers…</p>
+      <ul aria-hidden className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 6 }, (_, i) => (
           <li key={i}>
             <Card className="p-6">

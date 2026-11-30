@@ -7,6 +7,8 @@ interface CatalogueEmptyStateProps {
   interestLabel: string | null;
   levelLabel?: string;
   onShowAll: () => void;
+  /** Loads the catalogue again; offered when there is nothing to show at all. */
+  onRetry: () => void;
 }
 
 /** Shown when the current view returns no careers. */
@@ -15,6 +17,7 @@ export function CatalogueEmptyState({
   interestLabel,
   levelLabel,
   onShowAll,
+  onRetry,
 }: CatalogueEmptyStateProps) {
   const seeAll = <Button onClick={onShowAll}>See all careers</Button>;
 
@@ -48,7 +51,12 @@ export function CatalogueEmptyState({
     <StateMessage
       kind="empty"
       title="No careers available yet"
-      body="We're adding careers to the catalogue. Check back soon."
+      body="We're adding careers to the catalogue. Check again in a little while."
+      action={
+        <Button isPrimary={false} onClick={onRetry}>
+          Check again
+        </Button>
+      }
     />
   );
 }
