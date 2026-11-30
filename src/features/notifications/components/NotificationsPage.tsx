@@ -1,7 +1,8 @@
 import { Tabs } from "radix-ui";
 import clsx from "clsx";
 import { useId } from "react";
-import { Button } from "../../../components/ui/Button";
+import { Button, LinkButton } from "../../../components/ui/Button";
+import { StateMessage } from "../../../components/ui/StateMessage";
 import feedbackIcon from "../../../assets/images/notifications/feedback.png";
 import type { AppNotification } from "../notifications.types";
 import { countUnread, groupNotifications } from "../notifications.utils";
@@ -10,12 +11,11 @@ import { NotificationRow } from "./NotificationRow";
 const tabClass =
   "focus-ring -mb-px flex cursor-pointer items-center gap-2 border-b-2 border-transparent px-3 py-3 text-base font-medium text-ink-muted transition-colors duration-200 ease-out motion-reduce:transition-none data-[state=active]:border-brand-600 data-[state=active]:text-brand-600";
 
-/** There's no settings page yet, so the button is shown but can't be used. */
 function SettingsButton({ isPrimary, className }: { isPrimary: boolean; className?: string }) {
   return (
-    <Button isPrimary={isPrimary} disabled title="Coming soon" className={className}>
+    <LinkButton to="/settings" isPrimary={isPrimary} className={className}>
       Notification settings
-    </Button>
+    </LinkButton>
   );
 }
 
@@ -34,13 +34,28 @@ function AllCaughtUp() {
   );
 }
 
-function GroupedList({ notifications, now }: { notifications: AppNotification[]; now?: Date }) {
+type MarkRead = ((id: string) => void) | undefined;
+
+function GroupedList({
+  notifications,
+  now,
+  onMarkRead,
+}: {
+  notifications: AppNotification[];
+  now?: Date;
+  onMarkRead: MarkRead;
+}) {
   return (
     <div className="overflow-hidden rounded-3xl border border-line bg-surface">
       {groupNotifications(notifications, now).map((group) => (
         <GroupSection key={group.label} label={group.label}>
           {group.items.map((notification) => (
-            <NotificationRow key={notification.id} notification={notification} now={now} />
+            <NotificationRow
+              key={notification.id}
+              notification={notification}
+              now={now}
+              onMarkRead={onMarkRead}
+            />
           ))}
         </GroupSection>
       ))}
@@ -60,14 +75,27 @@ function GroupSection({ label, children }: { label: string; children: React.Reac
   );
 }
 
-function FlatList({ notifications, now }: { notifications: AppNotification[]; now?: Date }) {
+function FlatList({
+  notifications,
+  now,
+  onMarkRead,
+}: {
+  notifications: AppNotification[];
+  now?: Date;
+  onMarkRead: MarkRead;
+}) {
   return (
     <ul
       aria-label="Unread notifications"
       className="overflow-hidden rounded-3xl border border-line bg-surface [&>li:first-child]:border-t-0"
     >
       {notifications.map((notification) => (
-        <NotificationRow key={notification.id} notification={notification} now={now} />
+        <NotificationRow
+          key={notification.id}
+          notification={notification}
+          now={now}
+          onMarkRead={onMarkRead}
+        />
       ))}
     </ul>
   );
@@ -76,16 +104,66 @@ function FlatList({ notifications, now }: { notifications: AppNotification[]; no
 /** Every notification, grouped by when it came, with a tab for just the unread ones. */
 export function NotificationsPage({
   notifications = [],
+  unreadCount: serverUnreadCount,
   onMarkAllRead,
+  onMarkRead,
+  status = "ready",
+  onRetry,
+  hasMore = false,
+  onLoadMore,
+  loadingMore = false,
   now,
 }: {
   notifications?: AppNotification[];
+  /** The server's unread count, which can be more than the loaded list holds. */
+  unreadCount?: number;
   /** Left out when nothing can mark them read, which hides the button. */
   onMarkAllRead?: () => void;
+  onMarkRead?: (id: string) => void;
+  status?: "loading" | "error" | "ready";
+  onRetry?: () => void;
+  /** Whether older notifications are still to load. */
+  hasMore?: boolean;
+  onLoadMore?: () => void;
+  loadingMore?: boolean;
   now?: Date;
 }) {
   const unread = notifications.filter((notification) => !notification.read);
-  const unreadCount = countUnread(notifications);
+  const unreadCount = serverUnreadCount ?? countUnread(notifications);
+
+  if (status === "loading") {
+    return (
+      <div role="status" className="flex flex-col gap-6">
+        <h1 className="font-display text-4xl font-medium text-ink">Notifications</h1>
+        <p className="text-base text-ink-muted">Loading your notifications…</p>
+      </div>
+    );
+  }
+  if (status === "error") {
+    return (
+      <div className="flex flex-col gap-6">
+        <h1 className="font-display text-4xl font-medium text-ink">Notifications</h1>
+        <StateMessage
+          kind="error"
+          title="We couldn’t load your notifications"
+          body="Check your connection and try again."
+          action={
+            onRetry && (
+              <Button isPrimary={false} onClick={onRetry}>
+                Try again
+              </Button>
+            )
+          }
+        />
+      </div>
+    );
+  }
+
+  const loadMore = hasMore && onLoadMore && (
+    <Button isPrimary={false} onClick={onLoadMore} disabled={loadingMore} className="w-fit self-center">
+      {loadingMore ? "Loading…" : "Show older notifications"}
+    </Button>
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -121,11 +199,21 @@ export function NotificationsPage({
           </Tabs.Trigger>
         </Tabs.List>
 
-        <Tabs.Content value="all" className="outline-none">
-          {notifications.length > 0 ? <GroupedList notifications={notifications} now={now} /> : <AllCaughtUp />}
+        <Tabs.Content value="all" className="flex flex-col gap-4 outline-none">
+          {notifications.length > 0 ? (
+            <GroupedList notifications={notifications} now={now} onMarkRead={onMarkRead} />
+          ) : (
+            <AllCaughtUp />
+          )}
+          {loadMore}
         </Tabs.Content>
-        <Tabs.Content value="unread" className="outline-none">
-          {unread.length > 0 ? <FlatList notifications={unread} now={now} /> : <AllCaughtUp />}
+        <Tabs.Content value="unread" className="flex flex-col gap-4 outline-none">
+          {unread.length > 0 ? (
+            <FlatList notifications={unread} now={now} onMarkRead={onMarkRead} />
+          ) : (
+            !hasMore && <AllCaughtUp />
+          )}
+          {loadMore}
         </Tabs.Content>
       </Tabs.Root>
     </div>

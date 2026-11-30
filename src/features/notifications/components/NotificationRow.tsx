@@ -7,9 +7,12 @@ import { formatRelativeTime } from "../notifications.utils";
 export function NotificationRow({
   notification,
   now,
+  onMarkRead,
 }: {
   notification: AppNotification;
   now?: Date;
+  /** Offered on unread rows when given. */
+  onMarkRead?: (id: string) => void;
 }) {
   const icon = NOTIFICATION_ICONS[notification.kind];
 
@@ -30,6 +33,15 @@ export function NotificationRow({
         <p className="text-base font-medium text-ink">{notification.title}</p>
         <p className="text-sm text-ink-muted">{notification.body}</p>
         <p className="text-xs text-ink-subtle">{formatRelativeTime(notification.createdAt, now)}</p>
+        {onMarkRead && !notification.read && (
+          <button
+            type="button"
+            onClick={() => onMarkRead(notification.id)}
+            className="focus-ring mt-1 w-fit rounded text-sm text-brand-600 underline underline-offset-2"
+          >
+            Mark as read<span className="sr-only">: {notification.title}</span>
+          </button>
+        )}
       </div>
       {!notification.read && (
         <>
