@@ -3,7 +3,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import feedbackSentIcon from "../../../assets/images/feedback-sent.svg";
 import { Modal } from "../../../components/ui/Modal";
 import { useAuthStore } from "../../../lib/stores/authStore";
-import type { FeedbackSection } from "../../../lib/api/feedback.api";
+import type { FeedbackSection, FeedbackTargetType } from "../../../lib/api/feedback.api";
 import { validateEmail } from "../../../lib/validation/auth.schema";
 import { OnboardingSelect } from "../../catalog/components/OnboardingSelect";
 import { SkillButton } from "../../skillCheck/components/SkillButton";
@@ -37,16 +37,23 @@ export type ReportTarget =
   | { section: "GENERAL"; careerId?: undefined }
   | { section: Exclude<FeedbackSection, "GENERAL">; careerId: string };
 
+/** The exact item a report is about, e.g. one resource, so it files against that and not just the career. */
+export interface ReportItem {
+  type: FeedbackTargetType;
+  id: string;
+}
+
 export type ReportIssueDialogProps = ReportTarget & {
   open: boolean;
   onClose: () => void;
   /** What is being reported, e.g. "Frontend Developer · Step 3, SQL basics". Shown in the form and sent with it. */
   about?: string;
+  item?: ReportItem;
 };
 
 type View = "form" | "discard" | "sent";
 
-export function ReportIssueDialog({ open, onClose, section, careerId, about }: ReportIssueDialogProps) {
+export function ReportIssueDialog({ open, onClose, section, careerId, about, item }: ReportIssueDialogProps) {
   const id = useId();
   const accountEmail = useAuthStore((s) => s.user?.email ?? "");
   const feedback = useSubmitFeedback();
@@ -128,6 +135,7 @@ export function ReportIssueDialog({ open, onClose, section, careerId, about }: R
         description: buildDescription(message, contextNote),
         section,
         careerId,
+        ...(item ? { targetType: item.type, targetId: item.id } : {}),
         userEmail: typedEmail || undefined,
       },
       { onSuccess: () => setView("sent") },

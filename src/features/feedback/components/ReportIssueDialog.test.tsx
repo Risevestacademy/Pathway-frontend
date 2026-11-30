@@ -6,7 +6,7 @@ import { setupServer } from "msw/node";
 import { useState } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuthStore } from "../../../lib/stores/authStore";
-import { ReportIssueDialog, type ReportTarget } from "./ReportIssueDialog";
+import { ReportIssueDialog, type ReportItem, type ReportTarget } from "./ReportIssueDialog";
 
 const CAREER_ID = "6f1c2a7e-0d4b-4b8e-9f53-2a1e7c9d0b11";
 const ABOUT = "Frontend Developer · Step 3, SQL basics";
@@ -42,14 +42,18 @@ afterEach(() => {
 });
 afterAll(() => server.close());
 
-function setup(target: ReportTarget = { section: "PATHWAY", careerId: CAREER_ID }, about: string | null = ABOUT) {
+function setup(
+  target: ReportTarget & { item?: ReportItem } = { section: "PATHWAY", careerId: CAREER_ID },
+  about: string | null = ABOUT,
+) {
   const onClose = vi.fn();
 
   function Harness() {
     const [open, setOpen] = useState(true);
     return (
       <ReportIssueDialog
-        {...target}
+        {...(target as ReportTarget)}
+        item={target.item}
         about={about ?? undefined}
         open={open}
         onClose={() => {
@@ -121,6 +125,33 @@ describe("ReportIssueDialog", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("files a resource report against that resource, not just the career", async () => {
+    const RESOURCE_ID = "0b7a6f3e-2c1d-4e5f-8a9b-1c2d3e4f5a6b";
+    setup({ section: "RESOURCES", careerId: CAREER_ID, item: { type: "RESOURCE", id: RESOURCE_ID } });
+
+    await userEvent.type(message(), "The link is broken");
+    await userEvent.click(send());
+
+    await screen.findByRole("dialog", { name: "Thanks, we got your feedback" });
+    expect(sent[0]).toMatchObject({
+      section: "RESOURCES",
+      careerId: CAREER_ID,
+      targetType: "RESOURCE",
+      targetId: RESOURCE_ID,
+    });
+  });
+
+  it("sends no target when the report is about the career as a whole", async () => {
+    setup();
+
+    await userEvent.type(message(), "Something is off");
+    await userEvent.click(send());
+
+    await screen.findByRole("dialog", { name: "Thanks, we got your feedback" });
+    expect(sent[0]).not.toHaveProperty("targetType");
+    expect(sent[0]).not.toHaveProperty("targetId");
   });
 
   it("sends general feedback with the topic chosen and the page it came from", async () => {

@@ -112,6 +112,20 @@ describe("buildResourceDetail", () => {
   });
 
   it.each([
+    ["ARTICLE", "FREE", "Free"],
+    ["VIDEO", "PAID", "Paid"],
+    ["BOOK", "UNKNOWN", "Cost unknown"],
+  ] as const)("only calls a course a course: a %s that is %s is %s", (type, costStatus, label) => {
+    expect(buildResourceDetail({ ...read, type, costStatus }, where).resource.costLabel).toBe(label);
+  });
+
+  it("carries the curation rationale it is given, and none when it is blank", () => {
+    expect(buildResourceDetail(read, where, " Picked for its examples. ").rationale).toBe("Picked for its examples.");
+    expect(buildResourceDetail(read, where, "  ").rationale).toBeNull();
+    expect(buildResourceDetail(read, where).rationale).toBeNull();
+  });
+
+  it.each([
     ["COURSE", "course"],
     ["CERTIFICATION", "certification"],
     ["ARTICLE", "article"],
