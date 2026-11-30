@@ -1,0 +1,113 @@
+# Backend requests from the PRD audit
+
+These are changes the frontend needs from the backend to close gaps in [PRD-AUDIT.md](PRD-AUDIT.md). Each request names the PRD requirement it closes, what the API sends today, what we're asking for, and what the frontend does once it lands.
+
+**Adding a request:** give it the next `R-` number, add it to the index, and fill in every section. When it ships, mark it ✅ with the backend PR number, and update the audit item.
+
+| ID | Request | PRD | Endpoint | Status |
+|---|---|---|---|---|
+| R-01 | Return the career's education and certification notes | FR-02.1 | `GET /careers/:id` | Open |
+| R-02 | Return the source's name, link and check date with each outlook figure | FR-02.2 | `GET /careers/:id` | Open |
+| R-03 | Refuse to publish a career with no roadmap steps | FR-03.1 | `POST /admin/sessions/:sessionId/publish` | Open |
+
+---
+
+## R-01: Return the career's education and certification notes
+
+**PRD:** FR-02, first criterion: "Details contain a role summary, example work activities, **entry considerations**, linked roadmap, and available salary/outlook information."
+
+**Today:** `Career.typicalEducationNote` and `Career.certificationsNote` are stored and editable through the revisions system, but `GET /careers/:id` doesn't return them. `CareerOverviewDto` has `title`, `description`, `roleSummary`, `exampleActivities`, `imageUrl`, `skills`, `topicCount` and `resourceCount`. The mapper is `src/catalog/careers/mappers/career.mappers.ts`.
+
+As a result, the web builds "entry considerations" only from key skills and course and certification titles. It can't say how people usually get into the role. Explore's "Typical education" always shows "Not known yet".
+
+**Request:** add both notes to `overview` in the `GET /careers/:id` response:
+
+```jsonc
+"overview": {
+  "title": "Backend Engineer",
+  "roleSummary": "Designs, builds, and maintains server-side applications…",
+  // …existing fields…
+  "typicalEducationNote": "Degree in computing, related field, or equivalent bootcamp/self-study experience.",
+  "certificationsNote": "Rarely required. A strong portfolio and practical experience matter more."
+}
+```
+
+- Both are `string | null`, with `null` when the career has no note. The change only adds fields, so existing clients aren't affected.
+- Please update the OpenAPI baseline.
+
+**Frontend follow-up:**
+- Add "Typical education" and a certifications note to the career's entry considerations on `/careers/:id/details`.
+- Fill Explore's "Typical education".
+- Show "Not known yet" only when the note is `null`.
+
+**Done when:** `GET /careers/:id` returns both fields for a published career. A seeded career with notes, such as Backend Engineer, returns them as stored.
+
+---
+
+## R-02: Return the source's name, link and check date with each outlook figure
+
+**PRD:**
+- **FR-02, second criterion:** "Each displayed statistic includes **source**, relevant period, geography, and meaning."
+- **§7, Outlook/pay observation:** each observation needs a "source URL" and a "last review date".
+
+**Today:**
+- Each item in the `projection` array (`OutlookItemDto`) has only `sourceId`.
+- The `Source` table already holds `name`, `url` and `lastCheckedAt`, and sources can be edited through the revisions system (`SOURCE` strategy).
+- There's no public endpoint that turns a `sourceId` into a name or link.
+- So the web shows each figure's period, place and meaning, but **never its source**. Explore's and Compare's footnotes had to drop their claim that every figure shows its source and check date.
+
+**Request:** add a `source` object to each outlook item, keeping `sourceId` so existing clients aren't affected:
+
+```jsonc
+// Example values, for the shape only.
+"projection": [
+  {
+    "id": "…",
+    "type": "SALARY",
+    "geography": "United States",
+    "sourceId": "9d1c…",
+    "source": {
+      "id": "9d1c…",
+      "name": "U.S. Bureau of Labor Statistics, Occupational Outlook Handbook",
+      "url": "https://www.bls.gov/ooh/…",
+      "lastCheckedAt": "2026-10-14T00:00:00.000Z"
+    },
+    "period": "May 2024",
+    "median": "133080.00"
+    // …existing fields…
+  }
+]
+```
+
+- `source` is `null` when `sourceId` is `null`. `url` and `lastCheckedAt` are each `null` when not recorded.
+- **Why include it in the response:** this avoids a separate public sources endpoint and an extra request for each figure, since a career's figures usually share one or two sources.
+- **Please also:**
+  - add the same `source` object to the outlook figures in `GET /careers/compare`, so Compare can show sources if it moves to that endpoint;
+  - update the OpenAPI baseline.
+
+**Frontend follow-up:**
+- Show the source's name, linked to its URL, and "checked {date}" on every figure on the career detail page, Explore and Compare.
+- Put back the footnote line saying each figure shows its source and the date it was checked.
+
+**Done when:** every outlook item with a `sourceId` returns its source's `name`, plus `url` and `lastCheckedAt` when they're recorded.
+
+---
+
+## R-03: Refuse to publish a career with no roadmap steps
+
+**PRD:** FR-03, first criterion: "**Each published career** has an ordered set of stable, uniquely identified steps." Also §9: every published career has "an ordered roadmap".
+
+**Today:**
+- **Old workflow:** the deprecated content-revisions module blocked this. Publishing a career with no steps failed with `NO_PATHWAY_STEPS` ("Career must have at least one pathway step", in `src/catalog/content-revisions/career-snapshot.plan.ts`).
+- **New workflow:** the revisions system (`src/revisions/`) has no such check.
+  - The career's consistency check now only looks for duplicate skills (`strategies/career/career.consistency.ts`).
+  - Publishing a session that created a career sets it to `PUBLISHED` whatever the pathway contains (`publishing.service.ts`, step 5).
+- **On staging:** all 6 published careers have steps (2 to 4 each), so no learner is affected yet. This is a safeguard that was lost in the move.
+
+**Request:** when a publish would leave a career `PUBLISHED`, block it unless the career has a pathway with at least one step, counting what the session itself adds.
+- **Blocker:** use `NO_PATHWAY_STEPS` again, so the admin UI can show the same message as before.
+- **Covers both:** publishing a new career, and a later publish that would remove its last step.
+
+**Frontend follow-up:** none needed for learners. The career page already shows "Roadmap coming soon" if it ever happens. Once the web admin uses `/admin/sessions` (FR-07), it shows the blocker message like any other.
+
+**Done when:** publishing a session for a career with no steps fails with `NO_PATHWAY_STEPS`, and publishing one that adds at least one step succeeds.

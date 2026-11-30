@@ -49,7 +49,7 @@ Items changed in this update are marked **🔄 30 Nov**.
 |---|---|---|---|---|---|---|---|
 | FR-01 | Onboard and explore the catalogue | P0 | **7** 🔄 | **1** 🔄 | **0** 🔄 | 🟢 Mostly done: item 2 left for now | ✅ Ready, including the profile fields |
 | FR-02 | Understand a career and its outlook | P0 | **4** 🔄 | **2** 🔄 | 0 | 🟠 Partial: waiting on the backend for sources and entry notes | 🟡 Sources and two career notes aren't sent |
-| FR-03 | Follow a roadmap | P0 | 3 | 1 | 0 | 🟢 Mostly done | ✅ Ready |
+| FR-03 | Follow a roadmap | P0 | 3 | 1 | 0 | 🟢 Mostly done: waiting on the backend | 🟡 Publishing no longer requires steps (R-03) |
 | FR-04 | Open curated learning resources | P0 | 1 | 3 | 0 | 🟠 Partial | 🟡 Withdrawing now possible through revisions; no link checks |
 | FR-05 | Authenticate and save a pathway | P0 | 4 | 0 | 0 | 🟢 Done | ✅ Ready, except account deletion |
 | FR-06 | Maintain self-reported progress | P0 | **3** 🔄 | **3** 🔄 | 0 | 🟠 Partial | 🟡 Inbox ready; no roadmap-changed notice |
@@ -83,6 +83,7 @@ Many web gaps are **frontend-only**: the backend already has the endpoint or dat
 2. **Show sources on every statistic, and complete the entry considerations (FR-02.1, FR-02.2).** 🔄 30 Nov: the frontend part is done, and this now waits only on the backend.
    - **Backend:** 🟡 Sources can be maintained through revisions. ❌ The public career API must send each outlook row's source `name`, `url` and `lastCheckedAt`; it sends only `sourceId`. ❌ It must also return the career's `typicalEducationNote` and `certificationsNote`.
    - **Then on the web:** show the source on each figure and in the footnotes, and add "Typical education" and "Certifications" entries. That also fills Explore's "Typical education", which shows "Not known yet" today.
+   - Tracked in [BACKEND-REQUESTS.md](BACKEND-REQUESTS.md) as R-01 and R-02.
 3. **Show retired careers properly to learners who saved them (FR-07.4).**
    - My Pathway still loads through `/careers/:id/pathway`, which returns 404 for retired careers.
    - **Backend:** ✅ `GET /pathways/:pathwayId` and the `retired` flag on `/me/pathways` are ready. `fetchPathwayById` now exists in the web code, but nothing calls it.
@@ -204,9 +205,11 @@ Many web gaps are **frontend-only**: the backend already has the endpoint or dat
 
 ### FR-03: Follow a roadmap (P0)
 
-- [ ] **Partial — Every published career has ordered, stable steps.**
-  - A published career with no pathway shows "Roadmap coming soon".
-  - **Backend:** 🟡 Steps have stable UUIDs and a unique order. ❌ Publishing doesn't require a pathway.
+- [ ] **Partial — Every published career has ordered, stable steps.** 🔄 30 Nov: **backend only**, see [BACKEND-REQUESTS.md](BACKEND-REQUESTS.md) R-03.
+  - Steps have stable UUIDs and a unique order in each pathway, and revisions never change a step's ID.
+  - Not enforced: the old content workflow refused to publish a career with no steps (`NO_PATHWAY_STEPS`). The new revisions system dropped that check, so a career could go live with no roadmap. The web would show "Roadmap coming soon".
+  - On staging, all 6 published careers have steps, so no learner is affected today.
+  - **Backend:** 🟡 ❌ Bring back the `NO_PATHWAY_STEPS` check when publishing.
 - [x] Each step shows its objective, prerequisites (when there are any) and expected activity.
   - **Backend:** ✅ Required fields. `prerequisites` is free text.
 - [x] Time estimates are shown only with their assumptions.
