@@ -5,7 +5,7 @@
 **Audited:** 24 Nov 2026. **Updated:** 30 Nov 2026, for merges to `dev` since then:
 - **Frontend `dev` at `e56ec7e`:** #85 (Settings page) and #86 (My Pathway backend integration). These aren't on `main` yet.
 - **Backend `dev` at `92da68b`:** #176–#190 (notifications inbox and preferences, feedback notifications, and the new revisions system).
-- **Branch `chore/close-prd-gaps`:** FR-01 items 1, 5 and 8; the frontend parts of FR-02, FR-04 and FR-06; FR-08.2; FR-09; FR-10.2. Not yet merged to `dev`.
+- **Branch `chore/close-prd-gaps`:** FR-01 items 1, 5 and 8; the frontend parts of FR-02, FR-04 and FR-06; FR-08.2; FR-09; FR-10.2; FR-11. Not yet merged to `dev`.
 
 **Method:** each acceptance criterion was checked against the code. Nothing was tested in a running app. The mobile app wasn't assessed.
 
@@ -43,8 +43,9 @@ Items changed in this update are marked **🔄 30 Nov**.
 | **Branch `chore/close-prd-gaps`:** step, roadmap and task reports file against that item; contact email no longer pre-filled; analytics tied to the account ID; career and roadmap views tracked on Explore and My Pathway; PostHog autocapture and session replay off | **FR-08.2, FR-09.1 and FR-09.3 are done.** FR-09.1 needs two deploy settings (`ANALYTICS_ENABLED=true`, one PostHog project) before the data is usable. |
 
 | **Branch `chore/close-prd-gaps`:** each skill gap links to its step | **FR-10 is done.** |
+| **Branch `chore/close-prd-gaps`:** Compare uses `GET /careers/compare` for pay and demand, with sources and "not directly comparable" warnings; the Recommended tab explains itself | **FR-11 is done.** Compare also shows sources, which FR-02.2 still lacks on the career pages. |
 
-**Net change:** 39 criteria done (was 27), 19 partial (was 30), 7 not done (was 8).
+**Net change:** 41 criteria done (was 27), 17 partial (was 30), 7 not done (was 8).
 
 ---
 
@@ -61,12 +62,12 @@ Items changed in this update are marked **🔄 30 Nov**.
 | FR-07 | Maintain and publish content | P0 | 0 | 4 | 0 | 🔴 Web admin mostly not connected to the backend | 🟡 New revisions system; no review queue, restore or reordering |
 | FR-08 | Collect actionable feedback | P0 | **3** 🔄 | **0** 🔄 | 0 | 🟢 Done | ✅ Ready, and notifies reporters |
 | FR-09 | Observe usage and failures | P0 | **4** 🔄 | **0** 🔄 | 0 | 🟢 Done in code: two deploy settings needed | 🟡 Server events off by default |
-| FR-10 | Self-reported skill gaps | P1 | **3** 🔄 | **0** 🔄 | 0 | 🟢 Done | 🟡 Compare's skill match and the save response's gap count don't follow the PRD |
-| FR-11 | Compare and recommend careers | P1 | 0 | 2 | 0 | 🟠 Partial | 🟡 Compare ready; no recommendations |
+| FR-10 | Self-reported skill gaps | P1 | **3** 🔄 | **0** 🔄 | 0 | 🟢 Done | 🟡 Compare's skill match (R-06) and the save response's gap count (R-07) don't follow the PRD |
+| FR-11 | Compare and recommend careers | P1 | **2** 🔄 | **0** 🔄 | 0 | 🟢 Done | 🟡 Compare ready, except its skill match (R-06) |
 | FR-12 | Surface opportunities | P1 | 1 | 2 | 0 | 🟠 Partial | 🟡 Some fields not sent; no verification endpoint |
 | FR-13 | Skills assessment and headstart | P1 | 3 | 1 | 3 | 🔴 Built differently from the PRD | 🟡 Built to match the shipped flow, not the PRD |
 | FR-14 | Post-step skill ratings | P1 | 1 | 2 | 4 | 🔴 Built differently from the PRD | ❌ No post-step ratings or history endpoint |
-| | **Total (65 criteria)** | | **39** | **19** | **7** | | |
+| | **Total (65 criteria)** | | **41** | **17** | **7** | | |
 
 **P0 (FR-01 to FR-09): 31 of 43 criteria done, 12 partial, 0 not done.** The core learner journey works end to end: browse, open a career, follow its roadmap, open a resource, save a pathway and track progress. Since #86, progress is saved on the server, including resource ticks, tasks and checklists. Content publishing (FR-07), sources on statistics (FR-02) and the privacy basics in §8 remain the largest P0 gaps.
 
@@ -128,10 +129,7 @@ Many web gaps are **frontend-only**: the backend already has the endpoint or dat
     - `deadlineUnknown` in responses;
     - an `OPPORTUNITY` feedback target;
     - a verification endpoint.
-- **FR-11 compare:** figures in different currencies, regions or periods appear side by side without a warning.
-  - **Backend:** ✅ `GET /careers/compare` already flags them.
-- **FR-11 recommendations:** the "Recommended" tab doesn't explain why a career appears.
-  - **Backend:** ❌ No recommendation logic.
+- ~~**FR-11 compare and recommendations.**~~ 🔄 Done on `chore/close-prd-gaps`. Using the compare endpoint's skill match waits on R-06.
 
 ---
 
@@ -346,10 +344,18 @@ Many web gaps are **frontend-only**: the backend already has the endpoint or dat
 
 ### FR-11: Compare and recommend careers (P1)
 
-- [ ] **Partial — Two careers compared on the same fields, with missing or incomparable data marked.** Different currencies, regions and periods have no per-row warning.
-  - **Backend:** ✅ `GET /careers/compare` flags them, but the web doesn't use it.
-- [ ] **Partial — Recommendations explain why and allow free exploration.** The "Recommended" tab only filters, with no explanation.
-  - **Backend:** ❌ No recommendation logic.
+- [x] **🔄 Two careers compared on the same fields, with missing or incomparable data marked.**
+  - Compare now loads `GET /careers/compare` for pay and hiring demand.
+    - Each career shows the backend's chosen pay figure (entry-level, else the earliest) and its demand, each with place, period and **source** (linked when it has an address).
+    - When the backend says the two can't be compared, the row says so and why, e.g. "Not directly comparable: different region and currency." (`mismatchNote` in `compare.utils.ts`).
+    - A missing figure says "Unavailable" in its cell.
+  - Employment growth still comes from each career's own outlook, since the compare endpoint doesn't return it.
+  - The endpoint's `skillMatch` isn't used until R-06 is fixed.
+  - **Backend:** ✅ Comparability reasons and sources. 🟡 `skillMatch` counts skills the user doesn't have, and has a percentage (R-06).
+- [x] **🔄 Recommendations explain why and allow free exploration.**
+  - The "Recommended" tab says why: "Recommended because they match your level, Recent graduate, and your interest, Software." It points to the filters to change them, with a link to see all careers (`Catalogue.tsx`).
+  - That fully explains today's rule, which is only level plus interest.
+  - **Backend:** ➖ Not needed for the current rule. Skill-based recommendations would need backend logic; none is planned.
 
 ### FR-12: Surface opportunities (P1)
 
@@ -455,7 +461,6 @@ Wiring these in would close several gaps above without backend work:
 |---|---|
 | `GET /pathways/:pathwayId` (client exists as `fetchPathwayById`) | Retired-career view (FR-07.4) |
 | `PUT /me/pathways/:careerId/starting-point` | Part of accept/decline (FR-13.4) |
-| `GET /careers/compare` | Comparability warnings (FR-11.1) |
 | `/admin/sessions` revisions API; career `retire` | Content workflow (FR-07); withdrawing resources (FR-04.4) |
 | `PATCH /users/me` `analyticsEnabled` | Settings analytics switch (§8). 🔄 The profile fields are now used (FR-01.8). |
 | 🔄 `GET`/`PATCH /me/notification-preferences` | Settings Notifications tab (#85) |
@@ -464,7 +469,7 @@ Wiring these in would close several gaps above without backend work:
 
 🔄 No longer in this list:
 - resource completion, pathway tasks and stage quizzes, used since #86;
-- the per-pathway progress read, the notifications inbox and feedback targets, used on `chore/close-prd-gaps`.
+- the per-pathway progress read, the notifications inbox, feedback targets and `GET /careers/compare`, used on `chore/close-prd-gaps`.
 
 ## Not covered by this audit
 
