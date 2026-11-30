@@ -160,6 +160,7 @@ export default function NotificationTab({ index }: { index: number }) {
                     <Switch
                       key={each.id}
                       name={`${each.heading} - In-app`}
+                      isPending={isPending}
                       checked
                       disabled
                     />
@@ -190,6 +191,7 @@ export default function NotificationTab({ index }: { index: number }) {
                     <Switch
                       key={each.id}
                       name={`${each.heading} - In-app`}
+                      isPending={isPending}
                       checked
                       disabled
                     />
