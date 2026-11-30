@@ -5,7 +5,7 @@
 **Audited:** 24 Nov 2026. **Updated:** 30 Nov 2026, for merges to `dev` since then:
 - **Frontend `dev` at `e56ec7e`:** #85 (Settings page) and #86 (My Pathway backend integration). These aren't on `main` yet.
 - **Backend `dev` at `92da68b`:** #176–#190 (notifications inbox and preferences, feedback notifications, and the new revisions system).
-- **Branch `chore/close-prd-gaps`:** FR-01 items 1, 5 and 8, not yet merged to `dev`.
+- **Branch `chore/close-prd-gaps`:** FR-01 items 1, 5 and 8, and the frontend part of FR-02. Not yet merged to `dev`.
 
 **Method:** each acceptance criterion was checked against the code. Nothing was tested in a running app. The mobile app wasn't assessed.
 
@@ -37,8 +37,9 @@ Items changed in this update are marked **🔄 30 Nov**.
 | **Backend #178, #179:** feedback records the signed-in submitter and notifies them on a reply or resolution | FR-08: the backend can now notify reporters. The web doesn't show the inbox yet. |
 | **Backend #180, #182–#190:** new revisions system (`/admin/sessions`) for careers, resources, skills, sources, outlook, pathways, stages, steps and tasks. The old content-revisions module is deprecated. | FR-07: the web admin should now be connected to `/admin/sessions`. **New gap:** the new system blocks reordering stages, steps and tasks. **FR-04.4:** a resource's status can now be set to `WITHDRAWN` through a revision. Still no review queue or restore. |
 | **Branch `chore/close-prd-gaps`:** "Get started" goes to sign-up; catalogue and Explore loading and empty states; onboarding answers cleared at sign-in and sign-out; Level, Education, Experience and Career interests saved to the account | **FR-01.1 is done**, as recorded in [PRD-UPDATES.md](PRD-UPDATES.md) U-01. **FR-01.5 and FR-01.8 are done.** FR-01.2 is left as it is for now. |
+| **Branch `chore/close-prd-gaps`:** outlook figures say what they mean; "unspecified" replaces guessed or hidden values; demand and growth wording follow the data; missing figures and every place's figures are shown | **FR-02.3 and FR-02.4 are done.** FR-02.1 and FR-02.2 now wait only on the backend: the education and certification notes, and the source. |
 
-**Net change:** 31 criteria done (was 27), 27 partial (was 30), 7 not done (was 8).
+**Net change:** 33 criteria done (was 27), 25 partial (was 30), 7 not done (was 8).
 
 ---
 
@@ -47,7 +48,7 @@ Items changed in this update are marked **🔄 30 Nov**.
 | FR | Requirement | Priority | Done | Partial | Not done | Status | Backend status |
 |---|---|---|---|---|---|---|---|
 | FR-01 | Onboard and explore the catalogue | P0 | **7** 🔄 | **1** 🔄 | **0** 🔄 | 🟢 Mostly done: item 2 left for now | ✅ Ready, including the profile fields |
-| FR-02 | Understand a career and its outlook | P0 | 2 | 4 | 0 | 🟠 Partial: no sources shown | 🟡 Sources and some notes aren't sent |
+| FR-02 | Understand a career and its outlook | P0 | **4** 🔄 | **2** 🔄 | 0 | 🟠 Partial: waiting on the backend for sources and entry notes | 🟡 Sources and two career notes aren't sent |
 | FR-03 | Follow a roadmap | P0 | 3 | 1 | 0 | 🟢 Mostly done | ✅ Ready |
 | FR-04 | Open curated learning resources | P0 | 1 | 3 | 0 | 🟠 Partial | 🟡 Withdrawing now possible through revisions; no link checks |
 | FR-05 | Authenticate and save a pathway | P0 | 4 | 0 | 0 | 🟢 Done | ✅ Ready, except account deletion |
@@ -60,9 +61,9 @@ Items changed in this update are marked **🔄 30 Nov**.
 | FR-12 | Surface opportunities | P1 | 1 | 2 | 0 | 🟠 Partial | 🟡 Some fields not sent; no verification endpoint |
 | FR-13 | Skills assessment and headstart | P1 | 3 | 1 | 3 | 🔴 Built differently from the PRD | 🟡 Built to match the shipped flow, not the PRD |
 | FR-14 | Post-step skill ratings | P1 | 1 | 2 | 4 | 🔴 Built differently from the PRD | ❌ No post-step ratings or history endpoint |
-| | **Total (65 criteria)** | | **31** | **27** | **7** | | |
+| | **Total (65 criteria)** | | **33** | **25** | **7** | | |
 
-**P0 (FR-01 to FR-09): 24 of 43 criteria done, 19 partial, 0 not done.** The core learner journey works end to end: browse, open a career, follow its roadmap, open a resource, save a pathway and track progress. Since #86, progress is saved on the server, including resource ticks, tasks and checklists. Content publishing (FR-07), sources on statistics (FR-02) and the privacy basics in §8 remain the largest P0 gaps.
+**P0 (FR-01 to FR-09): 26 of 43 criteria done, 17 partial, 0 not done.** The core learner journey works end to end: browse, open a career, follow its roadmap, open a resource, save a pathway and track progress. Since #86, progress is saved on the server, including resource ticks, tasks and checklists. Content publishing (FR-07), sources on statistics (FR-02) and the privacy basics in §8 remain the largest P0 gaps.
 
 Many web gaps are **frontend-only**: the backend already has the endpoint or data, and the web doesn't use it. The section [Backend features the web doesn't use yet](#backend-features-the-web-doesnt-use-yet) lists them.
 
@@ -79,9 +80,9 @@ Many web gaps are **frontend-only**: the backend already has the endpoint or dat
      - a review queue: `GET /admin/sessions` only returns the caller's own open draft;
      - revision history and restore;
      - **reordering stages, steps and tasks**, which the new system blocks with `SIBLING_REORDER_NOT_SUPPORTED`.
-2. **Show sources on every statistic (FR-02.2).**
-   - The source is always blank on the web.
-   - **Backend:** 🟡 Sources can now be maintained through revisions. ❌ The public career API still sends only `sourceId`, not the source's name or URL.
+2. **Show sources on every statistic, and complete the entry considerations (FR-02.1, FR-02.2).** 🔄 30 Nov: the frontend part is done, and this now waits only on the backend.
+   - **Backend:** 🟡 Sources can be maintained through revisions. ❌ The public career API must send each outlook row's source `name`, `url` and `lastCheckedAt`; it sends only `sourceId`. ❌ It must also return the career's `typicalEducationNote` and `certificationsNote`.
+   - **Then on the web:** show the source on each figure and in the footnotes, and add "Typical education" and "Certifications" entries. That also fills Explore's "Typical education", which shows "Not known yet" today.
 3. **Show retired careers properly to learners who saved them (FR-07.4).**
    - My Pathway still loads through `/careers/:id/pathway`, which returns 404 for retired careers.
    - **Backend:** ✅ `GET /pathways/:pathwayId` and the `retired` flag on `/me/pathways` are ready. `fetchPathwayById` now exists in the web code, but nothing calls it.
@@ -170,25 +171,31 @@ Many web gaps are **frontend-only**: the backend already has the endpoint or dat
 
 ### FR-02: Understand a career and its outlook (P0)
 
-- [ ] **Partial — Details include a summary, work activities, entry considerations, a linked roadmap and outlook.**
-  - Entry considerations are built only from skills, courses and certifications.
-  - The roadmap section on `/details` is commented out (`src/features/careerDetail/components/Detail.tsx:60-87`).
-  - An empty role summary shows an empty section.
-  - **Backend:** 🟡 `typicalEducationNote` and `certificationsNote` are stored but not returned.
-- [ ] **Partial — Every statistic shows its source, period, geography and meaning.**
-  - **The source is never shown.**
-  - "Meaning" is a generic label.
-  - A missing pay period defaults to "year".
-  - Explore hides gross/net and experience level instead of labelling them "unspecified".
-  - **Backend:** 🟡 ❌ Only `sourceId` is sent, and there's no field describing what each measure means.
-- [ ] **Partial — Medians, bands and projections keep their source's meaning.**
-  - Hard-coded units: "thousand jobs", "10-year" growth.
-  - Demand `MEDIUM` is relabelled "Moderate".
-  - **Backend:** 🟡 ❌ No unit field for employment numbers.
-- [ ] **Partial — Missing values show "unavailable"; geographies aren't blended.**
-  - Salary rows without a currency, and demand rows without a level, are silently dropped.
-  - If a career has no salary data, the Pay group disappears without a message.
-  - Explore shows only the first projection and the first demand row.
+- [ ] **Partial — Details include a summary, work activities, entry considerations, a linked roadmap and outlook.** 🔄 30 Nov: **waiting on the backend only.**
+  - Done:
+    - **Role summary:** required for publishing, so it's never empty.
+    - **Work activities:** shown.
+    - **Linked roadmap:** "View roadmap" on the career page (`/careers/:id`) and "Begin roadmap" on `/details`.
+    - **Outlook:** shown.
+  - Missing: entry considerations are built from key skills, course titles and certification titles, but not the "how people get in" notes. For example, Backend Developer has "Typical education: Degree in computing, related field, or equivalent bootcamp/self-study experience" and "Certifications: Rarely required…", and neither is shown.
+  - **Backend:** ❌ `typicalEducationNote` and `certificationsNote` are stored but not returned by `GET /careers/:id`.
+- [ ] **Partial — Every statistic shows its source, period, geography and meaning.** 🔄 30 Nov: **waiting on the backend for the source only.**
+  - **Meaning:** each figure now says what it means, for example "Median pay: half of workers earn more, half earn less", "Middle half of pay: the 25th to the 75th percentile" or "Projected change in jobs, 2023–2033". Explore labels the median visibly (`careerDetail.utils.ts` `STAT_MEANING`).
+  - **Pay period:** a missing one shows as "Pay period unspecified" instead of "year".
+  - **Gross/net and experience level:** shown as "unspecified" when missing, on the detail page, Explore and Compare.
+  - **Footnotes:** Explore's and Compare's no longer claim to show sources and check dates.
+  - **The source is still never shown.**
+  - **Backend:** ❌ Only `sourceId` is sent. The source's `name`, `url` and `lastCheckedAt` are needed.
+- [x] **🔄 Medians, bands and projections keep their source's meaning.**
+  - Demand shows the API's own level ("Medium", not "Moderate").
+  - The growth label uses the projection's years ("Projected employment growth, 2023–2033") instead of a hard-coded "10-year".
+  - Employment values are thousands of jobs, as agreed with the backend. The API has no unit field.
+  - **Backend:** ✅ Agreed: employment values are thousands of jobs.
+- [x] **🔄 Missing values show "unavailable"; geographies aren't blended.**
+  - Salary rows without a currency are kept: the figures show "Unavailable" with "Currency unspecified".
+  - Demand and growth rows with no value show "Unavailable".
+  - The Pay and Job outlook groups say so when empty instead of disappearing.
+  - Explore shows one job-outlook card per place, not just the first projection and demand row.
   - **Backend:** ✅ Values are nullable, and each row has its own geography.
 - [x] No salary trend chart. Pay and growth are shown separately.
   - **Backend:** ✅ Separate types.
