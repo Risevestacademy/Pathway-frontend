@@ -5,7 +5,7 @@
 **Audited:** 24 Nov 2026. **Updated:** 30 Nov 2026, for merges to `dev` since then:
 - **Frontend `dev` at `e56ec7e`:** #85 (Settings page) and #86 (My Pathway backend integration). These aren't on `main` yet.
 - **Backend `dev` at `92da68b`:** #176–#190 (notifications inbox and preferences, feedback notifications, and the new revisions system).
-- **Branch `chore/close-prd-gaps`:** FR-01 items 1, 5 and 8; the frontend parts of FR-02, FR-04 and FR-06; FR-08.2; FR-09; FR-10.2; FR-11. Not yet merged to `dev`.
+- **Branch `chore/close-prd-gaps`:** FR-01 items 1, 5 and 8; the frontend parts of FR-02, FR-04, FR-06 and FR-12; FR-08.2; FR-09; FR-10.2; FR-11. Not yet merged to `dev`.
 
 **Method:** each acceptance criterion was checked against the code. Nothing was tested in a running app. The mobile app wasn't assessed.
 
@@ -45,7 +45,9 @@ Items changed in this update are marked **🔄 30 Nov**.
 | **Branch `chore/close-prd-gaps`:** each skill gap links to its step | **FR-10 is done.** |
 | **Branch `chore/close-prd-gaps`:** Compare uses `GET /careers/compare` for pay and demand, with sources and "not directly comparable" warnings; the Recommended tab explains itself | **FR-11 is done.** Compare also shows sources, which FR-02.2 still lacks on the career pages. |
 
-**Net change:** 41 criteria done (was 27), 17 partial (was 30), 7 not done (was 8).
+| **Branch `chore/close-prd-gaps`:** listings show eligibility, related careers, the deadline or "Deadline not announced", and a link to the original when closed; listings can be reported; date and pay bugs fixed | **FR-12.1 is done.** FR-12.2 waits on the backend for verification (R-08). |
+
+**Net change:** 42 criteria done (was 27), 16 partial (was 30), 7 not done (was 8).
 
 ---
 
@@ -64,10 +66,10 @@ Items changed in this update are marked **🔄 30 Nov**.
 | FR-09 | Observe usage and failures | P0 | **4** 🔄 | **0** 🔄 | 0 | 🟢 Done in code: two deploy settings needed | 🟡 Server events off by default |
 | FR-10 | Self-reported skill gaps | P1 | **3** 🔄 | **0** 🔄 | 0 | 🟢 Done | 🟡 Compare's skill match (R-06) and the save response's gap count (R-07) don't follow the PRD |
 | FR-11 | Compare and recommend careers | P1 | **2** 🔄 | **0** 🔄 | 0 | 🟢 Done | 🟡 Compare ready, except its skill match (R-06) |
-| FR-12 | Surface opportunities | P1 | 1 | 2 | 0 | 🟠 Partial | 🟡 Some fields not sent; no verification endpoint |
+| FR-12 | Surface opportunities | P1 | **2** 🔄 | **1** 🔄 | 0 | 🟢 Mostly done: verification waits on the backend (R-08) | 🟡 No verification endpoint or opportunity report target (R-08) |
 | FR-13 | Skills assessment and headstart | P1 | 3 | 1 | 3 | 🔴 Built differently from the PRD | 🟡 Built to match the shipped flow, not the PRD |
 | FR-14 | Post-step skill ratings | P1 | 1 | 2 | 4 | 🔴 Built differently from the PRD | ❌ No post-step ratings or history endpoint |
-| | **Total (65 criteria)** | | **41** | **17** | **7** | | |
+| | **Total (65 criteria)** | | **42** | **16** | **7** | | |
 
 **P0 (FR-01 to FR-09): 31 of 43 criteria done, 12 partial, 0 not done.** The core learner journey works end to end: browse, open a career, follow its roadmap, open a resource, save a pathway and track progress. Since #86, progress is saved on the server, including resource ticks, tasks and checklists. Content publishing (FR-07), sources on statistics (FR-02) and the privacy basics in §8 remain the largest P0 gaps.
 
@@ -123,12 +125,13 @@ Many web gaps are **frontend-only**: the backend already has the endpoint or dat
     - allow 0 and record ratings against a step;
     - add an endpoint to read rating history;
     - add career suggestions.
-- **FR-12 opportunities:** eligibility, career tags, the deadline date and "deadline unknown" aren't shown, and there's no way to report a listing.
-  - **Backend:** 🟡 Sends `audience` and `careers` on the detail response. ❌ Missing:
-    - `careers` on the list response;
-    - `deadlineUnknown` in responses;
-    - an `OPPORTUNITY` feedback target;
-    - a verification endpoint.
+- **FR-12 opportunities.** 🔄 The web side is done on `chore/close-prd-gaps`. What's left is backend (R-08):
+  - an `OPPORTUNITY` feedback target;
+  - endpoints to verify, re-check and withdraw listings, then a web admin screen for them;
+  - `isSaved` on the detail response;
+  - optionally, `careers` on list items.
+
+  Plus a process decision: who verifies listings.
 - ~~**FR-11 compare and recommendations.**~~ 🔄 Done on `chore/close-prd-gaps`. Using the compare endpoint's skill match waits on R-06.
 
 ---
@@ -359,11 +362,23 @@ Many web gaps are **frontend-only**: the backend already has the endpoint or dat
 
 ### FR-12: Surface opportunities (P1)
 
-- [ ] **Partial — Listings show provider, source link, eligibility, geography, career tags and a deadline (or "unknown").**
-  - Not shown: eligibility, career tags, the deadline date on open listings, and "unknown deadline".
-  - **Backend:** 🟡 `audience` and `careers` are on the detail response only. ❌ `deadlineUnknown` isn't returned.
-- [ ] **Partial — Expired listings are hidden and can be reported; a reviewer verifies them.** There's no way to report a listing.
-  - **Backend:** ✅ Only verified, unexpired listings are listed. ❌ No `OPPORTUNITY` feedback target and no verification endpoint.
+- [x] **🔄 Listings show provider, source link, eligibility, geography, career tags and a deadline (or "unknown").**
+  - **Already shown:** provider and location.
+  - **Eligibility:** "Who it is for" now lists the backend's `audience`.
+  - **Career tags:** "Related careers" links to each career, on open and closed listings (`ListingFacts.tsx`).
+  - **Deadline:** listing pages and directory cards show "Applications close {date}", or **"Deadline not announced"** when there's none. The directory only lists a listing without a deadline when the backend marks it unknown.
+  - **Source link:** the Apply button on open listings, and "View the original listing" on closed ones.
+  - **Bugs fixed:**
+    - a missing pay or start date reads "not given", never blank or 1 Jan 1970;
+    - closed dates are formatted, not raw ISO;
+    - the web's status type includes `CLOSING_SOON` and `ROLLING`.
+  - **Backend:** ✅ Sends all of these on the detail response. 🟡 Optional: career tags on list cards (R-08).
+- [ ] **Partial — Expired listings are hidden and can be reported; a reviewer verifies them.** 🔄 30 Nov: **reporting done; verification waits on the backend** (R-08).
+  - Expired listings are hidden by the backend.
+  - "Report a problem" is on every listing, open and closed. It files as general feedback naming the listing and its link, until the backend adds an opportunity target.
+  - Missing: no one can verify, re-check or withdraw a listing. There's no endpoint, and no admin screen for opportunities.
+  - **Backend:** ✅ Only verified, unexpired listings are listed. ❌ No `OPPORTUNITY` feedback target. ❌ No verification endpoint (R-08).
+  - **Process:** name who verifies listings.
 - [x] Applications happen externally, with no in-app tracking.
   - **Backend:** ✅ Ready.
 
@@ -440,7 +455,7 @@ Many web gaps are **frontend-only**: the backend already has the endpoint or dat
   - **Backend:** ❌ Not in the response.
 - **Misleading copy:** "reviewed by our content team" on every career, "We check the link every week", and Explore's footnote about sources. 🔄 "Only you see it" on ticks is accurate now that ticks are saved to the account.
   - **Backend:** ➖ Copy only.
-- **Opportunities:** a null start date would show as 1 Jan 1970, and the web's status types are missing `CLOSING_SOON` and `ROLLING`.
+- ~~**Opportunities:** a null start date would show as 1 Jan 1970, and the web's status types are missing `CLOSING_SOON` and `ROLLING`.~~ 🔄 Fixed on `chore/close-prd-gaps`. Still open: on a listing's own page, "Save for later" doesn't know if it's saved (no `isSaved` on the detail response, R-08).
   - **Backend:** ✅ Web-only fixes.
 - **Staff roles:** the team page's edit and remove actions are browser-only, and a demotion takes up to 15 minutes to apply.
   - **Backend:** ❌ No role-change endpoint.

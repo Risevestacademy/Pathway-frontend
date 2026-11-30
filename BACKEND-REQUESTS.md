@@ -13,6 +13,7 @@ These are changes the frontend needs from the backend to close gaps in [PRD-AUDI
 | R-05 | Notify learners when a roadmap they saved changes | FR-06.5 | Publishing (`/admin/sessions/:sessionId/publish`); `GET /me/notifications` | Open |
 | R-06 | Count only skills the user has in the compare skill match, and drop the percentage | FR-10.3, FR-11 | `GET /careers/compare` | Open |
 | R-07 | Count "Not sure" answers as gaps in the assessment save response | FR-10.1 | `PUT /me/skills/assessment` | Open |
+| R-08 | Let listings be reported, verified and withdrawn | FR-12.2 (and FR-12.1) | `POST /feedback`; new admin opportunity endpoints; `GET /opportunities[/:id]` | Open |
 
 ---
 
@@ -248,3 +249,50 @@ As a result, the web builds "entry considerations" only from key skills and cour
 **Frontend follow-up:** none needed. The web already shows "Not sure" gaps. If the web later reads `gaps` from this response, it can use `status` for the tag.
 
 **Done when:** saving answers with one "Not yet" and one "Not sure" skill returns both in `gaps`, each with its `status`, in roadmap order.
+
+---
+
+## R-08: Let listings be reported, verified and withdrawn
+
+**PRD:** FR-12:
+- "Listings require provider, source link, eligibility, relevant geography, **career tags**, and deadline or explicit unknown deadline."
+- "**A named reviewer verifies the listing**; expired listings are removed from active browsing and **can be reported**."
+
+**Today:**
+- **Expired listings:** ✅ already right. `GET /opportunities` lists only `VERIFIED` listings that haven't expired.
+- **Reporting:** the web now has "Report a problem" on every listing. `FeedbackTargetType` has no `OPPORTUNITY` and `FeedbackSection` has no section for it, so the report goes in as `GENERAL` feedback, with the listing's title, organisation and link in the description. Reviewers can't filter or count reports by listing.
+- **Verification:**
+  - `Opportunity` has `verification` (`DRAFT` / `VERIFIED` / `WITHDRAWN`), `verifiedById`, `verifiedAt` and `lastCheckedAt`.
+  - **No endpoint sets them.** `opportunities.controller.ts` only has list, detail and save/unsave. Only `prisma/seed-opportunities.ts` sets them.
+  - So nobody can add, verify, re-check or withdraw a listing without a database change.
+- **Career tags on the list:** the list items (`opportunity-list.ts`) have no `careers`; only the detail response does. The web shows tags on the listing page, which meets the PRD, but can't on directory cards.
+- **Saved state on the listing page:** `OpportunityDetailDto` has no `isSaved` (the list items do). So on a listing's own page, "Save for later" always starts as not saved, even when the user saved it.
+
+**Request:**
+1. **Report target:**
+   - Add `OPPORTUNITY` to `FeedbackTargetType` and to the target visibility check (any listing that exists; closed ones can still be reported).
+   - Add `OPPORTUNITIES` to `FeedbackSection`, or accept the opportunity target with `GENERAL`, whichever suits the admin Reports view.
+2. **Listing maintenance, for staff:** admin endpoints guarded like the rest (Editor to edit, Reviewer or Publisher to verify):
+   - list listings in any `verification` state;
+   - create and edit a listing (title, organisation, location, `audience`, `careers`, `applyUrl`, `deadline` / `deadlineUnknown`, and so on);
+   - **verify:** sets `VERIFIED`, `verifiedById` to the caller and `verifiedAt` to now;
+   - **mark checked:** updates `lastCheckedAt`;
+   - **withdraw:** sets `WITHDRAWN`.
+
+   Could reuse the revisions system if an `OPPORTUNITY` strategy fits; the backend team's call.
+3. **Optional:** add `careers` (`id`, `title`) to list items, so directory cards can show career tags.
+4. **Related:** add `isSaved` to `OpportunityDetailDto` for the signed-in caller, as list items already have.
+5. **OpenAPI:** update the baseline.
+
+**Frontend follow-up:**
+- File listing reports with `targetType: "OPPORTUNITY"` and the listing's ID instead of as general feedback.
+- Start "Save for later" from `isSaved` on the detail page.
+- Add an Opportunities area to the web admin once the endpoints exist. That's new work, separate from the FR-07 content admin.
+- Show career tags on cards if the list sends them.
+
+**Process:** name who verifies listings and how often they're re-checked. The PRD asks for a named reviewer.
+
+**Done when:**
+- A report from a listing is stored against that listing.
+- A Reviewer can verify, re-check and withdraw a listing through the API. Verifying records who did it and when, and withdrawing removes it from `GET /opportunities`.
+- The detail response says whether the caller saved the listing.
