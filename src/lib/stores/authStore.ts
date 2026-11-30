@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { syncOnboardingSession } from './onboardingSessionSync'
 
 interface User {
   id: string
@@ -10,6 +11,10 @@ interface User {
   name?: string
   /** The account's analytics setting, when the backend sends it. Defaults to true server-side. */
   analyticsEnabled?: boolean
+  /** The level saved on the profile, as the API names it (e.g. "RECENT_GRAD"). */
+  careerStage?: string | null
+  /** Career interests saved on the profile. */
+  careerInterests?: Array<{ id: string; name: string; slug: string }> | null
 }
 
 interface AuthState {
@@ -31,6 +36,9 @@ export const useAuthStore = create<AuthState>()((set) => ({
   clearAuth: () => set({ user: null, accessToken: null }),
   finishHydrating: () => set({ isHydrating: false }),
 }))
+
+// Onboarding answers last one browsing session and never carry into an account.
+useAuthStore.subscribe(syncOnboardingSession)
 
 export const selectIsAuthenticated = (state: AuthState) =>
   Boolean(state.user && state.accessToken)
