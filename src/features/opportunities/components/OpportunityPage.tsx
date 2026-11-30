@@ -42,7 +42,7 @@ export default function OpportunityPage() {
             >{`Closes in ${daysLeft} ${daysLeft > 1 ? "days" : "day"}`}</Tag>
           ) : (
             <Tag tone="success" className="py-2 px-3 text-[14px]">
-              {opportunity.status}
+              Open
             </Tag>
           )}
         </div>
@@ -59,10 +59,7 @@ export default function OpportunityPage() {
       </div>
 
       {opportunity.status === "CLOSED" ? (
-        <ApplicationClosed
-          requirement={opportunity.responsibilities}
-          deadline={opportunity.deadline}
-        />
+        <ApplicationClosed opportunity={opportunity} />
       ) : (
         <ApplicationOpen opportunity={opportunity} />
       )}

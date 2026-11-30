@@ -49,18 +49,23 @@ export interface Opportunity {
   organisation: string;
   location: string;
   description: string;
-  status: "OPEN" | "CLOSED";
+  status: OpportunityStatus;
   responsibilities: string[];
+  /** Who it is for: the eligibility the PRD asks listings to show. */
   audience: string[];
-  pay: string;
-  duration: string;
-  startDate: string;
-  deadline: string;
+  pay: string | null;
+  duration: string | null;
+  startDate: string | null;
+  /** Null when the deadline isn't announced. */
+  deadline: string | null;
   applyUrl: string;
   careers: Career[];
   skills: Skills[];
   isSaved: boolean;
 }
+
+/** As the backend derives it from the deadline. */
+export type OpportunityStatus = "OPEN" | "CLOSING_SOON" | "CLOSED" | "ROLLING";
 
 export type OpportunityType =
   | "INTERNSHIP"
@@ -85,8 +90,9 @@ export interface OpportunitySummary {
   type: OpportunityType;
   organisation: string;
   location: string;
-  status: "OPEN" | "CLOSED";
-  deadline: string;
+  status: OpportunityStatus;
+  /** Null when the deadline isn't announced. */
+  deadline: string | null;
   summary: string;
   workMode?: string;
   deliveryMode?: string;
