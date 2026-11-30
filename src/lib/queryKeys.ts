@@ -44,11 +44,18 @@ export const queryKeys = {
       ["stage-quiz", "submission", careerId, stageId] as const,
   },
   profile: (userId: string) => ["profile", userId] as const,
+  notifications: {
+    all: ["notifications"] as const,
+    list: (userId: string, filter: string) => ["notifications", userId, "list", filter] as const,
+    unreadCount: (userId: string) => ["notifications", userId, "unread-count"] as const,
+  },
   progress: {
     all: ["progress"] as const,
     active: (userId: string) => ["progress", userId, "active"] as const,
     saved: (userId: string) => ["progress", userId, "saved"] as const,
     dashboard: (userId: string) => ["progress", userId, "dashboard"] as const,
+    /** One pathway's progress read, including the step the server suggests next. */
+    pathway: (userId: string, pathwayId: string) => ["progress", userId, "pathway", pathwayId] as const,
   },
   realRoadmap: (careerId: string | null) => ["real-roadmap", careerId] as const,
   skillCheck: {

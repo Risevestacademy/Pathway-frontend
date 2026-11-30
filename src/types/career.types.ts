@@ -99,4 +99,6 @@ export interface Career {
   /** Absent on mock data. */
   field?: { name: string; slug: string } | null;
   roadmapStepCount?: number | null;
+  /** How many resources the career's roadmap links to. */
+  resourceCount?: number | null;
 }

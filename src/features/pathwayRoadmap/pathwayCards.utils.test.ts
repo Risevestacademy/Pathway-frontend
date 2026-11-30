@@ -139,7 +139,30 @@ describe("buildPathwayCards", () => {
       publicStep("u3", 3, { title: "Prototyping", description: "Make it clickable." }),
     ];
 
-    it("is the step after the ones they have completed, by number", () => {
+    it("is the step the server suggests, when its progress read has loaded", () => {
+      // Two steps done, but step 1 is still open, so the server suggests it.
+      const cards = buildPathwayCards({
+        saved: [saved("c2", "UX Designer", false, 2)],
+        active: undefined,
+        pathways: { c2: pathwayOf("c2", uxSteps) },
+        nextStepIds: { c2: "u1" },
+      });
+
+      expect(cards[0].currentStep?.title).toBe("User research basics");
+    });
+
+    it("has no step when the server says every step is done", () => {
+      const [card] = buildPathwayCards({
+        saved: [saved("c2", "UX Designer", false, 2)],
+        active: undefined,
+        pathways: { c2: pathwayOf("c2", uxSteps) },
+        nextStepIds: { c2: null },
+      });
+
+      expect(card.currentStep).toBeNull();
+    });
+
+    it("is the step after the ones they have completed when the server's suggestion is missing", () => {
       const cards = buildPathwayCards({
         saved: [saved("c1", "Frontend Developer", true, 1), saved("c2", "UX Designer", false, 2)],
         active: active("c1", "a2"),

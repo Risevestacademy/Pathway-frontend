@@ -208,6 +208,7 @@ export function toCareer(data: PublicCareerDetailDto, careerId: string): Career 
     ],
     roadmapId: hasRoadmap ? careerId : null,
     roadmapStepCount: hasRoadmap ? overview.topicCount : null,
+    resourceCount: overview.resourceCount,
     field: null,
     stats: data.projection.flatMap(outlookStats),
   };

@@ -57,12 +57,16 @@ export function ResourcesScreen({
   const { countTicked, isTicked, unsaved, notTracking, retry } = useResourceTicks(careerId);
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [completedStepId, setCompletedStepId] = useState<string | null>(null);
+  // The step the server suggests after that one: the earliest incomplete step, or the
+  // earliest at or after their starting point. Not simply the following step.
+  const [suggestedNextId, setSuggestedNextId] = useState<string | null>(null);
   const [celebrating, setCelebrating] = useState(false);
   const stopCelebrating = useCallback(() => setCelebrating(false), []);
 
   // Marking a step complete is worth a little celebration: confetti, and a chime.
-  const stepCompleted = (stepId: string) => {
+  const stepCompleted = (stepId: string, nextStepId: string | null) => {
     setCompletedStepId(stepId);
+    setSuggestedNextId(nextStepId);
     setCelebrating(true);
     playStepCompleteSound();
   };
@@ -92,7 +96,10 @@ export function ResourcesScreen({
 
   const completedIndex = groups.findIndex((group) => group.stepId === completedStepId);
   const completed = completedIndex === -1 ? null : groups[completedIndex];
-  const next = completedIndex === -1 ? undefined : groups[completedIndex + 1];
+  const next =
+    completedIndex === -1 || suggestedNextId === null
+      ? undefined
+      : groups.find((group) => group.stepId === suggestedNextId);
 
   const grouped = sections.some((section) => section.stageId !== null);
 
@@ -154,7 +161,7 @@ export function ResourcesScreen({
                   careerId={careerId}
                   group={group}
                   status={statuses ? getStepStatus(statuses, group.stepId) : null}
-                  onStepCompleted={() => stepCompleted(group.stepId)}
+                  onStepCompleted={(nextStepId) => stepCompleted(group.stepId, nextStepId)}
                 />
                 <PaidCoursesCard
                   careerId={careerId}

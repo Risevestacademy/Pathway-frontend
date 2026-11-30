@@ -87,21 +87,27 @@ export function CareerHero({
         />
       )}
 
-      <dl className="relative grid w-full grid-cols-3 divide-x divide-grey-100 rounded-2xl bg-surface p-4 shadow-[0_4px_16px_rgba(0,0,0,0.08)] sm:p-5 lg:absolute lg:right-10 lg:bottom-10 lg:w-auto lg:min-w-[328px]">
+      <dl
+        className={`relative grid w-full ${stats.progress === null ? "grid-cols-2" : "grid-cols-3"} divide-x divide-grey-100 rounded-2xl bg-surface p-4 shadow-[0_4px_16px_rgba(0,0,0,0.08)] sm:p-5 lg:absolute lg:right-10 lg:bottom-10 lg:w-auto lg:min-w-[328px]`}
+      >
         <Stat label="Topics" value={String(stats.topics)} />
         <Stat label="Projects" value={String(stats.projects)} />
-        <Stat label="Progress" value={`${stats.progress}%`} />
+        {/* Only their own progress, and said to be self-reported (PRD FR-06). */}
+        {stats.progress !== null && (
+          <Stat label="Your progress" value={`${stats.progress}%`} note="Self-reported" />
+        )}
       </dl>
     </section>
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     <div className="flex flex-col gap-1 px-3 first:pl-0 last:pr-0 sm:px-4 sm:first:pl-0">
       <dt className="text-sm leading-5 text-grey-600 sm:text-base">{label}</dt>
       <dd className="font-display text-2xl leading-8 font-medium text-ink sm:text-[28px]">
         {value}
+        {note && <span className="block font-sans text-xs leading-4 font-normal text-grey-500">{note}</span>}
       </dd>
     </div>
   );
