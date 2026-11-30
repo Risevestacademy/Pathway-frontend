@@ -5,6 +5,8 @@ import type { PostHog, PostHogConfig } from "posthog-js";
 // started (no project token) are dropped.
 let client: PostHog | null = null;
 let queued: Array<(posthog: PostHog) => void> | null = null;
+// Who is signed in, so analytics started later (after consent) still knows them.
+let signedInUserId: string | null = null;
 
 function withClient(call: (posthog: PostHog) => void) {
   if (client) {
@@ -28,6 +30,7 @@ export function initAnalytics(
       posthog.init(apiKey, config);
       client = posthog;
       queued?.forEach((call) => call(posthog));
+      if (signedInUserId) posthog.identify(signedInUserId);
     })
     .catch(() => {
       // Analytics is optional; a blocked or failed chunk shouldn't surface.
@@ -76,12 +79,6 @@ export interface CustomEvents {
   };
 }
 
-export interface UserTraits {
-  email?: string;
-  name?: string;
-  timestamp?: string;
-}
-
 export const analytics = {
   track: <K extends keyof CustomEvents>(
     eventName: K,
@@ -90,11 +87,17 @@ export const analytics = {
     withClient((posthog) => posthog.capture(eventName, properties));
   },
 
-  identify: (userId: string, userProperties?: UserTraits) => {
-    withClient((posthog) => posthog.identify(userId, userProperties));
+  /**
+   * Ties events to the account by its id, the same id the backend's events use, so
+   * web and server events join up. Only the id: no email, name or other profile data.
+   */
+  identify: (userId: string) => {
+    signedInUserId = userId;
+    withClient((posthog) => posthog.identify(userId));
   },
 
   logout: () => {
+    signedInUserId = null;
     withClient((posthog) => posthog.reset());
   },
 

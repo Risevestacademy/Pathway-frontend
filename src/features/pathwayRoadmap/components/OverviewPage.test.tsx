@@ -4,6 +4,11 @@ import type { PathwayOverviewState } from "../hooks/usePathwayOverview";
 import { OverviewPage } from "./OverviewPage";
 
 const usePathwayOverview = vi.fn();
+const roadmapViewed = vi.fn();
+
+vi.mock("../../../lib/monitoring/events", () => ({
+  analytics: { trackFeature: { roadmapViewed: (...args: unknown[]) => roadmapViewed(...args) } },
+}));
 
 vi.mock("../hooks/usePathwayOverview", () => ({
   usePathwayOverview: (careerId: string) => usePathwayOverview(careerId),
@@ -22,6 +27,7 @@ vi.mock("../../skillCheck/components/BackLink", () => ({
 afterEach(() => {
   cleanup();
   usePathwayOverview.mockReset();
+  roadmapViewed.mockReset();
 });
 
 const have = (state: PathwayOverviewState, retry = vi.fn()) => {
@@ -67,10 +73,11 @@ describe("OverviewPage", () => {
     expect(screen.getByRole("link", { name: "Back" })).toBeTruthy();
   });
 
-  it("shows the career's pathway overview once loaded", () => {
+  it("shows the career's pathway overview once loaded, and counts it as a roadmap view", () => {
     have({
       kind: "ready",
       careerTitle: "Product Designer",
+      pathwayId: "p1",
       overview: {
         steps: [{ id: "s1", number: 1, title: "Foundations", description: "Learn Figma", status: "NOT_STARTED" }],
         nextStepId: "s1",
@@ -86,5 +93,14 @@ describe("OverviewPage", () => {
 
     expect(screen.getByRole("heading", { level: 1, name: "Product Designer" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Start step 1" })).toBeTruthy();
+    expect(roadmapViewed).toHaveBeenCalledWith("p1", "c1", "Product Designer");
+  });
+
+  it("doesn't count a view before the roadmap has loaded", () => {
+    have({ kind: "loading" });
+
+    render(<OverviewPage careerId="c1" />);
+
+    expect(roadmapViewed).not.toHaveBeenCalled();
   });
 });
