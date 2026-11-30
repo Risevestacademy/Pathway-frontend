@@ -11,6 +11,8 @@ These are changes the frontend needs from the backend to close gaps in [PRD-AUDI
 | R-03 | Refuse to publish a career with no roadmap steps | FR-03.1 | `POST /admin/sessions/:sessionId/publish` | Open |
 | R-04 | Give a certification's cost a currency | FR-04.1 | Resource schema; `GET /careers/:id/pathway`, `/pathways/:id/resources` | Open |
 | R-05 | Notify learners when a roadmap they saved changes | FR-06.5 | Publishing (`/admin/sessions/:sessionId/publish`); `GET /me/notifications` | Open |
+| R-06 | Count only skills the user has in the compare skill match, and drop the percentage | FR-10.3, FR-11 | `GET /careers/compare` | Open |
+| R-07 | Count "Not sure" answers as gaps in the assessment save response | FR-10.1 | `PUT /me/skills/assessment` | Open |
 
 ---
 
@@ -181,3 +183,68 @@ As a result, the web builds "entry considerations" only from key skills and cour
 - Nothing else: the icon and the inbox are already in place.
 
 **Done when:** publishing a change to a pathway's steps creates one unread `ROADMAP_UPDATED` notification for each user who saved that career and hasn't turned the category off. Publishing again with no step changes creates none.
+
+---
+
+## R-06: Count only skills the user has in the compare skill match, and drop the percentage
+
+**PRD:**
+- **FR-10, third criterion:** "**No match percentage** implies a validated aptitude, readiness, or employability score."
+- **FR-11:** comparison must use consistent fields and stay transparent.
+- **FR-10, first criterion:** skills are the ones a user "believes they have".
+
+**Today:**
+- **The match counts skills the user doesn't have.** `skillMatch` in `GET /careers/compare` is built from `findUserSkillIds` (`src/catalog/careers/comparison/career-comparison.service.ts`), which returns **every** `UserSkill` row for the user, whatever its status. A skill the user marked "Not yet" (`DONT_HAVE`) or "Not sure" (`NOT_SURE`) in Skill Check counts as matched. Someone who answered "Not yet" to every skill can get a high match.
+- **The match is a percentage.** `skillMatch.percentage` is `matchedRequiredSkills.length / requiredSkillCount × 100`, which the PRD rules out.
+- **The web doesn't use this endpoint yet.** The Compare page is planned to move onto it (FR-11.1), and it would then have to hide `percentage`.
+
+**Request:**
+1. **Match only skills the user says they have:** `UserSkill.status === HAVE`, or `onProfile === true` (skills added on the profile). Leave out `DONT_HAVE`, and `NOT_SURE` rows that aren't on the profile.
+2. **Remove `percentage`** from `SkillMatchDto`.
+   - Keep `matchedRequiredSkills`, `requiredSkillCount` and `niceToHaveSkills`, so clients can say "3 of 5 key skills you said you have".
+   - **This is a breaking change.** Please check with the mobile developer that the app doesn't read `percentage`. If it does, return `null` for one release first and remove it after.
+3. **OpenAPI:** update the baseline.
+
+```jsonc
+"skillMatch": {
+  "matchedRequiredSkills": [{ "id": "…", "name": "SQL" }],
+  "requiredSkillCount": 5,
+  "niceToHaveSkills": [{ "id": "…", "name": "Python", "matched": false }]
+}
+```
+
+**Frontend follow-up:** when Compare moves onto `GET /careers/compare`, show the counts as "N of M key skills you said you have". Show no percentage either way.
+
+**Done when:**
+- A user who marked every required skill "Not yet" gets an empty `matchedRequiredSkills`.
+- A user who marked them all "Have", or added them to their profile, gets all of them.
+- There is no `percentage` field.
+
+---
+
+## R-07: Count "Not sure" answers as gaps in the assessment save response
+
+**PRD:** FR-10, first criterion: "A user can select skills they believe they have and see **which reviewed career skills they have not selected**." A skill answered "Not sure" wasn't selected as had, so it's a gap.
+
+**Today:**
+- `PUT /me/skills/assessment` returns `stats` (`have`, `dontHave`, `notSure`) and `gaps`.
+- `gaps` only lists skills with status `DONT_HAVE` (`src/skills/skills-assessment.service.ts`, the loop that builds `gaps`). Answered "Not sure" skills are counted in `stats.notSure` but left out of `gaps`.
+- The web works out its own gap list from the answers, counting both "Not yet" and "Not sure", and ignores this field. So the web is right, but any client that trusts `gaps`, such as the mobile app, shows fewer gaps than the web for the same answers.
+
+**Request:**
+- **What to include:** put answered "Not sure" skills in `gaps` too. Those are status `NOT_SURE` with `assessedAt` set, the same rule `stats.notSure` already uses. Leave out skills never answered.
+- **Tell them apart:** add the answer to each gap, so clients can show "Not yet" and "Not sure" differently, as the web does.
+- **Order:** keep sorting by `stepOrder`.
+- **`allGapsClosed`:** check that it still means what the headstart logic needs. It may only need to consider `DONT_HAVE`, since "Not sure" doesn't move the starting step.
+- **OpenAPI:** update the baseline.
+
+```jsonc
+"gaps": [
+  { "skillId": "…", "skillName": "SQL", "status": "DONT_HAVE", "stepId": "…", "stepTitle": "Databases", "stepOrder": 3 },
+  { "skillId": "…", "skillName": "Git", "status": "NOT_SURE", "stepId": "…", "stepTitle": "Version control", "stepOrder": 5 }
+]
+```
+
+**Frontend follow-up:** none needed. The web already shows "Not sure" gaps. If the web later reads `gaps` from this response, it can use `status` for the tag.
+
+**Done when:** saving answers with one "Not yet" and one "Not sure" skill returns both in `gaps`, each with its `status`, in roadmap order.
