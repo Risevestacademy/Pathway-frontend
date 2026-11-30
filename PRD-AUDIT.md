@@ -5,7 +5,7 @@
 **Audited:** 24 Nov 2026. **Updated:** 30 Nov 2026, for merges to `dev` since then:
 - **Frontend `dev` at `e56ec7e`:** #85 (Settings page) and #86 (My Pathway backend integration). These aren't on `main` yet.
 - **Backend `dev` at `92da68b`:** #176–#190 (notifications inbox and preferences, feedback notifications, and the new revisions system).
-- **Branch `chore/close-prd-gaps`:** FR-01 items 1, 5 and 8; the frontend parts of FR-02, FR-04 and FR-06; FR-08.2; FR-09. Not yet merged to `dev`.
+- **Branch `chore/close-prd-gaps`:** FR-01 items 1, 5 and 8; the frontend parts of FR-02, FR-04 and FR-06; FR-08.2; FR-09; FR-10.2. Not yet merged to `dev`.
 
 **Method:** each acceptance criterion was checked against the code. Nothing was tested in a running app. The mobile app wasn't assessed.
 
@@ -42,7 +42,9 @@ Items changed in this update are marked **🔄 30 Nov**.
 | **Branch `chore/close-prd-gaps`:** the server's suggested next step used everywhere; "Continue step N" opens step N; progress labelled self-reported on the dashboard and career hero; hero shows real counts; notifications bell and page connected to the inbox | **FR-06.2 and FR-06.4 are done.** FR-06.5 now waits only on the backend's roadmap-changed notification (R-05). |
 | **Branch `chore/close-prd-gaps`:** step, roadmap and task reports file against that item; contact email no longer pre-filled; analytics tied to the account ID; career and roadmap views tracked on Explore and My Pathway; PostHog autocapture and session replay off | **FR-08.2, FR-09.1 and FR-09.3 are done.** FR-09.1 needs two deploy settings (`ANALYTICS_ENABLED=true`, one PostHog project) before the data is usable. |
 
-**Net change:** 38 criteria done (was 27), 20 partial (was 30), 7 not done (was 8).
+| **Branch `chore/close-prd-gaps`:** each skill gap links to its step | **FR-10 is done.** |
+
+**Net change:** 39 criteria done (was 27), 19 partial (was 30), 7 not done (was 8).
 
 ---
 
@@ -59,12 +61,12 @@ Items changed in this update are marked **🔄 30 Nov**.
 | FR-07 | Maintain and publish content | P0 | 0 | 4 | 0 | 🔴 Web admin mostly not connected to the backend | 🟡 New revisions system; no review queue, restore or reordering |
 | FR-08 | Collect actionable feedback | P0 | **3** 🔄 | **0** 🔄 | 0 | 🟢 Done | ✅ Ready, and notifies reporters |
 | FR-09 | Observe usage and failures | P0 | **4** 🔄 | **0** 🔄 | 0 | 🟢 Done in code: two deploy settings needed | 🟡 Server events off by default |
-| FR-10 | Self-reported skill gaps | P1 | 2 | 1 | 0 | 🟢 Mostly done | ✅ Ready |
+| FR-10 | Self-reported skill gaps | P1 | **3** 🔄 | **0** 🔄 | 0 | 🟢 Done | 🟡 Compare's skill match and the save response's gap count don't follow the PRD |
 | FR-11 | Compare and recommend careers | P1 | 0 | 2 | 0 | 🟠 Partial | 🟡 Compare ready; no recommendations |
 | FR-12 | Surface opportunities | P1 | 1 | 2 | 0 | 🟠 Partial | 🟡 Some fields not sent; no verification endpoint |
 | FR-13 | Skills assessment and headstart | P1 | 3 | 1 | 3 | 🔴 Built differently from the PRD | 🟡 Built to match the shipped flow, not the PRD |
 | FR-14 | Post-step skill ratings | P1 | 1 | 2 | 4 | 🔴 Built differently from the PRD | ❌ No post-step ratings or history endpoint |
-| | **Total (65 criteria)** | | **38** | **20** | **7** | | |
+| | **Total (65 criteria)** | | **39** | **19** | **7** | | |
 
 **P0 (FR-01 to FR-09): 31 of 43 criteria done, 12 partial, 0 not done.** The core learner journey works end to end: browse, open a career, follow its roadmap, open a resource, save a pathway and track progress. Since #86, progress is saved on the server, including resource ticks, tasks and checklists. Content publishing (FR-07), sources on statistics (FR-02) and the privacy basics in §8 remain the largest P0 gaps.
 
@@ -333,10 +335,14 @@ Many web gaps are **frontend-only**: the backend already has the endpoint or dat
 
 - [x] The user marks each skill Have / Not yet / Not sure and sees their gaps.
   - **Backend:** ✅ Ready.
-- [ ] **Partial — The result explains it's self-reported and links gaps to roadmap steps.** Gaps show the step as plain text, not a link.
+- [x] **🔄 The result explains it's self-reported and links gaps to roadmap steps.**
+  - The self-report notice is shown.
+  - Each gap's "Step N · title" now links to that step in My Pathway (`/my-pathway/$careerId/resources?step=…`, `SkillGapList.tsx`). Skill Check covers the active pathway, so the link always opens.
   - **Backend:** ✅ `stepId` is sent.
 - [x] No percentage on the web, and answers can be edited.
-  - **Backend:** 🟡 `GET /careers/compare` returns a `skillMatch.percentage`.
+  - **Backend:** 🟡 Not a web gap today, but two backend behaviours conflict with this requirement:
+    - `GET /careers/compare` returns a `skillMatch.percentage`, and counts every skill row as matched, including skills marked "Not yet" or "Not sure" (`career-comparison.service.ts`, `findUserSkillIds`).
+    - The assessment save response counts only "Not yet" as a gap, while the web also counts "Not sure".
 
 ### FR-11: Compare and recommend careers (P1)
 
