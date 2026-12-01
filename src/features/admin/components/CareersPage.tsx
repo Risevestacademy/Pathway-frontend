@@ -39,7 +39,7 @@ export function CareersPage() {
 
   if (isError) {
     return (
-      <main className={MAIN}>
+      <main id="main-content" className={MAIN}>
         <PageHeader title="Careers" subtitle={SUBTITLE} />
         <StateMessage
           kind="error"
@@ -53,7 +53,7 @@ export function CareersPage() {
 
   if (!isPending && rows.length === 0) {
     return (
-      <main className={MAIN}>
+      <main id="main-content" className={MAIN}>
         <LinkButton isPrimary={false} to="/admin" className="self-start">
           <ChevronLeft className="size-4" aria-hidden />
           Back
@@ -80,7 +80,7 @@ export function CareersPage() {
   const current = paginate(filtered, page);
 
   return (
-    <main className={MAIN}>
+    <main id="main-content" className={MAIN}>
       <PageHeader title="Careers" subtitle={SUBTITLE} action={<AddCareerButton />} />
 
       <div className="flex flex-wrap items-center gap-3">

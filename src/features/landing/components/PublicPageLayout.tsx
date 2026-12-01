@@ -17,7 +17,7 @@ export default function PublicPageLayout({
         <div aria-hidden className={clsx("absolute inset-x-0 top-0 bg-brand-50", bandClassName)} />
       )}
       <LandingNav />
-      <main className="relative">{children}</main>
+      <main id="main-content" className="relative">{children}</main>
       <LandingFooter />
     </div>
   );

@@ -30,6 +30,7 @@ import { fetchPathwayOrNull } from "../../../../lib/api/pathways.api";
 import { ReportIssueLink } from "../../../../features/feedback/components/ReportIssueLink";
 import { withLoaderErrorReporting } from "@/lib/monitoring/sentry";
 import { BackLinkTo } from "@/features/skillCheck/components/BackLink";
+import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 export const Route = createFileRoute("/careers/$careerId/roadmap/$stepId")({
   loader: async ({ params }) =>
@@ -56,6 +57,7 @@ function StepRoute() {
     from: "/careers/$careerId/roadmap/$stepId/resources",
     shouldThrow: false,
   });
+  usePageTitle(!resourcesMatch && context && career && `${context.step.title} · ${career.title} roadmap`);
 
   if (resourcesMatch) {
     return <Outlet />;

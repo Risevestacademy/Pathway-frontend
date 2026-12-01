@@ -9,6 +9,7 @@ import {
   useSkillAssessment,
   useSkillCheckCareers,
 } from "../../../../../features/skillCheck/hooks/useSkillCheck";
+import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 export const Route = createFileRoute("/_protected/my-pathway/skill-check/$careerId/")({
   component: QuestionnairePage,
@@ -18,6 +19,8 @@ function QuestionnairePage() {
   const { careerId } = Route.useParams();
   const { state, retry } = useSkillAssessment();
   const { careers, isError: careersFailed, refetch: refetchCareers } = useSkillCheckCareers();
+  const careerName = careers?.find((item) => item.careerId === careerId)?.name;
+  usePageTitle(careerName ? `Skill check: ${careerName}` : "Skill check");
 
   if (state.kind === "error" || careersFailed) {
     return (

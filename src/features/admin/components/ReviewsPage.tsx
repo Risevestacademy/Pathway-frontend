@@ -22,7 +22,7 @@ export function ReviewsPage() {
   const actionable = pending.filter((r) => !r.careerDeletedAt).length;
 
   return (
-    <main className="flex flex-1 flex-col gap-8 px-page-mobile py-6 sm:px-page-tablet lg:p-8">
+    <main id="main-content" className="flex flex-1 flex-col gap-8 px-page-mobile py-6 sm:px-page-tablet lg:p-8">
       <PageHeader title="Inbox" subtitle="Changes waiting for approval" />
 
       <section className="overflow-hidden rounded-3xl border border-line-strong">

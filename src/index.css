@@ -428,6 +428,14 @@
   }
   html {
     @apply font-sans;
+    /* Keeps focused and scrolled-to elements clear of the sticky header. */
+    scroll-padding-top: 8rem;
+  }
+  /* Script-only focus targets (page headings after navigation, <main> from the
+     skip link) aren't controls, so they don't get a focus ring. */
+  h1[tabindex="-1"]:focus,
+  main[tabindex="-1"]:focus {
+    outline: none;
   }
 }
 

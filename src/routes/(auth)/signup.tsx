@@ -6,6 +6,7 @@ import { loginWithGoogle } from "../../lib/api/auth.api";
 import { useAuthStore } from "../../lib/stores/authStore";
 import { ensureAuthHydrated } from "../../lib/api/auth.api";
 import { selectIsAuthenticated } from "../../lib/stores/authStore";
+import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 export const Route = createFileRoute("/(auth)/signup")({
   staticData: { shellVariant: "wide" },
@@ -19,6 +20,7 @@ export const Route = createFileRoute("/(auth)/signup")({
 });
 
 function SignupRoute() {
+  usePageTitle("Create an account");
   const navigate = useNavigate();
   const signup = useSignup();
 

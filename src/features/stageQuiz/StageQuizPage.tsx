@@ -11,12 +11,14 @@ import { BackLinkTo } from "../skillCheck/components/BackLink";
 import { QuizQuestionScreen } from "./QuizQuestionScreen";
 import { StageQuizIntro } from "./StageQuizIntro";
 import { useStageQuiz } from "./useStageQuiz";
+import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 /** A stage's quiz: the intro, the questions one at a time, and sending the answers. */
 export function StageQuizPage({ careerId, stageId }: { careerId: string; stageId: string }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { state, retry } = useStageQuiz(careerId, stageId);
+  usePageTitle(state.kind === "ready" && `${state.stage.title} quiz`);
   const [started, setStarted] = useState(false);
 
   const pathwayId = state.kind === "ready" ? state.pathwayId : "";

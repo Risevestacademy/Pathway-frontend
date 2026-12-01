@@ -25,10 +25,12 @@ import { CatalogueEmptyState } from "./CatalogueEmptyState";
 import { CatalogueTabs } from "./CatalogueTabs";
 import { DiscoverHero } from "./DiscoverHero";
 import { FilterSelect } from "./FilterSelect";
+import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 const route = getRouteApi("/careers/");
 
 export default function Catalogue() {
+  usePageTitle("Discover pathways");
   const { q } = route.useSearch();
   const navigate = route.useNavigate();
   const query = q ?? "";

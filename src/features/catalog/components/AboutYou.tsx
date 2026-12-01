@@ -12,12 +12,14 @@ import { HelperText } from "./HelperText";
 import { OnboardingLayout, StepDots, StepHeader } from "./OnboardingLayout";
 import { OnboardingSelect } from "./OnboardingSelect";
 import { SkillsInput } from "./SkillsInput";
+import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 const MAX_SKILLS = 5;
 const LABEL_CLASS = "text-body-lg-bold text-ink";
 const EMPTY_OPTIONS: OnboardingOption[] = [];
 
 export default function AboutYou() {
+  usePageTitle("About you");
   const profile = useSession();
   const navigate = useNavigate();
   const options = useOnboardingOptions();
