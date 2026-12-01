@@ -25,7 +25,7 @@ describe("ResendCodeLink", () => {
     expect(onResend).not.toHaveBeenCalled();
     expect(screen.getByRole("alert").textContent).toContain("Enter your email");
     // No code was requested, so there is nothing to wait for.
-    expect(screen.getByRole("button", { name: "Resend code" }).hasAttribute("disabled")).toBe(false);
+    expect(screen.getByRole("button", { name: "Resend code" }).getAttribute("aria-disabled")).toBe("false");
   });
 
   it("makes the user wait before asking again, even after a failure", async () => {
@@ -36,6 +36,6 @@ describe("ResendCodeLink", () => {
 
     expect(screen.getByRole("alert").textContent).toContain("Too many attempts.");
     const waiting = screen.getByRole("button", { name: /Resend code in \d+s/ });
-    expect(waiting.hasAttribute("disabled")).toBe(true);
+    expect(waiting.getAttribute("aria-disabled")).toBe("true");
   });
 });
