@@ -65,10 +65,10 @@ export default function ApplicationOpen({
             <p className="font-medium text-body-md leading-[100%] text-[rgba(71,71,71,1)]">
               {opportunity.pay || "Pay not given"}
             </p>
-            <p className="font-normal leading-[100%] text-[rgba(118,118,118,1)]">
+            <p className="font-normal leading-[100%] text-grey-600">
               Start: {formatDate(opportunity.startDate) ?? "not given"}
             </p>
-            <p className="font-normal leading-[100%] text-[rgba(118,118,118,1)]">
+            <p className="font-normal leading-[100%] text-grey-600">
               {deadlineLabel(opportunity.deadline)}
             </p>
           </Card>
@@ -120,7 +120,7 @@ export default function ApplicationOpen({
             <span className="sr-only"> (opens in a new tab)</span>
           </a>
 
-          <p className="text-[rgba(118,118,118,1)] text-center">
+          <p className="text-grey-600 text-center">
             {deadlineLabel(opportunity.deadline)}
             {daysLeft !== undefined && daysLeft > 0 && (
               <> · {daysLeft} {daysLeft > 1 ? "days" : "day"} left</>

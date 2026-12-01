@@ -121,7 +121,7 @@ export default function CareerFolderStack() {
                           <li
                             key={chip}
                             className={clsx(
-                              "rounded-[10px] px-3 py-2 font-landing-body text-[15px] leading-none text-white",
+                              "rounded-[10px] px-3 py-2 font-landing-body text-[15px] leading-none text-ink",
                               tone.chip,
                             )}
                           >

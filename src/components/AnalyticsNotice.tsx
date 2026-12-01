@@ -100,7 +100,7 @@ export function AnalyticsNotice() {
         </button>
         <button
           type="button"
-          className="focus-ring flex-1 rounded-xl bg-brand-500 px-3 py-2 text-sm font-medium text-white"
+          className="focus-ring flex-1 rounded-xl bg-brand-600 px-3 py-2 text-sm font-medium text-white"
           onClick={() => choose("accepted")}
         >
           Keep it on

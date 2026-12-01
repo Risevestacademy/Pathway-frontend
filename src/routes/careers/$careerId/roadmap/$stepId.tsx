@@ -164,7 +164,7 @@ function StepRoute() {
             className="
               flex w-full items-center justify-center gap-2
               rounded px-4 py-3
-              bg-brand-500 font-sans text-sm font-semibold text-canvas
+              bg-brand-600 font-sans text-sm font-semibold text-canvas
               inset-shadow-primary-btn
               transition-[box-shadow,transform] duration-100
               active:translate-y-[2px] active:inset-shadow-primary-btn-pressed
@@ -204,7 +204,7 @@ function StepRoute() {
           <Link
             to="/careers/$careerId/roadmap/$stepId"
             params={{ careerId, stepId: previous.stepId }}
-            className="flex items-center gap-2 text-ink-muted hover:text-ink"
+            className="flex items-center gap-2 py-1 text-ink-muted hover:text-ink"
           >
             <ArrowLeft className="size-4 shrink-0" aria-hidden />
             <span className="hidden sm:inline">{previous.title}</span>
@@ -217,7 +217,7 @@ function StepRoute() {
           <Link
             to="/careers/$careerId/roadmap/$stepId"
             params={{ careerId, stepId: next.stepId }}
-            className="flex items-center gap-2 text-right font-medium text-brand-700"
+            className="flex items-center gap-2 py-1 text-right font-medium text-brand-700"
           >
             <span className="hidden sm:inline">{next.title}</span>
             <span className="sm:hidden">Next step</span>

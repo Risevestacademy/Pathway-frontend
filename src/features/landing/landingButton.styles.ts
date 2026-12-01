@@ -24,7 +24,10 @@ export function landingButtonStyles({ variant, size, disabled = false, className
       ? "h-[50px] rounded-[14px] px-5 text-base"
       : "h-10 rounded-[12px] px-4 text-sm",
     variant === "primary"
-      ? clsx("border-brand-600 bg-brand-500 text-white", !disabled && "hover:bg-brand-400")
+      ? clsx(
+          "border-brand-700 bg-brand-600 text-white",
+          !disabled && "hover:bg-[color-mix(in_oklab,var(--color-brand-600),var(--color-brand-700)_25%)]",
+        )
       : clsx("border-grey-150 bg-white text-grey-500 ring-1 ring-grey-100 ring-inset", !disabled && "hover:bg-grey-50"),
     className,
   );

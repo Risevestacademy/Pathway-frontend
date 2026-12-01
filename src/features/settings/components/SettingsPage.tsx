@@ -96,7 +96,7 @@ function Tab({
       onKeyDown={onKeyDown}
       className={cn(
         "w-full text-start px-3.5 py-3 rounded-lg focus:ring-2 focus:ring-brand-600/20 leading-[100%] font-medium transition-colors duration-200 ease-out motion-reduce:transition-none",
-        isActive ? "bg-brand-100 text-primary" : "hover:bg-muted",
+        isActive ? "bg-brand-100 text-brand-700" : "hover:bg-muted",
       )}
       onClick={onClick}
     >
