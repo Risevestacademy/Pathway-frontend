@@ -121,9 +121,6 @@ export default function SignupForm({
             autoComplete="new-password"
             aria-describedby="signup-password-hint"
           />
-          <span id="signup-password-hint" className="sr-only">
-            At least 8 characters.
-          </span>
           <button
             type="button"
             aria-label={showPassword ? "Hide password" : "Show password"}
@@ -137,6 +134,10 @@ export default function SignupForm({
             )}
           </button>
         </div>
+        {/* Shown before submitting, so the rule isn't a surprise (WCAG 3.3.2). */}
+        <p id="signup-password-hint" className="-mt-1 text-xs text-grey-500">
+          At least 8 characters.
+        </p>
         {errorMessage && (
           <p id="signup-error" role="alert" className="text-sm text-red-600">
             {errorMessage}

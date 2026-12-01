@@ -171,7 +171,7 @@ export default function AboutYou() {
               <button
                 type="button"
                 onClick={() => setCvNoticeVisible(true)}
-                className="focus-ring cursor-pointer rounded-xs text-body-sm font-medium text-brand-600 underline hover:text-brand-700"
+                className="focus-ring cursor-pointer rounded-xs py-0.5 text-body-sm font-medium text-brand-600 underline hover:text-brand-700"
               >
                 import cv
               </button>

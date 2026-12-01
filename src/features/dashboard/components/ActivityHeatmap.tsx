@@ -69,6 +69,14 @@ export function ActivityHeatmap({
             <li key={`${month}-${index}`}>{month}</li>
           ))}
         </ol>
+        {/* What the shades mean. Hidden from screen readers, which get the summary above. */}
+        <div aria-hidden className="flex items-center justify-end gap-1.5 text-sm text-ink-muted">
+          <span>Less</span>
+          {([0, 1, 2, 3, 4] as const).map((level) => (
+            <span key={level} className={clsx("size-3 rounded-[3px]", LEVEL_CLASS[level])} />
+          ))}
+          <span>More</span>
+        </div>
       </div>
     </div>
   );

@@ -66,7 +66,7 @@ export default function LoginForm({
             {errorMessage}
           </p>
         )}
-        <Link to="/reset-password" className="inline-block text-xs font-semibold text-brand-600 hover:underline">Forgot Password?</Link>
+        <Link to="/reset-password" className="focus-ring inline-block rounded py-1 text-xs font-semibold text-brand-600 hover:underline">Forgot Password?</Link>
         <p className="text-xs text-grey-500">
           Never verified your email?{" "}
           <ResendCodeLink
