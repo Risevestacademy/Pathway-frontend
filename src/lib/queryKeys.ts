@@ -1,3 +1,4 @@
+import type { SessionContentType } from "../features/admin/adminSessions.types";
 import type { FetchCareersParams } from "../features/careerDetail/career.types";
 import type { FetchInvitesParams } from "./api/adminInvites.api";
 import type { FetchOpportunitiesParams } from "@/features/opportunities/opportunities.type";
@@ -80,6 +81,13 @@ export const queryKeys = {
       list: ["admin", "careers", "list"] as const,
       detail: (careerId: string) =>
         ["admin", "careers", "detail", careerId] as const,
+    },
+    /** Edit sessions (drafts of content), not sign-in sessions. */
+    sessions: {
+      all: ["admin", "sessions"] as const,
+      openDraft: (contextType: SessionContentType, contextId: string) =>
+        ["admin", "sessions", "open-draft", contextType, contextId] as const,
+      detail: (sessionId: string) => ["admin", "sessions", "detail", sessionId] as const,
     },
   },
   opportunities: {

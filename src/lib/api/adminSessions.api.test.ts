@@ -1,0 +1,214 @@
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { http, HttpResponse } from "msw";
+import { setupServer } from "msw/node";
+import {
+  EditSessionError,
+  fetchEditSession,
+  fetchOpenDraftSession,
+  openEditSession,
+} from "./adminSessions.api";
+import type { EditSession } from "../../features/admin/adminSessions.types";
+
+const server = setupServer();
+
+beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+afterEach(() => server.resetHandlers());
+afterAll(() => server.close());
+
+const session: EditSession = {
+  id: "ses-1",
+  contextType: "CAREER",
+  contextId: "career-1",
+  status: "DRAFT",
+  createdById: "user-1",
+  createdAt: "2026-10-30T11:00:00.000Z",
+  updatedAt: "2026-10-30T12:00:00.000Z",
+  submittedAt: null,
+  publishedAt: null,
+  revisions: [
+    {
+      id: "rev-1",
+      contentType: "CAREER",
+      contentId: "career-1",
+      status: "DRAFT",
+      baseVersion: 3,
+      updatedAt: "2026-10-30T12:00:00.000Z",
+    },
+  ],
+};
+
+const input = { contextType: "CAREER", contextId: "career-1" } as const;
+
+const refreshFails = () =>
+  http.post("*/auth/refresh", () => HttpResponse.json({}, { status: 401 }));
+
+const caught = async (promise: Promise<unknown>) =>
+  (await promise.catch((e: unknown) => e)) as EditSessionError;
+
+describe("openEditSession", () => {
+  it("POSTs the context and returns the new session", async () => {
+    let received: unknown;
+    server.use(
+      http.post("*/admin/sessions", async ({ request }) => {
+        received = await request.json();
+        return HttpResponse.json(session);
+      }),
+    );
+
+    await expect(openEditSession(input)).resolves.toEqual(session);
+    expect(received).toEqual(input);
+  });
+
+  it("accepts a response wrapped in data", async () => {
+    server.use(http.post("*/admin/sessions", () => HttpResponse.json({ data: session })));
+
+    await expect(openEditSession(input)).resolves.toEqual(session);
+  });
+
+  it("says which session is already open so it can be resumed", async () => {
+    server.use(
+      http.post("*/admin/sessions", () =>
+        HttpResponse.json(
+          { code: "SESSION_ALREADY_OPEN", details: { sessionId: "ses-9" } },
+          { status: 409 },
+        ),
+      ),
+    );
+
+    const error = await caught(openEditSession(input));
+
+    expect(error).toBeInstanceOf(EditSessionError);
+    expect(error.message).toBe("You already have an open draft for this.");
+    expect(error.code).toBe("SESSION_ALREADY_OPEN");
+    expect(error.sessionId).toBe("ses-9");
+  });
+
+  it.each([
+    [400, "UNSUPPORTED_CONTENT_TYPE", "This kind of content can’t be edited yet."],
+    [400, "VALIDATION_FAILED", "We couldn’t start editing. Please try again."],
+    [403, undefined, "Only editors and above can edit content."],
+    [404, undefined, "This content no longer exists."],
+    // Other 409 codes are not guessed at.
+    [409, "SOMETHING_ELSE", "We couldn’t start editing. Please try again."],
+    [500, undefined, "We couldn’t start editing. Please try again."],
+  ])("explains a %i (%s) in plain words", async (status, code, message) => {
+    server.use(
+      http.post("*/admin/sessions", () =>
+        HttpResponse.json({ code, message: "raw server text" }, { status }),
+      ),
+    );
+
+    await expect(openEditSession(input)).rejects.toThrow(message);
+  });
+
+  it("explains an expired sign-in once a token refresh fails", async () => {
+    server.use(
+      http.post("*/admin/sessions", () => HttpResponse.json({}, { status: 401 })),
+      refreshFails(),
+    );
+
+    await expect(openEditSession(input)).rejects.toThrow(
+      "Your session has expired. Sign in again to continue.",
+    );
+  });
+
+  it("explains a network failure", async () => {
+    server.use(http.post("*/admin/sessions", () => HttpResponse.error()));
+
+    await expect(openEditSession(input)).rejects.toThrow(
+      "We couldn’t reach the server. Check your connection and try again.",
+    );
+  });
+});
+
+describe("fetchOpenDraftSession", () => {
+  it("asks for the context and returns its open draft", async () => {
+    let query = "";
+    server.use(
+      http.get("*/admin/sessions", ({ request }) => {
+        query = new URL(request.url).search;
+        return HttpResponse.json(session);
+      }),
+    );
+
+    await expect(fetchOpenDraftSession("CAREER", "career-1")).resolves.toEqual(session);
+    expect(query).toBe("?contextType=CAREER&contextId=career-1");
+  });
+
+  it("accepts a draft wrapped in data", async () => {
+    server.use(http.get("*/admin/sessions", () => HttpResponse.json({ data: session })));
+
+    await expect(fetchOpenDraftSession("CAREER", "career-1")).resolves.toEqual(session);
+  });
+
+  it.each([
+    ["null", () => HttpResponse.json(null)],
+    ["null wrapped in data", () => HttpResponse.json({ data: null })],
+    ["an empty body", () => new HttpResponse(null, { status: 200 })],
+  ])("returns null when the server answers %s", async (_, respond) => {
+    server.use(http.get("*/admin/sessions", respond));
+
+    await expect(fetchOpenDraftSession("CAREER", "career-1")).resolves.toBeNull();
+  });
+
+  it("fails on an unreadable answer instead of reporting no draft", async () => {
+    server.use(http.get("*/admin/sessions", () => HttpResponse.html("<html></html>")));
+
+    await expect(fetchOpenDraftSession("CAREER", "career-1")).rejects.toThrow(
+      "We couldn’t check for an unsaved draft. Please try again.",
+    );
+  });
+
+  it.each([
+    [403, "Only editors and above can edit content."],
+    [500, "We couldn’t check for an unsaved draft. Please try again."],
+  ])("explains a %i in plain words", async (status, message) => {
+    server.use(http.get("*/admin/sessions", () => HttpResponse.json({}, { status })));
+
+    await expect(fetchOpenDraftSession("CAREER", "career-1")).rejects.toThrow(message);
+  });
+});
+
+describe("fetchEditSession", () => {
+  it("returns the session with its revisions", async () => {
+    server.use(http.get("*/admin/sessions/ses-1", () => HttpResponse.json(session)));
+
+    await expect(fetchEditSession("ses-1")).resolves.toEqual(session);
+  });
+
+  it("accepts a response wrapped in data", async () => {
+    server.use(http.get("*/admin/sessions/ses-1", () => HttpResponse.json({ data: session })));
+
+    await expect(fetchEditSession("ses-1")).resolves.toEqual(session);
+  });
+
+  it("keeps an unusual id from changing the request path", async () => {
+    let path = "";
+    server.use(
+      http.get("*/admin/sessions/*", ({ request }) => {
+        path = new URL(request.url).pathname;
+        return HttpResponse.json(session);
+      }),
+    );
+
+    await fetchEditSession("a/b");
+
+    expect(path.endsWith("/admin/sessions/a%2Fb")).toBe(true);
+  });
+
+  it.each([
+    [403, "FORBIDDEN", "Only the person who made this draft, or a reviewer, can open it."],
+    [404, "SESSION_NOT_FOUND", "This draft no longer exists."],
+    [500, undefined, "We couldn’t load this draft. Please try again."],
+  ])("explains a %i in plain words and keeps the code", async (status, code, message) => {
+    server.use(
+      http.get("*/admin/sessions/ses-1", () => HttpResponse.json({ code }, { status })),
+    );
+
+    const error = await caught(fetchEditSession("ses-1"));
+
+    expect(error.message).toBe(message);
+    expect(error.status).toBe(status);
+    expect(error.code).toBe(code);
+  });
+});
