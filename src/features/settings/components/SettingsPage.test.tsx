@@ -103,6 +103,21 @@ describe("Settings Page", () => {
     expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Account", selected: true }));
   });
 
+  it("turns the step-complete chime off for this device, and remembers it", async () => {
+    const user = userEvent.setup();
+    localStorage.removeItem("pathway.sounds.v1");
+    await renderAt("/settings");
+
+    const sounds = screen.getByRole<HTMLInputElement>("switch", { name: "Sounds" });
+    expect(sounds.checked).toBe(true);
+
+    await user.click(sounds);
+
+    expect(sounds.checked).toBe(false);
+    expect(localStorage.getItem("pathway.sounds.v1")).toBe("off");
+    localStorage.removeItem("pathway.sounds.v1");
+  });
+
   it("names the page in the browser tab", async () => {
     await renderAt("/settings");
 
