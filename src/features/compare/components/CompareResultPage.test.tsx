@@ -64,7 +64,7 @@ describe("Compare result", () => {
     await renderAt(`/careers/compare/result?a=${FRONTEND}&b=${DATA}`);
 
     const pay = within(await row("Median pay"));
-    const sources = await pay.findAllByRole("link", { name: "Bureau of Labor Statistics" });
+    const sources = await pay.findAllByRole("link", { name: /^Bureau of Labor Statistics/ });
     expect(sources).toHaveLength(2);
     expect(sources[0].getAttribute("href")).toBe("https://www.bls.gov/ooh/");
     expect(pay.getAllByText(/· 2024/)).toHaveLength(2);
