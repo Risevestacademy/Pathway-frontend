@@ -5,7 +5,7 @@ import { ListFilter, Search } from "lucide-react";
 import type { ChangeEvent } from "react";
 import briefcasePng from "@/assets/images/briefcase.png";
 import { cn } from "cn";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useId } from "react";
 
 export default function OpportunitiesHero({
   setDebouncedSearch,
@@ -15,6 +15,7 @@ export default function OpportunitiesHero({
   setDebouncedSearch: (search: string) => void;
 }) {
   const [search, setSearch] = useState("");
+  const searchId = useId();
 
   const handleSearch = (e: ChangeEvent<HTMLInputElement>) => {
     setSearch(e.target.value);
@@ -46,7 +47,7 @@ export default function OpportunitiesHero({
         </Tag>
 
         <div className="mt-4 flex flex-col gap-1">
-          <h1 className="font-display text-4xl leading-11 font-semibold text-ink lg:text-[2.5rem]">
+          <h1 id="opportunities-hero" className="font-display text-4xl leading-11 font-semibold text-ink lg:text-[2.5rem]">
             Opportunities
           </h1>
           <p className="max-w-[65ch] text-base leading-5 text-grey-600">
@@ -56,14 +57,14 @@ export default function OpportunitiesHero({
       </div>
 
       <div className="max-w-162.5 w-full flex gap-3 items-center">
-        <div className="w-full py-4.5 px-6 rounded-[14px] border border-grey-100 bg-surface shadow-sm">
-          <form className="flex gap-2 items-center">
-            <Search className="w-6 h-6 stroke-grey-400 stroke-grey-500" />
-            <label htmlFor="search openings" className="sr-only">
-              Search
+        <div className="w-full py-4.5 px-6 rounded-[14px] border border-grey-100 bg-surface shadow-sm transition-colors has-[:focus-visible]:border-brand-500 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-brand-500/15 motion-reduce:transition-none">
+          <form role="search" className="flex gap-2 items-center" onSubmit={(e) => e.preventDefault()}>
+            <Search aria-hidden className="w-6 h-6 stroke-grey-400 stroke-grey-500" />
+            <label htmlFor={searchId} className="sr-only">
+              Search openings
             </label>
             <input
-              id="search"
+              id={searchId}
               type="text"
               name="search"
               placeholder="Search openings..."
@@ -79,7 +80,7 @@ export default function OpportunitiesHero({
             setSearching(true);
           }}
           disabled
-          aria-disabled
+          aria-label="Filter"
           className="flex gap-2 items-center text-base leading-6 py-4.5 px-6 rounded-[14px]"
         >
           {" "}

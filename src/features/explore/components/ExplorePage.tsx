@@ -17,11 +17,13 @@ import CareerFilters from "./CareerFilters";
 import ExploreCareerCard, { ExploreCareerCardSkeleton } from "./ExploreCareerCard";
 import ExploreHero from "./ExploreHero";
 import PathwayCtaSection from "./PathwayCtaSection";
+import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 const route = getRouteApi("/explore/");
 
 // The API has no search, so the query filters the returned list; stage and field go to the API.
 export default function ExplorePage() {
+  usePageTitle("Explore careers");
   const search = route.useSearch();
   const navigate = route.useNavigate();
   const query = search.q ?? "";
@@ -72,11 +74,19 @@ export default function ExplorePage() {
             onFieldChange={(field) => setSearch({ field })}
           />
 
-          <div className="mt-14 lg:mt-20" aria-live="polite" aria-busy={careers.isFetching}>
+          {/* Announces how many careers match after a search or filter change,
+              rather than re-reading every card. Always mounted so it's heard. */}
+          <p className="sr-only" aria-live="polite">
+            {careers.isSuccess && visible.length > 0
+              ? `${visible.length} ${visible.length === 1 ? "career" : "careers"}`
+              : ""}
+          </p>
+          <div className="mt-14 lg:mt-20" aria-busy={careers.isFetching}>
             {careers.isError ? (
               <StateMessage
                 icon={AlertTriangle}
                 variant="error"
+                headingLevel={2}
                 title={EXPLORE_LIST.errorTitle}
                 body={EXPLORE_LIST.errorBody}
                 action={<LandingButton onClick={() => void careers.refetch()}>{EXPLORE_LIST.retry}</LandingButton>}
@@ -93,6 +103,7 @@ export default function ExplorePage() {
             ) : visible.length === 0 && !hasFilters ? (
               <StateMessage
                 icon={SearchX}
+                headingLevel={2}
                 title={EXPLORE_LIST.noCareersTitle}
                 body={EXPLORE_LIST.noCareersBody}
                 action={
@@ -104,6 +115,7 @@ export default function ExplorePage() {
             ) : visible.length === 0 ? (
               <StateMessage
                 icon={SearchX}
+                headingLevel={2}
                 title={EXPLORE_LIST.emptyTitle}
                 body={EXPLORE_LIST.emptyBody}
                 action={

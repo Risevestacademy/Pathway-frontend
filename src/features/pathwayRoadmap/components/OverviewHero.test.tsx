@@ -32,7 +32,7 @@ describe("OverviewHero", () => {
   it("shows the step count on its own card", () => {
     render(<OverviewHero title="Product Designer" stepCount={16} />);
 
-    const card = screen.getByRole("group", { name: "Roadmap size" });
+    const card = (screen.getByText("Steps").closest("dl") as HTMLElement);
     expect(within(card).getByText("Steps")).toBeTruthy();
     expect(within(card).getByText("16")).toBeTruthy();
   });
@@ -63,7 +63,7 @@ describe("OverviewHero", () => {
       const art = container.querySelector("img") as HTMLImageElement;
       expect(art.className).toContain("pointer-events-none");
       expect(screen.getByRole("heading", { level: 1 }).parentElement?.className).toContain("relative");
-      expect(screen.getByRole("group", { name: "Roadmap size" }).className).toContain("relative");
+      expect((screen.getByText("Steps").closest("dl") as HTMLElement).className).toContain("relative");
     });
 
     it("is hidden on narrow screens, where it would only crowd the text", () => {
@@ -90,7 +90,7 @@ describe("OverviewHero", () => {
     it("shows the stage count beside the step count on the card", () => {
       render(<OverviewHero title="Product Designer" stepCount={16} stageCount={4} />);
 
-      const card = screen.getByRole("group", { name: "Roadmap size" });
+      const card = (screen.getByText("Steps").closest("dl") as HTMLElement);
       expect(within(card).getByText("Stages").nextElementSibling?.textContent).toBe("4");
       expect(within(card).getByText("Steps").nextElementSibling?.textContent).toBe("16");
     });

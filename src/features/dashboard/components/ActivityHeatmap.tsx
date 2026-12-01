@@ -16,9 +16,12 @@ const LEVEL_CLASS: Record<ActivityLevel, string> = {
   4: "bg-brand-700",
 };
 
-function describeTotal(total: number): string {
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
+/** What a screen reader hears instead of the grid, e.g. "7 activities on 2 days in the last year". */
+function describeActivity(total: number, activeDays: number): string {
   if (total === 0) return "No activity yet";
-  return `${total} ${total === 1 ? "activity" : "activities"} in the last year`;
+  return `${plural(total, "activity", "activities")} on ${plural(activeDays, "day", "days")} in the last year`;
 }
 
 /** A year of days, a week per column, each shaded by how much was done. */
@@ -31,14 +34,21 @@ export function ActivityHeatmap({
 }) {
   const cells = buildHeatmapCells(heatmap.days);
   const total = heatmap.days.reduce((sum, day) => sum + day.count, 0);
+  const activeDays = heatmap.days.filter((day) => day.count > 0).length;
   const end = parseIsoDate(heatmap.to) ?? today;
 
   return (
-    <div className="flex flex-col gap-3 overflow-x-auto rounded-3xl border border-line bg-surface p-4">
+    // Scrolls sideways on narrow screens, so it takes focus for keyboard scrolling.
+    <div
+      role="region"
+      aria-label="Activity over the last year"
+      tabIndex={0}
+      className="focus-ring flex flex-col gap-3 overflow-x-auto rounded-3xl border border-line bg-surface p-4"
+    >
       <div className="flex min-w-[40rem] flex-col gap-3">
         <div
           role="img"
-          aria-label={describeTotal(total)}
+          aria-label={describeActivity(total, activeDays)}
           style={{ gridTemplateColumns: `repeat(${ACTIVITY_WEEKS}, minmax(0, 1fr))` }}
           className="grid grid-flow-col grid-rows-7 gap-1"
         >

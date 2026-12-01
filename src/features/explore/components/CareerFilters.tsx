@@ -66,7 +66,7 @@ export default function CareerFilters({
             })}
           >
             <ListFilter aria-hidden className="size-5" strokeWidth={1.75} />
-            <span className="hidden sm:inline">{EXPLORE_LIST.filter}</span>
+            <span className="sr-only sm:not-sr-only">{EXPLORE_LIST.filter}</span>
             {fieldName && (
               <span className="grid size-5 place-items-center rounded-full bg-white text-xs font-semibold text-brand-600">
                 1<span className="sr-only"> filter applied: {fieldName}</span>
@@ -74,6 +74,7 @@ export default function CareerFilters({
             )}
           </PopoverTrigger>
           <PopoverContent
+            aria-label={EXPLORE_LIST.fieldHeading}
             align="end"
             className="w-64 gap-2 rounded-xl p-2 font-landing-body"
           >
@@ -81,7 +82,6 @@ export default function CareerFilters({
               {EXPLORE_LIST.fieldHeading}
             </p>
             <ul
-              role="listbox"
               aria-label={EXPLORE_LIST.fieldHeading}
               className="flex flex-col"
             >
@@ -94,8 +94,7 @@ export default function CareerFilters({
                   <li key={option.slug ?? "any"}>
                     <button
                       type="button"
-                      role="option"
-                      aria-selected={selected}
+                      aria-pressed={selected}
                       onClick={() => onFieldChange(option.slug)}
                       className={clsx(
                         "focus-ring flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-2 text-left text-[15px]",

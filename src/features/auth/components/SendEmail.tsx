@@ -2,7 +2,7 @@ import keyIcon from "@/assets/icons/key-icon.svg";
 import { Button } from "@/components/ui/Button";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { validateEmail } from "@/lib/validation/auth.schema";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { cn } from "cn";
 import { useResetPassword } from "../hooks/useResetPassword";
 
@@ -16,6 +16,7 @@ export default function SendEmailComponent({
   email: string;
 }) {
   const [error, setError] = useState<string | null>(null);
+  const errorId = useId();
   const { mutate: resetPassword, isPending } = useResetPassword();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -48,7 +49,7 @@ export default function SendEmailComponent({
   };
 
   return (
-    <div className="w-93.75 flex flex-col items-center text-center font-display animate-in fade-in slide-in-from-bottom-3 duration-500 ease-out motion-reduce:animate-none">
+    <div className="w-full max-w-93.75 flex flex-col items-center text-center font-display animate-in fade-in slide-in-from-bottom-3 duration-500 ease-out motion-reduce:animate-none">
       <img alt="" src={keyIcon} />
       <div className="flex flex-col gap-2 pt-4 pb-7">
         <h1 className="text-heading">Reset Password</h1>
@@ -68,6 +69,8 @@ export default function SendEmailComponent({
               type="email"
               name="email"
               aria-label="Email address"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? errorId : undefined}
               placeholder="Email address"
               onChange={handleChange}
               value={email}
@@ -78,7 +81,7 @@ export default function SendEmailComponent({
               )}
             />
             {error && (
-              <p role="alert" className="text-danger-600 text-sm text-left">
+              <p id={errorId} role="alert" className="text-danger-600 text-sm text-left">
                 {error}
               </p>
             )}

@@ -46,9 +46,9 @@ export default function OpportunityCard({
           <p className="pb-2 text-grey-500 text-[12px] tracking-tight">
             {opportunity.type}
           </p>
-          <h3 className="pb-1 text-[18px] font-medium leading-[120%] tracking-tight">
+          <h2 className="pb-1 text-[18px] font-medium leading-[120%] tracking-tight">
             {opportunity.title}
-          </h3>
+          </h2>
           <p className="text-[14px] font-normal leading-[120%] text-grey-500">
             {subtitles.length > 0 &&
               subtitles.map((each, idx) => (idx === 0 ? each : ` · ${each}`))}
