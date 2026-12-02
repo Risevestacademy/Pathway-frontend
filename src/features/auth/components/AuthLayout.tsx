@@ -10,7 +10,7 @@ interface AuthLayoutProps {
 export default function AuthLayout({ children, variant }: AuthLayoutProps) {
   return (
     <div className="auth-page-flex">
-      <main className="auth-form-panel">
+      <main id="main-content" className="auth-form-panel">
         <div className="w-full max-w-sm py-2 sm:py-0">{children}</div>
       </main>
 

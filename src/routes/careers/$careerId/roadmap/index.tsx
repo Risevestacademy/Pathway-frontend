@@ -13,6 +13,7 @@ import { ReportIssueLink } from "../../../../features/feedback/components/Report
 import { analytics } from "@/lib/monitoring/events";
 import { useEffect } from "react";
 import { withLoaderErrorReporting } from "@/lib/monitoring/sentry";
+import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 export const Route = createFileRoute("/careers/$careerId/roadmap/")({
   loader: ({ params }) =>
@@ -30,6 +31,7 @@ function RoadmapRoute() {
   const roadmapId = result?.roadmap?.id;
   const careerId = result?.career.id;
   const careerTitle = result?.career.title;
+  usePageTitle(careerTitle && `${careerTitle} roadmap`);
 
   useEffect(() => {
     if (!roadmapId || !careerId || !careerTitle) return;

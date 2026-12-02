@@ -22,7 +22,7 @@ export default function EmailSentComponent({
   } = useResetPassword();
 
   return (
-    <div className="w-93.75 flex flex-col gap-6 items-center text-center font-display animate-in fade-in slide-in-from-bottom-3 duration-500 ease-out motion-reduce:animate-none">
+    <div className="w-full max-w-93.75 flex flex-col gap-6 items-center text-center font-display animate-in fade-in slide-in-from-bottom-3 duration-500 ease-out motion-reduce:animate-none">
       <div className="flex flex-col gap-4 items-center">
         <img alt="" src={mailBox} />
         <h1 className="text-heading">Check your email!</h1>

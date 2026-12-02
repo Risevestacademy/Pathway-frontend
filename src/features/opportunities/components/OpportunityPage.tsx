@@ -6,10 +6,12 @@ import { cn } from "cn";
 import ApplicationClosed from "./ApplicationClosed";
 import ApplicationOpen from "./ApplicationOpen";
 import { getRouteApi } from "@tanstack/react-router";
+import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 export default function OpportunityPage() {
   const routeApi = getRouteApi("/_protected/opportunities/$opportunitiesId/");
   const opportunity = routeApi.useLoaderData();
+  usePageTitle(opportunity.title);
   let daysLeft;
 
   if (opportunity.deadline) daysLeft = getDaysLeft(opportunity.deadline);

@@ -1,6 +1,22 @@
 import type { AppNotification } from "../notifications.types";
 import { countUnread } from "../notifications.utils";
 import { NotificationRow } from "./NotificationRow";
+import { useFocusFallback } from "@/lib/a11y/useFocusFallback";
+
+/** Goes once everything is read; focus then moves to the panel's heading. */
+function MarkAllReadButton({ onClick }: { onClick: () => void }) {
+  const ref = useFocusFallback<HTMLButtonElement>((node) => node.parentElement?.querySelector("h2"));
+  return (
+    <button
+      ref={ref}
+      type="button"
+      onClick={onClick}
+      className="focus-ring rounded text-base text-brand-600 underline underline-offset-2"
+    >
+      Mark all read
+    </button>
+  );
+}
 
 /** The list that drops down from the bell: newest first as given, unread ones tinted. */
 export function NotificationsPanel({
@@ -26,15 +42,7 @@ export function NotificationsPanel({
     <div className="flex flex-col">
       <div className="flex items-center justify-between gap-4 px-6 py-5">
         <h2 className="text-xl font-medium text-ink">Notifications</h2>
-        {onMarkAllRead && hasUnread && (
-          <button
-            type="button"
-            onClick={onMarkAllRead}
-            className="focus-ring rounded text-base text-brand-600 underline underline-offset-2"
-          >
-            Mark all read
-          </button>
-        )}
+        {onMarkAllRead && hasUnread && <MarkAllReadButton onClick={onMarkAllRead} />}
       </div>
 
       {status === "loading" ? (

@@ -68,8 +68,10 @@ const NAV_ITEMS: NavItem[] = [
 const careerIdIn = (pathname: string) =>
   /^\/my-pathway\/(?!skill-check(?:\/|$))([^/]+)/.exec(pathname)?.[1] ?? null;
 
+// Icon-only below md (labels stay for screen readers), so the bell and account
+// menu still fit from 320px up to where the labels do.
 const itemBase =
-  "flex h-10 items-center gap-1.5 rounded-lg py-2 pr-3 pl-2 text-base leading-5 font-medium whitespace-nowrap";
+  "flex h-10 items-center gap-1.5 rounded-lg px-2 py-2 text-base leading-5 font-medium whitespace-nowrap md:pr-3 md:pl-2";
 
 export default function AppTopNav() {
   const pathname = useRouterState({
@@ -89,7 +91,7 @@ export default function AppTopNav() {
 
   // Its height is mirrored in BELOW_TOP_NAV (appTopNav.layout.ts) for whatever pins under it.
   return (
-    <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-grey-50 bg-surface px-page-mobile py-4 sm:px-page-tablet lg:px-8 lg:py-8">
+    <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b sm:gap-3 border-grey-50 bg-surface px-page-mobile py-4 sm:px-page-tablet lg:px-8 lg:py-8">
       <nav aria-label="Main">
         <ul className="flex items-center gap-2 rounded-[10px] bg-grey-50 p-1">
           {visibleItems.map((item, index) => {
@@ -101,7 +103,7 @@ export default function AppTopNav() {
                   fallback={item.fallback}
                   className={isActive ? "text-white" : "text-grey-500"}
                 />
-                <span className={clsx(!isActive && "sr-only sm:not-sr-only")}>
+                <span className="sr-only md:not-sr-only">
                   {item.label}
                 </span>
               </>
@@ -112,14 +114,14 @@ export default function AppTopNav() {
                 {index > 0 && (
                   <span
                     aria-hidden
-                    className="hidden h-7 w-px bg-grey-100 sm:block"
+                    className="hidden h-7 w-px bg-grey-100 md:block"
                   />
                 )}
                 {item.to === "/dashboard" && !signedIn ? (
                   <div
                     aria-hidden
                     data-testid="dashboard-tab-skeleton"
-                    className="h-10 w-10 animate-pulse rounded-lg bg-grey-100 motion-reduce:animate-none sm:w-28"
+                    className="h-10 w-10 animate-pulse rounded-lg bg-grey-100 motion-reduce:animate-none md:w-28"
                   />
                 ) : (
                   <Link
@@ -144,7 +146,7 @@ export default function AppTopNav() {
 
       {pathwayCareerId && <CareerProgressPill careerId={pathwayCareerId} />}
 
-      <div className="flex items-center gap-3 lg:gap-2">
+      <div className="flex shrink-0 items-center gap-2 sm:gap-3 lg:gap-2">
         {restoringSession ? (
           <div
             role="status"

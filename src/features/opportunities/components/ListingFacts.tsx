@@ -10,7 +10,7 @@ export function ListingFacts({ opportunity }: { opportunity: Opportunity }) {
   return (
     <>
       <Card className="rounded-3xl">
-        <h3 className="text-[20px] font-medium leading-[100%]">Who it is for</h3>
+        <h2 className="text-[20px] font-medium leading-[100%]">Who it is for</h2>
         {audience.length > 0 ? (
           <ul className="flex flex-col gap-2">
             {audience.map((each) => (
@@ -26,7 +26,7 @@ export function ListingFacts({ opportunity }: { opportunity: Opportunity }) {
 
       {careers.length > 0 && (
         <Card className="rounded-3xl">
-          <h3 className="text-[20px] font-medium leading-[100%]">Related careers</h3>
+          <h2 className="text-[20px] font-medium leading-[100%]">Related careers</h2>
           <ul aria-label="Related careers" className="flex flex-wrap gap-2">
             {careers.map((career) => (
               <li key={career.id}>

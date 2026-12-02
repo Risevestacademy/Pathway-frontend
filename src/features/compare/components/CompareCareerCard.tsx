@@ -57,7 +57,7 @@ export default function CompareCareerCard({
         <div className="flex items-center gap-3">
           <CareerIconTile slug={career.slug} size={56} />
           <div className="min-w-0">
-            <h3 className="text-body-lg text-ink">
+            <h2 className="text-body-lg text-ink">
               <button
                 type="button"
                 role="checkbox"
@@ -67,7 +67,7 @@ export default function CompareCareerCard({
               >
                 {career.title}
               </button>
-            </h3>
+            </h2>
             <p className="mt-1 text-base leading-5 text-grey-600">
               {career.description}
             </p>

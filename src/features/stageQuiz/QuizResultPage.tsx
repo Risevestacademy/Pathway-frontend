@@ -10,12 +10,14 @@ import { BackLinkTo } from "../skillCheck/components/BackLink";
 import { QuizResultModal } from "./QuizResultModal";
 import { QuizResultScreen } from "./QuizResultScreen";
 import { useQuizResult } from "./useQuizResult";
+import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 /** A stage quiz's latest result, celebrated once right after it was sent. */
 export function QuizResultPage({ careerId, stageId }: { careerId: string; stageId: string }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { state, retry } = useQuizResult(careerId, stageId);
+  usePageTitle(state.kind === "ready" && `${state.stage.title} quiz result`);
 
   // What the submit returned (XP, streak) is handed over once. Read it on the first
   // render and clear it, so coming back to this page later doesn't celebrate again.

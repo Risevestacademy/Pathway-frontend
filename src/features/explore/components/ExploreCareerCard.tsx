@@ -25,7 +25,7 @@ export default function ExploreCareerCard({ career, detail }: { career: CareerLi
       <div className="mt-3 flex items-center gap-3">
         <CareerIconTile slug={career.slug} size={60} />
         <div className="min-w-0">
-          <h3 className="font-landing-body text-lg leading-6 font-medium text-ink">
+          <h2 className="font-landing-body text-lg leading-6 font-medium text-ink">
             <Link
               to="/explore/$careerId"
               params={{ careerId: career.id }}
@@ -33,7 +33,7 @@ export default function ExploreCareerCard({ career, detail }: { career: CareerLi
             >
               {career.title}
             </Link>
-          </h3>
+          </h2>
           <p className="mt-1 font-landing-body text-[15px] leading-5 text-grey-500">{career.description}</p>
         </div>
       </div>

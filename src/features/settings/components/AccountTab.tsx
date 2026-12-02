@@ -6,6 +6,8 @@ import { useState } from "react";
 import ChangeEmailDialog from "./ChangeEmailDialog";
 import ChangePasswordDialog from "./ChangePasswordDialog";
 import { useAuthStore } from "@/lib/stores/authStore";
+import { getSoundsEnabled, setSoundsEnabled } from "@/lib/preferences/sounds";
+import Switch from "./Switch";
 import {
   clearPendingEmailChange,
   getPendingEmailChange,
@@ -41,6 +43,11 @@ export default function AccountTab({ index }: { index: number }) {
   const user = useAuthStore((state) => state.user);
   const userEmail = user?.email || "";
   const pendingEmail = user ? getPendingEmailChange(user.id) : null;
+  const [sounds, setSounds] = useState(getSoundsEnabled);
+  const toggleSounds = () => {
+    setSoundsEnabled(!sounds);
+    setSounds(!sounds);
+  };
   const [openDialog, setOpenDialog] = useState<OpenDialog>(
     pendingEmail ? "change-email" : null,
   );
@@ -82,6 +89,17 @@ export default function AccountTab({ index }: { index: number }) {
 
         <SettingsCard className="p-0">
           <SettingsItem isHeader={true} heading="This device" />
+          <SettingsItem
+            heading="Sounds"
+            desc="Play a short chime when you complete a step"
+          >
+            <div className="flex items-center gap-2">
+              <span aria-hidden className="text-sm font-medium text-muted-foreground">
+                {sounds ? "On" : "Off"}
+              </span>
+              <Switch name="Sounds" checked={sounds} onChange={toggleSounds} />
+            </div>
+          </SettingsItem>
           <SettingsItem
             heading="Sign out"
             desc="Sign out of Pathway on this device"

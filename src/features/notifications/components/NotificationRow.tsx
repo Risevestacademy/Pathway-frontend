@@ -2,6 +2,22 @@ import clsx from "clsx";
 import { NOTIFICATION_ICONS } from "../notificationIcons";
 import type { AppNotification } from "../notifications.types";
 import { formatRelativeTime } from "../notifications.utils";
+import { useFocusFallback } from "@/lib/a11y/useFocusFallback";
+
+/** Goes once the notification is read; focus then stays on its row. */
+function MarkReadButton({ title, onClick }: { title: string; onClick: () => void }) {
+  const ref = useFocusFallback<HTMLButtonElement>((node) => node.closest("li"));
+  return (
+    <button
+      ref={ref}
+      type="button"
+      onClick={onClick}
+      className="focus-ring mt-1 w-fit rounded text-sm text-brand-600 underline underline-offset-2"
+    >
+      Mark as read<span className="sr-only">: {title}</span>
+    </button>
+  );
+}
 
 /** One notification: icon, title, text and how long ago it came. Unread ones are tinted and dotted. */
 export function NotificationRow({
@@ -34,13 +50,7 @@ export function NotificationRow({
         <p className="text-sm text-ink-muted">{notification.body}</p>
         <p className="text-xs text-ink-subtle">{formatRelativeTime(notification.createdAt, now)}</p>
         {onMarkRead && !notification.read && (
-          <button
-            type="button"
-            onClick={() => onMarkRead(notification.id)}
-            className="focus-ring mt-1 w-fit rounded text-sm text-brand-600 underline underline-offset-2"
-          >
-            Mark as read<span className="sr-only">: {notification.title}</span>
-          </button>
+          <MarkReadButton title={notification.title} onClick={() => onMarkRead(notification.id)} />
         )}
       </div>
       {!notification.read && (
