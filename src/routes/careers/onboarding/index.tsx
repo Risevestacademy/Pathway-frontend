@@ -4,6 +4,7 @@ import { useSession } from "../../../lib/stores/session";
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { onboardingOptionsQuery } from "../../../features/catalog/hooks/useOnboardingOptions";
+import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 
 export const Route = createFileRoute("/careers/onboarding/")({
@@ -11,6 +12,7 @@ export const Route = createFileRoute("/careers/onboarding/")({
 });
 
 function OnboardingIndex() {
+  usePageTitle("Your career stage");
   const navigate = useNavigate();
   const { level } = useSession();
 

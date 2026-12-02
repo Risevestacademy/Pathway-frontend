@@ -16,7 +16,10 @@ export default function ResendCodeLink({
   const [error, setError] = useState<string | null>(null);
   const { remaining, start } = useResendCooldown();
 
+  const waiting = isResending || remaining > 0;
+
   const handleClick = async () => {
+    if (waiting) return;
     const email = getEmail().trim();
     if (!email) {
       setError("Enter your email address above first.");
@@ -41,8 +44,9 @@ export default function ResendCodeLink({
       <button
         type="button"
         onClick={() => void handleClick()}
-        disabled={isResending || remaining > 0}
-        className="focus-ring font-semibold text-brand-600 underline disabled:opacity-60"
+        // aria-disabled rather than disabled, which would drop focus during the wait.
+        aria-disabled={waiting}
+        className="focus-ring font-semibold text-brand-600 underline aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
       >
         {isResending
           ? "Sending code..."

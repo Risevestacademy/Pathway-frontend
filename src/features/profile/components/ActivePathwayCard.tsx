@@ -7,7 +7,7 @@ import { progressPercent, stepsLabel } from "../profile.utils";
 const cardClass =
   "flex flex-col gap-3 rounded-[24px] border border-brand-200 bg-brand-50 p-6";
 const linkClass =
-  "focus-ring w-fit rounded-sm text-sm leading-5 font-medium text-brand-700 underline underline-offset-2 hover:text-brand-800";
+  "focus-ring w-fit rounded-sm py-0.5 text-sm leading-5 font-medium text-brand-700 underline underline-offset-2 hover:text-brand-800";
 
 export function ActivePathwayCard() {
   const query = useActivePathway();

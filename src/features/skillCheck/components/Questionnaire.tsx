@@ -1,6 +1,7 @@
 import { ArrowRightRegular } from "@mingcute/react/core-regular";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { focusPageStart } from "@/lib/a11y/useRouteFocus";
 import { SkillButton } from "./SkillButton";
 import { useSkillCheckUserId } from "../hooks/useSkillCheck";
 import { useSaveAssessment } from "../hooks/useSkillCheckActions";
@@ -76,6 +77,9 @@ export function Questionnaire({ assessment }: { assessment: SkillAssessment }) {
   const handleContinue = async () => {
     if (!isLastArea) {
       goToArea(groups[areaIndex + 1].area.id);
+      // "Continue" is disabled on the new stage until it's answered, which would
+      // drop focus; start keyboard users at the new stage's heading instead.
+      requestAnimationFrame(() => focusPageStart());
       return;
     }
     try {

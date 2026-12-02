@@ -104,6 +104,7 @@ export default function VerifyEmailForm({
   };
 
   const handleResend = async () => {
+    if (isResending || remaining > 0) return;
     setErrorMessage(null);
     setNotice(null);
     setIsResending(true);
@@ -124,7 +125,7 @@ export default function VerifyEmailForm({
   };
 
   return (
-    <div className="flex w-full flex-1 items-center justify-center overflow-y-auto px-4 py-8 sm:px-8">
+    <main id="main-content" className="flex w-full flex-1 items-center justify-center overflow-y-auto px-4 py-8 sm:px-8">
       <form
         onSubmit={handleSubmit}
         aria-labelledby="verify-heading"
@@ -182,11 +183,10 @@ export default function VerifyEmailForm({
             {errorMessage}
           </p>
         )}
-        {notice && (
-          <p role="status" className="text-body-md text-brand-600">
-            {notice}
-          </p>
-        )}
+        {/* Always mounted, so screen readers hear the message when it appears. */}
+        <p role="status" className={notice ? "text-body-md text-brand-600" : "sr-only"}>
+          {notice}
+        </p>
 
         <Button
           type="submit"
@@ -208,9 +208,10 @@ export default function VerifyEmailForm({
           Haven&apos;t received a code?{" "}
           <button
             type="button"
-            disabled={isResending || remaining > 0}
+            // aria-disabled rather than disabled, which would drop focus during the wait.
+            aria-disabled={isResending || remaining > 0}
             onClick={handleResend}
-            className="font-semibold text-brand-600 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-70"
+            className="focus-ring rounded font-semibold text-brand-600 hover:text-brand-700 aria-disabled:cursor-not-allowed aria-disabled:opacity-70"
           >
             {isResending ? (
               <span className="inline-flex items-center gap-1">
@@ -225,6 +226,6 @@ export default function VerifyEmailForm({
           </button>
         </p>
       </form>
-    </div>
+    </main>
   );
 }

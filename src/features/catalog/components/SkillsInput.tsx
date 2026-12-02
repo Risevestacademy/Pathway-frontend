@@ -37,6 +37,18 @@ export function SkillsInput({
   const shown = values.filter((value) => labelOf(value) !== undefined);
   const atLimit = shown.length >= max;
 
+  const removeChip = (value: string, button: HTMLButtonElement) => {
+    const container = button.closest("[data-chips]");
+    const buttons = Array.from(container?.querySelectorAll<HTMLButtonElement>("[data-chip-remove]") ?? []);
+    const index = buttons.indexOf(button);
+    const next =
+      buttons[index + 1] ??
+      buttons[index - 1] ??
+      container?.querySelector<HTMLButtonElement>("[data-chip-picker]");
+    toggle(value);
+    requestAnimationFrame(() => next?.focus());
+  };
+
   const toggle = (value: string) => {
     if (shown.includes(value)) {
       onChange(shown.filter((v) => v !== value));
@@ -50,6 +62,7 @@ export function SkillsInput({
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverAnchor asChild>
           <div
+            data-chips
             className={clsx(
               "field-control flex min-h-10.5 flex-wrap items-center gap-2",
               disabled && "opacity-50",
@@ -67,7 +80,8 @@ export function SkillsInput({
                   <button
                     type="button"
                     aria-label={`Remove ${label}`}
-                    onClick={() => toggle(value)}
+                    data-chip-remove
+                    onClick={(event) => removeChip(value, event.currentTarget)}
                     className="focus-ring relative grid size-4 cursor-pointer place-items-center rounded-xs after:absolute after:-inset-1 hover:bg-brand-200"
                   >
                     <CloseRegular size={16} aria-hidden />
@@ -79,6 +93,7 @@ export function SkillsInput({
             <PopoverTrigger asChild>
               <button
                 type="button"
+                data-chip-picker
                 disabled={disabled}
                 aria-label={`Select ${noun}`}
                 aria-describedby={Number.isFinite(max) ? helperId : undefined}
@@ -91,6 +106,7 @@ export function SkillsInput({
         </PopoverAnchor>
 
         <PopoverContent
+          aria-label={`Choose ${noun}`}
           align="start"
           sideOffset={4}
           className="max-h-72 w-(--radix-popover-trigger-width)! gap-0! overflow-y-auto rounded-lg border border-grey-50 bg-surface p-1! shadow-raised"

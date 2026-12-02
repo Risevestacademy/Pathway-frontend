@@ -11,9 +11,11 @@ import { CurrentProjectsCard } from "./CurrentProjectsCard";
 import { CurrentProgressCard } from "./CurrentProgressCard";
 import { StatCard } from "./StatCard";
 import { TodaysGoalsCard } from "./TodaysGoalsCard";
+import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 /** The signed-in home screen. Sections are added one at a time. */
 export function DashboardPage() {
+  usePageTitle("Dashboard");
   const { state, retry } = useDashboardSummary();
   const user = useAuthStore((auth) => auth.user);
 

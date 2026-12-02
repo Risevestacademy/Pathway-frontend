@@ -53,20 +53,20 @@ export default function LoginForm({
       <form ref={formRef} className="space-y-3" onSubmit={handleSubmit} aria-labelledby="login-heading">
         <h1 id="login-heading" className="mb-8 text-center font-display text-xl font-semibold text-ink">Log in</h1>
         <label htmlFor="login-email" className="sr-only">Email address</label>
-        <input id="login-email" name="email" type="email" required placeholder="Email address" className="auth-input" autoComplete="email" />
+        <input id="login-email" name="email" type="email" required placeholder="Email address" className="auth-input" autoComplete="email" aria-invalid={errorMessage ? true : undefined} aria-describedby={errorMessage ? "login-error" : undefined} />
         <div className="relative">
           <label htmlFor="login-password" className="sr-only">Password</label>
-          <input id="login-password" name="password" type={showPassword ? "text" : "password"} required placeholder="Password" className="auth-input pr-11" autoComplete="current-password" />
+          <input id="login-password" name="password" type={showPassword ? "text" : "password"} required placeholder="Password" className="auth-input pr-11" autoComplete="current-password" aria-invalid={errorMessage ? true : undefined} aria-describedby={errorMessage ? "login-error" : undefined} />
           <button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((value) => !value)} className="focus-ring absolute inset-y-0 right-1 flex min-w-11 items-center justify-center rounded-lg text-grey-500">
             {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
           </button>
         </div>
         {errorMessage && (
-          <p role="alert" className="text-sm text-red-600">
+          <p id="login-error" role="alert" className="text-sm text-red-600">
             {errorMessage}
           </p>
         )}
-        <Link to="/reset-password" className="inline-block text-xs font-semibold text-brand-600 hover:underline">Forgot Password?</Link>
+        <Link to="/reset-password" className="focus-ring inline-block rounded py-1 text-xs font-semibold text-brand-600 hover:underline">Forgot Password?</Link>
         <p className="text-xs text-grey-500">
           Never verified your email?{" "}
           <ResendCodeLink

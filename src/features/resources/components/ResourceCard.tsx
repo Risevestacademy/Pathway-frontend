@@ -139,6 +139,7 @@ export default function ResourceCard({ resource, context }: ResourceCardProps) {
         >
           <span>Open resource</span>
           <ExternalLink className="size-4" aria-hidden />
+          <span className="sr-only"> (opens in a new tab)</span>
         </a>
       </div>
     </Card>

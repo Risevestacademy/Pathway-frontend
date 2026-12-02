@@ -12,6 +12,7 @@ import { SkillLink } from "@/features/skillCheck/components/SkillButton";
 import type { Career } from "@/types/career.types";
 import { analytics } from "@/lib/monitoring/events";
 import { useEffect } from "react";
+import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 export const Route = createFileRoute("/careers/$careerId/")({
   pendingComponent: DetailSkeleton,
@@ -29,6 +30,7 @@ function CareerRoute() {
 }
 
 function CareerOverviewPage({ career }: { career: Career }) {
+  usePageTitle(career.title);
   const meta = useCareerHeroMeta(career);
   // Only offer a skill check when the roadmap lists skills to check.
   const withSkillCheck = useCareerHasSkills(career.roadmapId ? career.id : null) === true;

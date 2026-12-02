@@ -20,10 +20,12 @@ import { OtherCareersCard } from "./OtherCareersCard";
 import { PageHeading } from "./PageHeading";
 import { BackLink } from "./BackLink";
 import { RetakeDialog } from "./RetakeDialog";
+import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 const OTHER_CAREERS_SHOWN = 3;
 
 export function SkillCheckHub() {
+  usePageTitle("Skill check");
   const navigate = useNavigate();
   const { careers, isError: careersFailed, refetch: refetchCareers } = useSkillCheckCareers();
   const { state, retry } = useSkillAssessment();

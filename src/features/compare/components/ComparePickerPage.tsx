@@ -23,6 +23,7 @@ import {
 import { useToast } from "../hooks/useToast";
 import CareerList from "./CareerList";
 import Toast from "./Toast";
+import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 type SearchPatch = {
   a?: string;
@@ -43,6 +44,7 @@ const levelOptions = [
 ];
 
 export default function ComparePickerPage() {
+  usePageTitle("Compare careers");
   const search = route.useSearch();
   const navigate = route.useNavigate();
   const query = search.q ?? "";

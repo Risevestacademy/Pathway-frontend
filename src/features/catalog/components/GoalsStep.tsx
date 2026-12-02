@@ -11,6 +11,7 @@ import {
 import { HelperText } from "./HelperText";
 import { OnboardingLayout, StepDots, StepHeader } from "./OnboardingLayout";
 import { OnboardingSelect } from "./OnboardingSelect";
+import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 const LABEL_CLASS = "text-body-lg-bold text-ink";
 const NO_PREFERENCE = "none";
@@ -22,6 +23,7 @@ const timeCommitmentOptions = [
 ];
 
 export default function GoalsStep() {
+  usePageTitle("Your goals");
   const profile = useSession();
   const navigate = useNavigate();
 

@@ -17,6 +17,27 @@ import { SaveFailedBanner } from "./SaveFailedBanner";
 import { ResourceSectionNav } from "./ResourceSectionNav";
 import { ResourceStepCard } from "./ResourceStepCard";
 import { StepCompleteDialog } from "./StepCompleteDialog";
+import { focusElement } from "@/lib/a11y/useFocusFallback";
+
+/**
+ * The button that opened the step-complete dialog is replaced by "Undo" while
+ * it's open, so the dialog can't hand focus back to it. Once it has closed, put
+ * focus on the heading of the step the user is going to: the one just completed,
+ * or the next one.
+ */
+function focusStepAfterDialog(stepId: string | null | undefined) {
+  // After the dialog's own focus handling, which runs on a timeout.
+  window.setTimeout(() =>
+    requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (!stepId || (active && active !== document.body && active.isConnected)) return;
+      const card = document.querySelector<HTMLElement>(`[data-step-id="${stepId}"]`);
+      const headingId = card?.getAttribute("aria-labelledby");
+      const target = (headingId && document.getElementById(headingId)) || card;
+      if (target) focusElement(target);
+    }),
+  );
+}
 
 /**
  * One career's pathway resources: the stages down the side, and the one picked
@@ -188,7 +209,9 @@ export function ResourcesScreen({
         <StepCompleteDialog
           open
           onOpenChange={(open) => {
-            if (!open) setCompletedStepId(null);
+            if (open) return;
+            setCompletedStepId(null);
+            focusStepAfterDialog(completedStepId);
           }}
           step={{ number: completed.number, title: completed.title }}
           resources={completed.resources.map((resource) => ({
@@ -205,6 +228,7 @@ export function ResourcesScreen({
               : undefined;
             if (home) setPickedId(home.id);
             setCompletedStepId(null);
+            focusStepAfterDialog(next?.stepId ?? completedStepId);
           }}
         />
       )}

@@ -5,9 +5,11 @@ import { BackLinkTo } from "../../skillCheck/components/BackLink";
 import { useEarlierPathways } from "../hooks/useEarlierPathways";
 import { usePathwayProgress } from "../hooks/usePathwayProgress";
 import { ProgressScreen } from "./ProgressScreen";
+import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 /** A career's progress, with its own loading, error and empty states. */
 export function ProgressPage({ careerId }: { careerId: string }) {
+  usePageTitle("Progress · My Pathway");
   const { state, retry } = usePathwayProgress(careerId);
   const earlier = useEarlierPathways(careerId);
 
