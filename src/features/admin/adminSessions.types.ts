@@ -153,6 +153,33 @@ export interface SessionDiff {
 }
 
 /**
+ * One model's drafted change. The fields of `snapshot` depend on the content
+ * type and are defined by the backend, so they aren't typed here.
+ */
+export interface SessionChange {
+  contentType: SessionContentType;
+  /** The model's id, or "new-<n>" for one created in this session. */
+  contentId: string;
+  snapshot: Record<string, unknown>;
+}
+
+export interface SessionSnapshot extends SessionChange {
+  revisionId: string;
+  updatedAt: string;
+}
+
+/** What's wrong with a saved change. A draft saves anyway; submit refuses it. */
+export interface DraftWarning {
+  contentType: SessionContentType;
+  contentId: string;
+  problems: string[];
+}
+
+export interface SavedDraft extends EditSession {
+  validation: DraftWarning[];
+}
+
+/**
  * Opens a session on content that already exists. The API can also create new
  * content (a null contextId); new careers still use POST /admin/careers.
  */

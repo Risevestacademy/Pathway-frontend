@@ -5,17 +5,21 @@ import {
   fetchEditSession,
   fetchOpenDraftSession,
   fetchSessionDiff,
+  fetchSessionSnapshots,
   openEditSession,
   publishEditSession,
   rebaseEditSession,
   reviewEditSession,
+  saveSessionDraft,
   submitEditSession,
 } from "../../../lib/api/adminSessions.api";
 import { queryKeys } from "../../../lib/queryKeys";
+import { mergeChanges } from "../adminSessions.changes";
 import type {
   EditSession,
   OpenEditSessionInput,
   ReviewSessionInput,
+  SessionChange,
   SessionContentType,
 } from "../adminSessions.types";
 
@@ -97,6 +101,7 @@ export function useDiscardEditSession() {
       // Removed, not refreshed: asking for it again would be a 404.
       queryClient.removeQueries({ queryKey: queryKeys.admin.sessions.detail(sessionId) });
       queryClient.removeQueries({ queryKey: queryKeys.admin.sessions.diff(sessionId) });
+      queryClient.removeQueries({ queryKey: queryKeys.admin.sessions.snapshots(sessionId) });
       // The server also deletes a draft career that this session created.
       return queryClient.invalidateQueries({ queryKey: queryKeys.admin.careers.all });
     },
@@ -161,6 +166,49 @@ export function usePublishEditSession() {
           queryKeys.pathways,
         ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
       ),
+    onSettled: refresh,
+  });
+}
+
+/** What has been saved in a session, to fill the form from when resuming. */
+export function useSessionSnapshots(sessionId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.admin.sessions.snapshots(sessionId ?? ""),
+    queryFn: () => fetchSessionSnapshots(sessionId ?? ""),
+    enabled: Boolean(sessionId),
+  });
+}
+
+interface DraftEdits {
+  /** Only the models that were edited. */
+  changes: SessionChange[];
+  /** Saved changes to take back, e.g. a model returned to its live values. */
+  drop?: Pick<SessionChange, "contentType" | "contentId">[];
+}
+
+/**
+ * Runs `task` while no other tab of this browser is saving the same draft. A
+ * browser without Web Locks just runs it.
+ */
+function withDraftLock<T>(sessionId: string, task: () => Promise<T>): Promise<T> {
+  return navigator.locks ? navigator.locks.request(`session-draft-${sessionId}`, task) : task();
+}
+
+/**
+ * Saves edits into a session's draft. The saved changes are read first and sent
+ * again, because a save replaces the whole draft. Another browser or device can
+ * still overwrite them: only the server could prevent that.
+ */
+export function useSaveSessionDraft(sessionId: string) {
+  const refresh = useRefreshSessions();
+  return useMutation({
+    // One at a time, so a save can't overwrite the one before it.
+    scope: { id: `session-draft-${sessionId}` },
+    mutationFn: ({ changes, drop }: DraftEdits) =>
+      withDraftLock(sessionId, async () => {
+        const saved = await fetchSessionSnapshots(sessionId);
+        return saveSessionDraft(sessionId, mergeChanges(saved, changes, drop));
+      }),
     onSettled: refresh,
   });
 }

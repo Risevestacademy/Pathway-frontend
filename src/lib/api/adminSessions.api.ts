@@ -6,9 +6,12 @@ import type {
   PublishResult,
   RebaseResult,
   ReviewSessionInput,
+  SavedDraft,
+  SessionChange,
   SessionContentType,
   SessionDiff,
   SessionReview,
+  SessionSnapshot,
 } from "../../features/admin/adminSessions.types";
 
 /** An error from an edit session request, with the server's code so a screen can act on it. */
@@ -20,10 +23,18 @@ export class EditSessionError extends Error {
   readonly sessionId?: string;
   /** The server's extra context, e.g. what blocked a submit. Its shape depends on the code. */
   readonly details?: unknown;
+  /** For a rejected request body: field paths and what is wrong with each. */
+  readonly fields?: Record<string, string | string[]>;
 
   constructor(
     message: string,
-    extra: { status?: number; code?: string; sessionId?: string; details?: unknown } = {},
+    extra: {
+      status?: number;
+      code?: string;
+      sessionId?: string;
+      details?: unknown;
+      fields?: Record<string, string | string[]>;
+    } = {},
   ) {
     super(message);
     this.name = "EditSessionError";
@@ -31,6 +42,7 @@ export class EditSessionError extends Error {
     this.code = extra.code;
     this.sessionId = extra.sessionId;
     this.details = extra.details;
+    this.fields = extra.fields;
   }
 }
 
@@ -57,7 +69,11 @@ function toSessionError(error: unknown, messages: ErrorMessages): EditSessionErr
 
   const { status } = error.response;
   const body = error.response.data as
-    | { code?: unknown; details?: { sessionId?: unknown } }
+    | {
+        code?: unknown;
+        details?: { sessionId?: unknown };
+        fields?: Record<string, string | string[]>;
+      }
     | undefined;
   const code = typeof body?.code === "string" ? body.code : undefined;
   const sessionId =
@@ -69,7 +85,13 @@ function toSessionError(error: unknown, messages: ErrorMessages): EditSessionErr
     SHARED_BY_STATUS[status] ||
     messages.fallback;
 
-  return new EditSessionError(message, { status, code, sessionId, details: body?.details });
+  return new EditSessionError(message, {
+    status,
+    code,
+    sessionId,
+    details: body?.details,
+    fields: body?.fields,
+  });
 }
 
 /**
@@ -304,6 +326,58 @@ export async function fetchSessionDiff(sessionId: string): Promise<SessionDiff> 
       byStatus: {
         403: "Only the person who made these changes, or a reviewer, can see them.",
         404: "These changes no longer exist.",
+      },
+    });
+  }
+}
+
+/**
+ * POST /admin/sessions/{sessionId}/draft. Editors and above. `changes` is the
+ * whole draft: a saved revision left out of it is deleted. Live content is not
+ * touched.
+ */
+export async function saveSessionDraft(
+  sessionId: string,
+  changes: SessionChange[],
+): Promise<SavedDraft> {
+  try {
+    const { data } = await api.post<unknown>(
+      `/admin/sessions/${encodeURIComponent(sessionId)}/draft`,
+      { changes },
+    );
+    const draft = requireResult<SavedDraft>(data, "revisions");
+    return { ...draft, validation: draft.validation ?? [] };
+  } catch (error) {
+    throw toSessionError(error, {
+      fallback: "We couldn’t save your draft. Please try again.",
+      byCode: {
+        UNSUPPORTED_CONTENT_TYPE: "This kind of content can’t be edited yet.",
+        INVALID_SESSION_STATE: "These changes are no longer a draft, so they can’t be edited.",
+      },
+      byStatus: {
+        400: "We couldn’t save these changes. Check them and try again.",
+        404: "This draft no longer exists.",
+      },
+    });
+  }
+}
+
+/**
+ * GET /admin/sessions/{sessionId}/snapshots. The creator, or a reviewer and
+ * above. What was saved, one per changed model, to resume editing from.
+ */
+export async function fetchSessionSnapshots(sessionId: string): Promise<SessionSnapshot[]> {
+  try {
+    const { data } = await api.get<unknown>(
+      `/admin/sessions/${encodeURIComponent(sessionId)}/snapshots`,
+    );
+    return requireResult<{ snapshots: SessionSnapshot[] }>(data, "snapshots").snapshots;
+  } catch (error) {
+    throw toSessionError(error, {
+      fallback: "We couldn’t load your saved changes. Please try again.",
+      byStatus: {
+        403: "Only the person who made this draft, or a reviewer, can open it.",
+        404: "This draft no longer exists.",
       },
     });
   }

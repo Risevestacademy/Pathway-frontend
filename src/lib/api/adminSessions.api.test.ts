@@ -7,10 +7,12 @@ import {
   fetchEditSession,
   fetchOpenDraftSession,
   fetchSessionDiff,
+  fetchSessionSnapshots,
   openEditSession,
   publishEditSession,
   rebaseEditSession,
   reviewEditSession,
+  saveSessionDraft,
   submitEditSession,
 } from "./adminSessions.api";
 import type { EditSession } from "../../features/admin/adminSessions.types";
@@ -545,5 +547,98 @@ describe("fetchSessionDiff", () => {
     server.use(respond({}, status));
 
     await expect(fetchSessionDiff("ses-1")).rejects.toThrow(message);
+  });
+});
+
+const changes = [
+  { contentType: "PATHWAY_STEP", contentId: "step-1", snapshot: { anything: "goes" } },
+] as const;
+
+describe("saveSessionDraft", () => {
+  const warnings = [
+    { contentType: "PATHWAY_STEP", contentId: "step-1", problems: ["title is required"] },
+  ];
+
+  it("POSTs the whole set of changes and returns the warnings", async () => {
+    let received: unknown;
+    server.use(
+      http.post("*/admin/sessions/ses-1/draft", async ({ request }) => {
+        received = await request.json();
+        return HttpResponse.json({ ...session, validation: warnings });
+      }),
+    );
+
+    await expect(saveSessionDraft("ses-1", [...changes])).resolves.toEqual({
+      ...session,
+      validation: warnings,
+    });
+    expect(received).toEqual({ changes });
+  });
+
+  it("reports no warnings when the server sends none", async () => {
+    server.use(post("draft", session));
+
+    await expect(saveSessionDraft("ses-1", [])).resolves.toMatchObject({ validation: [] });
+  });
+
+  it("passes on which fields the server rejected", async () => {
+    const fields = { "changes.0.contentId": "must be a string" };
+    server.use(post("draft", { error: "VALIDATION_ERROR", fields }, 400));
+
+    const error = await caught(saveSessionDraft("ses-1", []));
+
+    expect(error.fields).toEqual(fields);
+  });
+
+  it.each([
+    [400, undefined, "We couldn’t save these changes. Check them and try again."],
+    [400, "UNSUPPORTED_CONTENT_TYPE", "This kind of content can’t be edited yet."],
+    [403, undefined, "Only editors and above can edit content."],
+    [404, "SESSION_NOT_FOUND", "This draft no longer exists."],
+    [409, "INVALID_SESSION_STATE", "These changes are no longer a draft, so they can’t be edited."],
+    [500, undefined, "We couldn’t save your draft. Please try again."],
+  ])("explains a %i (%s) in plain words", async (status, code, message) => {
+    server.use(post("draft", { code }, status));
+
+    await expect(saveSessionDraft("ses-1", [])).rejects.toThrow(message);
+  });
+});
+
+describe("fetchSessionSnapshots", () => {
+  const body = {
+    sessionId: "ses-1",
+    snapshots: [{ revisionId: "rev-1", ...changes[0], updatedAt: "2026-10-30T12:00:00.000Z" }],
+  };
+  const respond = (answer: object, status = 200) =>
+    http.get("*/admin/sessions/ses-1/snapshots", () => HttpResponse.json(answer, { status }));
+
+  it("returns the saved snapshots", async () => {
+    server.use(respond(body));
+
+    await expect(fetchSessionSnapshots("ses-1")).resolves.toEqual(body.snapshots);
+  });
+
+  it("accepts a response wrapped in data", async () => {
+    server.use(respond({ data: body }));
+
+    await expect(fetchSessionSnapshots("ses-1")).resolves.toEqual(body.snapshots);
+  });
+
+  it("fails on an unreadable answer instead of reporting nothing saved", async () => {
+    server.use(respond({ data: null }));
+
+    await expect(fetchSessionSnapshots("ses-1")).rejects.toThrow(
+      "We couldn’t load your saved changes. Please try again.",
+    );
+  });
+
+  it.each([
+    [403, "Only the person who made this draft, or a reviewer, can open it."],
+    [404, "This draft no longer exists."],
+    [500, "We couldn’t load your saved changes. Please try again."],
+  ])("explains a %i in plain words", async (status, message) => {
+    server.use(respond({}, status));
+
+    await expect(fetchSessionSnapshots("ses-1")).rejects.toThrow(message);
   });
 });

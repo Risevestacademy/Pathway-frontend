@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { queryKeys } from "../../../lib/queryKeys";
-import type { EditSession, EditSessionStatus } from "../adminSessions.types";
+import type { EditSession, EditSessionStatus, SessionChange } from "../adminSessions.types";
 import {
   useDiscardEditSession,
   useEditSession,
@@ -13,7 +13,9 @@ import {
   usePublishEditSession,
   useRebaseEditSession,
   useReviewEditSession,
+  useSaveSessionDraft,
   useSessionDiff,
+  useSessionSnapshots,
   useStartEditSession,
   useSubmitEditSession,
 } from "./useEditSessions";
@@ -42,6 +44,7 @@ const input = { contextType: "CAREER", contextId: "career-1" } as const;
 const draftKey = queryKeys.admin.sessions.openDraft("CAREER", "career-1");
 const detailKey = queryKeys.admin.sessions.detail("ses-1");
 const diffKey = queryKeys.admin.sessions.diff("ses-1");
+const snapshotsKey = queryKeys.admin.sessions.snapshots("ses-1");
 
 let queryClient: QueryClient;
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -158,6 +161,7 @@ const seedCache = () => {
   queryClient.setQueryData(draftKey, session());
   queryClient.setQueryData(detailKey, session());
   queryClient.setQueryData(diffKey, {});
+  queryClient.setQueryData(snapshotsKey, []);
   queryClient.setQueryData(otherDraftKey, otherDraft);
   queryClient.setQueryData(queryKeys.admin.careers.list, []);
 };
@@ -180,6 +184,7 @@ describe("useDiscardEditSession", () => {
     expect(queryClient.getQueryData(draftKey)).toBeNull();
     expect(queryClient.getQueryState(detailKey)).toBeUndefined();
     expect(queryClient.getQueryState(diffKey)).toBeUndefined();
+    expect(queryClient.getQueryState(snapshotsKey)).toBeUndefined();
     expect(queryClient.getQueryData(otherDraftKey)).toEqual(otherDraft);
     // Discarding the draft of a new career deletes the career too.
     expect(isStale(queryKeys.admin.careers.list)).toBe(true);
@@ -347,5 +352,152 @@ describe("useSessionDiff", () => {
     const { result } = renderHook(() => useSessionDiff(undefined), { wrapper });
 
     expect(result.current.fetchStatus).toBe("idle");
+  });
+});
+
+/** A server that keeps the draft the way the real one does: each save replaces it. */
+function draftServer(initial: SessionChange[]) {
+  const store = { saved: initial, saves: 0 };
+  server.use(
+    http.get("*/admin/sessions/ses-1/snapshots", () =>
+      HttpResponse.json({ sessionId: "ses-1", snapshots: store.saved }),
+    ),
+    http.post("*/admin/sessions/ses-1/draft", async ({ request }) => {
+      store.saved = ((await request.json()) as { changes: SessionChange[] }).changes;
+      store.saves += 1;
+      return HttpResponse.json({ ...session(), validation: [] });
+    }),
+  );
+  return store;
+}
+
+const stepChange: SessionChange = {
+  contentType: "PATHWAY_STEP",
+  contentId: "step-1",
+  snapshot: { mark: "step" },
+};
+const resourceChange: SessionChange = {
+  contentType: "RESOURCE",
+  contentId: "res-1",
+  snapshot: { mark: "resource" },
+};
+
+describe("useSessionSnapshots", () => {
+  it("loads what has been saved", async () => {
+    draftServer([stepChange]);
+
+    const { result } = renderHook(() => useSessionSnapshots("ses-1"), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual([stepChange]);
+  });
+});
+
+describe("useSaveSessionDraft", () => {
+  it("sends the saved changes along with the new one", async () => {
+    // Extra fields from a snapshot read are not sent back.
+    const store = draftServer([
+      { ...stepChange, revisionId: "rev-1", updatedAt: "2026-10-30T12:00:00.000Z" } as SessionChange,
+    ]);
+    seedCache();
+    const { result } = renderHook(() => useSaveSessionDraft("ses-1"), { wrapper });
+
+    act(() => result.current.mutate({ changes: [resourceChange] }));
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(store.saved).toEqual([stepChange, resourceChange]);
+    expect(isStale(snapshotsKey)).toBe(true);
+    expect(isStale(diffKey)).toBe(true);
+  });
+
+  it("removes the changes that were taken back", async () => {
+    const store = draftServer([stepChange, resourceChange]);
+    const { result } = renderHook(() => useSaveSessionDraft("ses-1"), { wrapper });
+
+    act(() => result.current.mutate({ changes: [], drop: [stepChange] }));
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(store.saved).toEqual([resourceChange]);
+  });
+
+  it("keeps both of two saves made in quick succession", async () => {
+    const store = draftServer([]);
+    const { result } = renderHook(() => useSaveSessionDraft("ses-1"), { wrapper });
+
+    act(() => {
+      result.current.mutate({ changes: [stepChange] });
+      result.current.mutate({ changes: [resourceChange] });
+    });
+
+    await waitFor(() => expect(store.saves).toBe(2));
+    expect(store.saved).toEqual([stepChange, resourceChange]);
+  });
+
+  it("saves nothing when the saved changes can't be read", async () => {
+    const store = draftServer([stepChange]);
+    server.use(
+      http.get("*/admin/sessions/ses-1/snapshots", () => HttpResponse.json({}, { status: 500 })),
+    );
+    const { result } = renderHook(() => useSaveSessionDraft("ses-1"), { wrapper });
+
+    act(() => result.current.mutate({ changes: [resourceChange] }));
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(store.saves).toBe(0);
+  });
+});
+
+/** jsdom has no Web Locks, so this stands in: one holder per name, in order. */
+function stubWebLocks() {
+  const queues = new Map<string, Promise<unknown>>();
+  const request = (name: string, task: () => Promise<unknown>) => {
+    const run = (queues.get(name) ?? Promise.resolve()).then(task);
+    queues.set(
+      name,
+      run.catch(() => undefined),
+    );
+    return run;
+  };
+  Object.defineProperty(navigator, "locks", { value: { request }, configurable: true });
+}
+
+describe("useSaveSessionDraft in two tabs", () => {
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, "locks");
+  });
+
+  /** A tab has its own cache and mutation queue. */
+  const openTab = () => {
+    const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+    const tabWrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+    return renderHook(() => useSaveSessionDraft("ses-1"), { wrapper: tabWrapper }).result;
+  };
+
+  it("keeps both tabs' changes", async () => {
+    stubWebLocks();
+    const store = draftServer([]);
+    const first = openTab();
+    const second = openTab();
+
+    act(() => {
+      first.current.mutate({ changes: [stepChange] });
+      second.current.mutate({ changes: [resourceChange] });
+    });
+
+    await waitFor(() => expect(store.saves).toBe(2));
+    expect(store.saved).toEqual(expect.arrayContaining([stepChange, resourceChange]));
+    expect(store.saved).toHaveLength(2);
+  });
+
+  it("still saves in a browser without Web Locks", async () => {
+    const store = draftServer([]);
+    const tab = openTab();
+
+    act(() => tab.current.mutate({ changes: [stepChange] }));
+
+    await waitFor(() => expect(tab.current.isSuccess).toBe(true));
+    expect(store.saved).toEqual([stepChange]);
   });
 });
