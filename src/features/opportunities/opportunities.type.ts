@@ -82,6 +82,7 @@ export interface FetchOpportunitiesParams {
   search?: string;
   page?: number;
   limit?: number;
+  saved?: boolean;
 }
 
 export interface OpportunitySummary {

@@ -9,8 +9,9 @@ import type { OpportunityType } from "../opportunities.type";
 import { OpportunitiesUnknownError } from "./ErrorComponents";
 import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
-const TYPES: ("ALL" | OpportunityType)[] = [
+const TYPES: ("ALL" | "SAVED" | OpportunityType)[] = [
   "ALL",
+  "SAVED",
   "INTERNSHIP",
   "JOB",
   "FELLOWSHIP",
@@ -21,7 +22,9 @@ const TYPES: ("ALL" | OpportunityType)[] = [
 
 export default function OpportunitiesPage() {
   usePageTitle("Opportunities");
-  const [activeType, setActiveType] = useState<"ALL" | OpportunityType>("ALL");
+  const [activeType, setActiveType] = useState<
+    "ALL" | "SAVED" | OpportunityType
+  >("ALL");
   const [debouncedSearch, setDebouncedSearch] = useState<string>("");
   const [searching, setSearching] = useState<boolean>(false);
   const {
@@ -30,7 +33,10 @@ export default function OpportunitiesPage() {
     isError,
     isPlaceholderData,
   } = useOpportunities({
-    ...(!searching && activeType !== "ALL" && { type: activeType }),
+    ...(!searching &&
+      activeType !== "ALL" &&
+      activeType !== "SAVED" && { type: activeType }),
+    ...(!searching && activeType === "SAVED" && { saved: true }),
     ...(searching && debouncedSearch.trim() && { search: debouncedSearch }),
   });
 

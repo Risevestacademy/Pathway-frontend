@@ -9,9 +9,9 @@ export default function SubNav({
   // search,
   searching,
 }: {
-  types: ("ALL" | OpportunityType)[];
+  types: ("ALL" | "SAVED" | OpportunityType)[];
   active: string;
-  setActive: (category: "ALL" | OpportunityType) => void;
+  setActive: (category: "ALL" | "SAVED" | OpportunityType) => void;
   setSearching: (bool: boolean) => void;
   searching: boolean;
 }) {
