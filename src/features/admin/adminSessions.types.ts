@@ -62,6 +62,35 @@ export interface RebaseResult {
   revisions: (SessionRevision & { wasStale: boolean })[];
 }
 
+export type ReviewDecision = "APPROVED" | "REJECTED" | "CHANGES_REQUESTED";
+
+/** The longest review note the server accepts. */
+export const REVIEW_NOTE_MAX_LENGTH = 2000;
+
+export interface ReviewSessionInput {
+  decision: ReviewDecision;
+  note?: string;
+}
+
+export interface SessionReview {
+  reviewId: string;
+  /** Always null: the review covers the whole session. */
+  revisionId: null;
+  decision: ReviewDecision;
+  note: string | null;
+  sessionStatus: EditSessionStatus;
+  createdAt: string;
+}
+
+export interface PublishResult {
+  sessionId: string;
+  status: EditSessionStatus;
+  publishedAt: string;
+  /** Temporary "new-<n>" ids and the real ids that replaced them. */
+  idMap: Record<string, string>;
+  published: { contentType: SessionContentType; contentId: string; realId: string }[];
+}
+
 /**
  * Opens a session on content that already exists. The API can also create new
  * content (a null contextId); new careers still use POST /admin/careers.

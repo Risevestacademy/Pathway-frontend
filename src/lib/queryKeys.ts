@@ -12,10 +12,12 @@ export const queryKeys = {
   careers: {
     all: ["careers"] as const,
     list: (params: FetchCareersParams) => ["careers", params] as const,
+    details: ["career"] as const,
     detail: (careerId: string) => ["career", careerId] as const,
   },
   fields: ["fields"] as const,
   onboardingOptions: ["onboarding-options"] as const,
+  pathways: ["pathway"] as const,
   pathway: (careerId: string) => ["pathway", careerId] as const,
   pathwayDetail: (pathwayId: string) => ["pathway-detail", pathwayId] as const,
   /** Each resource with the signed-in person's completion, so it is per person. */

@@ -3,8 +3,11 @@ import { api } from "./axios";
 import type {
   EditSession,
   OpenEditSessionInput,
+  PublishResult,
   RebaseResult,
+  ReviewSessionInput,
   SessionContentType,
+  SessionReview,
 } from "../../features/admin/adminSessions.types";
 
 /** An error from an edit session request, with the server's code so a screen can act on it. */
@@ -14,16 +17,19 @@ export class EditSessionError extends Error {
   readonly code?: string;
   /** For SESSION_ALREADY_OPEN: the session to resume. */
   readonly sessionId?: string;
+  /** The server's extra context, e.g. what blocked a submit. Its shape depends on the code. */
+  readonly details?: unknown;
 
   constructor(
     message: string,
-    extra: { status?: number; code?: string; sessionId?: string } = {},
+    extra: { status?: number; code?: string; sessionId?: string; details?: unknown } = {},
   ) {
     super(message);
     this.name = "EditSessionError";
     this.status = extra.status;
     this.code = extra.code;
     this.sessionId = extra.sessionId;
+    this.details = extra.details;
   }
 }
 
@@ -62,7 +68,7 @@ function toSessionError(error: unknown, messages: ErrorMessages): EditSessionErr
     SHARED_BY_STATUS[status] ||
     messages.fallback;
 
-  return new EditSessionError(message, { status, code, sessionId });
+  return new EditSessionError(message, { status, code, sessionId, details: body?.details });
 }
 
 /**
@@ -162,13 +168,12 @@ export async function discardEditSession(sessionId: string): Promise<void> {
   }
 }
 
-function requireRebaseResult(body: unknown): RebaseResult {
+/** A result body, possibly wrapped in `data`, recognised by a field it must have. */
+function requireResult<T>(body: unknown, field: keyof T & string): T {
   const value =
     typeof body === "object" && body !== null && "data" in body ? body.data : body;
-  if (typeof value === "object" && value !== null && "rebased" in value) {
-    return value as RebaseResult;
-  }
-  throw new Error("The response is not a rebase result.");
+  if (typeof value === "object" && value !== null && field in value) return value as T;
+  throw new Error(`The response has no ${field}.`);
 }
 
 /**
@@ -182,7 +187,7 @@ export async function rebaseEditSession(sessionId: string): Promise<RebaseResult
     const { data } = await api.post<unknown>(
       `/admin/sessions/${encodeURIComponent(sessionId)}/rebase`,
     );
-    return requireRebaseResult(data);
+    return requireResult<RebaseResult>(data, "rebased");
   } catch (error) {
     throw toSessionError(error, {
       fallback: "We couldn’t update this draft to the latest version. Please try again.",
@@ -192,6 +197,91 @@ export async function rebaseEditSession(sessionId: string): Promise<RebaseResult
         INVALID_SESSION_STATE: "Only a draft can be updated to the latest version.",
       },
       byStatus: { 404: "This draft no longer exists." },
+    });
+  }
+}
+
+/**
+ * POST /admin/sessions/{sessionId}/submit. Editors and above. Moves the draft and
+ * all its revisions to review, or none of them.
+ */
+export async function submitEditSession(sessionId: string): Promise<EditSession> {
+  try {
+    const { data } = await api.post<unknown>(
+      `/admin/sessions/${encodeURIComponent(sessionId)}/submit`,
+    );
+    return requireSession(data);
+  } catch (error) {
+    throw toSessionError(error, {
+      fallback: "We couldn’t submit this draft. Please try again.",
+      byCode: {
+        VALIDATION_FAILED: "Some changes are incomplete. Fix them and submit again.",
+        PLAN_BLOCKED: "Something is blocking these changes. Check the blockers and try again.",
+        SESSION_STALE:
+          "The live content has changed. Update your draft to the latest version first.",
+        INVALID_SESSION_STATE: "Only a draft with saved changes can be submitted.",
+      },
+      byStatus: { 404: "This draft no longer exists." },
+    });
+  }
+}
+
+/**
+ * POST /admin/sessions/{sessionId}/review. Reviewers and above; only admins may
+ * review their own. Approving publishes nothing.
+ */
+export async function reviewEditSession(
+  sessionId: string,
+  input: ReviewSessionInput,
+): Promise<SessionReview> {
+  try {
+    const { data } = await api.post<unknown>(
+      `/admin/sessions/${encodeURIComponent(sessionId)}/review`,
+      input,
+    );
+    return requireResult<SessionReview>(data, "sessionStatus");
+  } catch (error) {
+    throw toSessionError(error, {
+      fallback: "We couldn’t save your review. Please try again.",
+      byCode: {
+        SELF_REVIEW_NOT_ALLOWED: "You can’t review your own changes. Ask another reviewer.",
+        INVALID_SESSION_STATE: "These changes are no longer waiting for review.",
+        SESSION_STALE:
+          "The live content has changed, so this can’t be approved. Request changes instead.",
+      },
+      byStatus: {
+        400: "Check your decision and note, then try again. Notes can be up to 2,000 characters.",
+        403: "Only reviewers and above can review changes.",
+        404: "These changes no longer exist.",
+      },
+    });
+  }
+}
+
+/**
+ * POST /admin/sessions/{sessionId}/publish. Publishers and above. Applies every
+ * approved revision to the live content, or none of them.
+ */
+export async function publishEditSession(sessionId: string): Promise<PublishResult> {
+  try {
+    const { data } = await api.post<unknown>(
+      `/admin/sessions/${encodeURIComponent(sessionId)}/publish`,
+    );
+    return requireResult<PublishResult>(data, "idMap");
+  } catch (error) {
+    throw toSessionError(error, {
+      fallback: "We couldn’t publish these changes. Please try again.",
+      byCode: {
+        INVALID_SESSION_STATE: "Only approved changes can be published.",
+        SESSION_STALE:
+          "The live content has changed since approval, so this can’t be published.",
+        PLAN_BLOCKED:
+          "Something is blocking these changes. Check the blockers before publishing.",
+      },
+      byStatus: {
+        403: "Only publishers and above can publish changes.",
+        404: "These changes no longer exist.",
+      },
     });
   }
 }

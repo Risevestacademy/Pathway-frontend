@@ -5,12 +5,16 @@ import {
   fetchEditSession,
   fetchOpenDraftSession,
   openEditSession,
+  publishEditSession,
   rebaseEditSession,
+  reviewEditSession,
+  submitEditSession,
 } from "../../../lib/api/adminSessions.api";
 import { queryKeys } from "../../../lib/queryKeys";
 import type {
   EditSession,
   OpenEditSessionInput,
+  ReviewSessionInput,
   SessionContentType,
 } from "../adminSessions.types";
 
@@ -99,5 +103,53 @@ export function useRebaseEditSession() {
     mutationFn: (sessionId: string) => rebaseEditSession(sessionId),
     onSuccess: ({ rebased }) => (rebased ? refresh() : undefined),
     onError: refresh,
+  });
+}
+
+/**
+ * Re-fetches every session query. Used after a workflow action, successful or
+ * not, so the status comes from the server rather than from the action's answer.
+ */
+function useRefreshSessions() {
+  const queryClient = useQueryClient();
+  return () => queryClient.invalidateQueries({ queryKey: queryKeys.admin.sessions.all });
+}
+
+/** Sends a draft for review. Mutate with the session id. */
+export function useSubmitEditSession() {
+  const refresh = useRefreshSessions();
+  return useMutation({
+    mutationFn: (sessionId: string) => submitEditSession(sessionId),
+    onSettled: refresh,
+  });
+}
+
+/** Records a review decision. */
+export function useReviewEditSession() {
+  const refresh = useRefreshSessions();
+  return useMutation({
+    mutationFn: ({ sessionId, ...input }: ReviewSessionInput & { sessionId: string }) =>
+      reviewEditSession(sessionId, input),
+    onSettled: refresh,
+  });
+}
+
+/** Publishes approved changes. Mutate with the session id. */
+export function usePublishEditSession() {
+  const queryClient = useQueryClient();
+  const refresh = useRefreshSessions();
+  return useMutation({
+    mutationFn: (sessionId: string) => publishEditSession(sessionId),
+    // The live content changed, for admins and learners alike.
+    onSuccess: () =>
+      Promise.all(
+        [
+          queryKeys.admin.careers.all,
+          queryKeys.careers.all,
+          queryKeys.careers.details,
+          queryKeys.pathways,
+        ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+      ),
+    onSettled: refresh,
   });
 }

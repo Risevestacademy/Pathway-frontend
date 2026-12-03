@@ -10,8 +10,11 @@ import {
   useDiscardEditSession,
   useEditSession,
   useOpenDraftSession,
+  usePublishEditSession,
   useRebaseEditSession,
+  useReviewEditSession,
   useStartEditSession,
+  useSubmitEditSession,
 } from "./useEditSessions";
 
 const server = setupServer();
@@ -241,5 +244,85 @@ describe("useRebaseEditSession", () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(isStale(detailKey)).toBe(true);
+  });
+});
+
+const publicCareerKey = queryKeys.careers.detail("career-1");
+const publicPathwayKey = queryKeys.pathway("career-1");
+
+const seedLiveContent = () => {
+  seedCache();
+  queryClient.setQueryData(publicCareerKey, {});
+  queryClient.setQueryData(publicPathwayKey, {});
+};
+
+interface WorkflowCase {
+  name: string;
+  path: string;
+  answer: object;
+  useAction: () => { isSuccess: boolean; isError: boolean; run: () => void };
+  changesLiveContent: boolean;
+}
+
+describe.each<WorkflowCase>([
+  {
+    name: "useSubmitEditSession",
+    path: "submit",
+    answer: session("IN_REVIEW"),
+    useAction: () => {
+      const { mutate, isSuccess, isError } = useSubmitEditSession();
+      return { isSuccess, isError, run: () => mutate("ses-1") };
+    },
+    changesLiveContent: false,
+  },
+  {
+    name: "useReviewEditSession",
+    path: "review",
+    answer: { reviewId: "review-1", sessionStatus: "APPROVED" },
+    useAction: () => {
+      const { mutate, isSuccess, isError } = useReviewEditSession();
+      return { isSuccess, isError, run: () => mutate({ sessionId: "ses-1", decision: "APPROVED" }) };
+    },
+    changesLiveContent: false,
+  },
+  {
+    name: "usePublishEditSession",
+    path: "publish",
+    answer: { sessionId: "ses-1", status: "PUBLISHED", idMap: {}, published: [] },
+    useAction: () => {
+      const { mutate, isSuccess, isError } = usePublishEditSession();
+      return { isSuccess, isError, run: () => mutate("ses-1") };
+    },
+    changesLiveContent: true,
+  },
+])("$name", ({ path, answer, useAction, changesLiveContent }) => {
+  const respond = (body: object, status = 200) =>
+    http.post(`*/admin/sessions/ses-1/${path}`, () => HttpResponse.json(body, { status }));
+
+  it("re-fetches the sessions, and the live content only when it changed", async () => {
+    server.use(respond(answer));
+    seedLiveContent();
+    const { result } = renderHook(useAction, { wrapper });
+
+    act(() => result.current.run());
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(isStale(detailKey)).toBe(true);
+    expect(isStale(draftKey)).toBe(true);
+    expect(isStale(queryKeys.admin.careers.list)).toBe(changesLiveContent);
+    expect(isStale(publicCareerKey)).toBe(changesLiveContent);
+    expect(isStale(publicPathwayKey)).toBe(changesLiveContent);
+  });
+
+  it("re-fetches the sessions when the server refuses", async () => {
+    server.use(respond({ code: "INVALID_SESSION_STATE" }, 409));
+    seedLiveContent();
+    const { result } = renderHook(useAction, { wrapper });
+
+    act(() => result.current.run());
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(isStale(detailKey)).toBe(true);
+    expect(isStale(publicCareerKey)).toBe(false);
   });
 });

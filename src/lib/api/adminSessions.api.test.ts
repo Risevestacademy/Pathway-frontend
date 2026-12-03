@@ -7,7 +7,10 @@ import {
   fetchEditSession,
   fetchOpenDraftSession,
   openEditSession,
+  publishEditSession,
   rebaseEditSession,
+  reviewEditSession,
+  submitEditSession,
 } from "./adminSessions.api";
 import type { EditSession } from "../../features/admin/adminSessions.types";
 
@@ -322,5 +325,138 @@ describe("rebaseEditSession", () => {
 
     expect(error.message).toBe(message);
     expect(error.code).toBe(code);
+  });
+});
+
+const post = (action: string, body: object, status = 200) =>
+  http.post(`*/admin/sessions/ses-1/${action}`, () => HttpResponse.json(body, { status }));
+
+describe("submitEditSession", () => {
+  const submitted = { ...session, status: "IN_REVIEW" };
+
+  it("POSTs to the session and returns it", async () => {
+    server.use(post("submit", submitted));
+
+    await expect(submitEditSession("ses-1")).resolves.toEqual(submitted);
+  });
+
+  it("keeps an unusual id from changing the request path", async () => {
+    let path = "";
+    server.use(
+      http.post("*/admin/sessions/*", ({ request }) => {
+        path = new URL(request.url).pathname;
+        return HttpResponse.json(submitted);
+      }),
+    );
+
+    await submitEditSession("a/b");
+
+    expect(path.endsWith("/admin/sessions/a%2Fb/submit")).toBe(true);
+  });
+
+  it.each(["VALIDATION_FAILED", "PLAN_BLOCKED"])(
+    "passes on what the server said was wrong for %s",
+    async (code) => {
+      const details = { anything: ["the server sends"] };
+      server.use(post("submit", { code, details }, 400));
+
+      const error = await caught(submitEditSession("ses-1"));
+
+      expect(error.code).toBe(code);
+      expect(error.details).toEqual(details);
+    },
+  );
+
+  it.each([
+    [400, "VALIDATION_FAILED", "Some changes are incomplete. Fix them and submit again."],
+    [400, "PLAN_BLOCKED", "Something is blocking these changes. Check the blockers and try again."],
+    [409, "SESSION_STALE", "The live content has changed. Update your draft to the latest version first."],
+    [409, "INVALID_SESSION_STATE", "Only a draft with saved changes can be submitted."],
+    [403, undefined, "Only editors and above can edit content."],
+    [404, "SESSION_NOT_FOUND", "This draft no longer exists."],
+    [500, undefined, "We couldn’t submit this draft. Please try again."],
+  ])("explains a %i (%s) in plain words", async (status, code, message) => {
+    server.use(post("submit", { code }, status));
+
+    await expect(submitEditSession("ses-1")).rejects.toThrow(message);
+  });
+});
+
+describe("reviewEditSession", () => {
+  const review = {
+    reviewId: "review-1",
+    revisionId: null,
+    decision: "APPROVED",
+    note: "Looks good.",
+    sessionStatus: "APPROVED",
+    createdAt: "2026-10-30T13:00:00.000Z",
+  };
+
+  it("POSTs the decision and note and returns the review", async () => {
+    let received: unknown;
+    server.use(
+      http.post("*/admin/sessions/ses-1/review", async ({ request }) => {
+        received = await request.json();
+        return HttpResponse.json({ data: review }, { status: 201 });
+      }),
+    );
+
+    await expect(
+      reviewEditSession("ses-1", { decision: "APPROVED", note: "Looks good." }),
+    ).resolves.toEqual(review);
+    expect(received).toEqual({ decision: "APPROVED", note: "Looks good." });
+  });
+
+  it.each([
+    [400, undefined, "Check your decision and note, then try again. Notes can be up to 2,000 characters."],
+    [403, undefined, "Only reviewers and above can review changes."],
+    [403, "SELF_REVIEW_NOT_ALLOWED", "You can’t review your own changes. Ask another reviewer."],
+    [404, "SESSION_NOT_FOUND", "These changes no longer exist."],
+    [409, "INVALID_SESSION_STATE", "These changes are no longer waiting for review."],
+    [409, "SESSION_STALE", "The live content has changed, so this can’t be approved. Request changes instead."],
+    [500, undefined, "We couldn’t save your review. Please try again."],
+  ])("explains a %i (%s) in plain words", async (status, code, message) => {
+    server.use(post("review", { code }, status));
+
+    await expect(reviewEditSession("ses-1", { decision: "APPROVED" })).rejects.toThrow(message);
+  });
+});
+
+describe("publishEditSession", () => {
+  const published = {
+    sessionId: "ses-1",
+    status: "PUBLISHED",
+    publishedAt: "2026-10-30T13:30:00.000Z",
+    idMap: { "new-1": "res-9" },
+    published: [{ contentType: "RESOURCE", contentId: "new-1", realId: "res-9" }],
+  };
+
+  it("POSTs to the session and returns the new ids", async () => {
+    server.use(post("publish", published));
+
+    await expect(publishEditSession("ses-1")).resolves.toEqual(published);
+  });
+
+  it("fails on an unreadable answer", async () => {
+    server.use(post("publish", { data: null }));
+
+    await expect(publishEditSession("ses-1")).rejects.toThrow(
+      "We couldn’t publish these changes. Please try again.",
+    );
+  });
+
+  it.each([
+    [403, undefined, "Only publishers and above can publish changes."],
+    [404, "SESSION_NOT_FOUND", "These changes no longer exist."],
+    [409, "INVALID_SESSION_STATE", "Only approved changes can be published."],
+    [409, "SESSION_STALE", "The live content has changed since approval, so this can’t be published."],
+    // Listed as both 400 and 409, so the code decides.
+    [400, "PLAN_BLOCKED", "Something is blocking these changes. Check the blockers before publishing."],
+    [409, "PLAN_BLOCKED", "Something is blocking these changes. Check the blockers before publishing."],
+    [500, "INTERNAL_SERVER_ERROR", "We couldn’t publish these changes. Please try again."],
+  ])("explains a %i (%s) in plain words", async (status, code, message) => {
+    server.use(post("publish", { code }, status));
+
+    await expect(publishEditSession("ses-1")).rejects.toThrow(message);
   });
 });
