@@ -3,6 +3,7 @@ import { api } from "./axios";
 import type {
   EditSession,
   OpenEditSessionInput,
+  RebaseResult,
   SessionContentType,
 } from "../../features/admin/adminSessions.types";
 
@@ -140,6 +141,57 @@ export async function fetchEditSession(sessionId: string): Promise<EditSession> 
         403: "Only the person who made this draft, or a reviewer, can open it.",
         404: "This draft no longer exists.",
       },
+    });
+  }
+}
+
+/**
+ * DELETE /admin/sessions/{sessionId}. Editors and above. Discards a draft
+ * session and its revisions. If the session created a career that is still a
+ * draft, the career is deleted too.
+ */
+export async function discardEditSession(sessionId: string): Promise<void> {
+  try {
+    await api.delete(`/admin/sessions/${encodeURIComponent(sessionId)}`);
+  } catch (error) {
+    throw toSessionError(error, {
+      fallback: "We couldn’t discard this draft. Please try again.",
+      byCode: { INVALID_SESSION_STATE: "Only a draft can be discarded." },
+      byStatus: { 404: "This draft no longer exists." },
+    });
+  }
+}
+
+function requireRebaseResult(body: unknown): RebaseResult {
+  const value =
+    typeof body === "object" && body !== null && "data" in body ? body.data : body;
+  if (typeof value === "object" && value !== null && "rebased" in value) {
+    return value as RebaseResult;
+  }
+  throw new Error("The response is not a rebase result.");
+}
+
+/**
+ * POST /admin/sessions/{sessionId}/rebase. The creator only, admins included.
+ * Moves a draft's base to the live version. It does not merge: the editor's
+ * snapshots are kept as they are, so they should be checked against the live
+ * content before submitting.
+ */
+export async function rebaseEditSession(sessionId: string): Promise<RebaseResult> {
+  try {
+    const { data } = await api.post<unknown>(
+      `/admin/sessions/${encodeURIComponent(sessionId)}/rebase`,
+    );
+    return requireRebaseResult(data);
+  } catch (error) {
+    throw toSessionError(error, {
+      fallback: "We couldn’t update this draft to the latest version. Please try again.",
+      byCode: {
+        NOT_SESSION_CREATOR:
+          "Only the person who made this draft can update it to the latest version.",
+        INVALID_SESSION_STATE: "Only a draft can be updated to the latest version.",
+      },
+      byStatus: { 404: "This draft no longer exists." },
     });
   }
 }

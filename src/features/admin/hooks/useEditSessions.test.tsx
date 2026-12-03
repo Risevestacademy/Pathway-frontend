@@ -6,7 +6,13 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { queryKeys } from "../../../lib/queryKeys";
 import type { EditSession, EditSessionStatus } from "../adminSessions.types";
-import { useEditSession, useOpenDraftSession, useStartEditSession } from "./useEditSessions";
+import {
+  useDiscardEditSession,
+  useEditSession,
+  useOpenDraftSession,
+  useRebaseEditSession,
+  useStartEditSession,
+} from "./useEditSessions";
 
 const server = setupServer();
 
@@ -20,6 +26,7 @@ const session = (status: EditSessionStatus = "DRAFT"): EditSession => ({
   contextId: "career-1",
   status,
   createdById: "user-1",
+  createdCareer: false,
   createdAt: "2026-10-30T11:00:00.000Z",
   updatedAt: "2026-10-30T12:00:00.000Z",
   submittedAt: null,
@@ -136,5 +143,103 @@ describe("useStartEditSession", () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.error?.message).toBe("Only editors and above can edit content.");
+  });
+});
+
+const otherDraftKey = queryKeys.admin.sessions.openDraft("CAREER", "career-2");
+const otherDraft = { ...session(), id: "ses-2", contextId: "career-2" };
+
+const seedCache = () => {
+  queryClient.setQueryData(draftKey, session());
+  queryClient.setQueryData(detailKey, session());
+  queryClient.setQueryData(otherDraftKey, otherDraft);
+  queryClient.setQueryData(queryKeys.admin.careers.list, []);
+};
+
+const isStale = (key: readonly unknown[]) => queryClient.getQueryState(key)?.isInvalidated;
+
+describe("useDiscardEditSession", () => {
+  it("forgets the discarded draft and refreshes the careers", async () => {
+    server.use(
+      http.delete("*/admin/sessions/ses-1", () =>
+        HttpResponse.json({ message: "Draft discarded" }),
+      ),
+    );
+    seedCache();
+    const { result } = renderHook(() => useDiscardEditSession(), { wrapper });
+
+    act(() => result.current.mutate("ses-1"));
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(queryClient.getQueryData(draftKey)).toBeNull();
+    expect(queryClient.getQueryState(detailKey)).toBeUndefined();
+    expect(queryClient.getQueryData(otherDraftKey)).toEqual(otherDraft);
+    // Discarding the draft of a new career deletes the career too.
+    expect(isStale(queryKeys.admin.careers.list)).toBe(true);
+  });
+
+  it("keeps the draft but marks it out of date when the server refuses", async () => {
+    server.use(
+      http.delete("*/admin/sessions/ses-1", () =>
+        HttpResponse.json({ code: "INVALID_SESSION_STATE" }, { status: 409 }),
+      ),
+    );
+    seedCache();
+    const { result } = renderHook(() => useDiscardEditSession(), { wrapper });
+
+    act(() => result.current.mutate("ses-1"));
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(queryClient.getQueryData(draftKey)).toEqual(session());
+    expect(isStale(draftKey)).toBe(true);
+    expect(isStale(detailKey)).toBe(true);
+    expect(isStale(queryKeys.admin.careers.list)).toBe(false);
+  });
+});
+
+describe("useRebaseEditSession", () => {
+  const answer = (rebased: boolean) =>
+    http.post("*/admin/sessions/ses-1/rebase", () =>
+      HttpResponse.json({ sessionId: "ses-1", rebased, revisions: [] }),
+    );
+
+  it("refreshes the sessions once the draft has moved", async () => {
+    server.use(answer(true));
+    seedCache();
+    const { result } = renderHook(() => useRebaseEditSession(), { wrapper });
+
+    act(() => result.current.mutate("ses-1"));
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.rebased).toBe(true);
+    expect(isStale(draftKey)).toBe(true);
+    expect(isStale(detailKey)).toBe(true);
+  });
+
+  it("leaves the cache alone when the draft was already up to date", async () => {
+    server.use(answer(false));
+    seedCache();
+    const { result } = renderHook(() => useRebaseEditSession(), { wrapper });
+
+    act(() => result.current.mutate("ses-1"));
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(isStale(draftKey)).toBe(false);
+    expect(isStale(detailKey)).toBe(false);
+  });
+
+  it("marks the sessions out of date when the server refuses", async () => {
+    server.use(
+      http.post("*/admin/sessions/ses-1/rebase", () =>
+        HttpResponse.json({ code: "INVALID_SESSION_STATE" }, { status: 409 }),
+      ),
+    );
+    seedCache();
+    const { result } = renderHook(() => useRebaseEditSession(), { wrapper });
+
+    act(() => result.current.mutate("ses-1"));
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(isStale(detailKey)).toBe(true);
   });
 });

@@ -42,11 +42,24 @@ export interface EditSession {
   contextId: string;
   status: EditSessionStatus;
   createdById: string;
+  /** True when this session created the career, so discarding it deletes the career too. */
+  createdCareer: boolean;
   createdAt: string;
   updatedAt: string;
   submittedAt: string | null;
   publishedAt: string | null;
   revisions: SessionRevision[];
+}
+
+/**
+ * The answer from a rebase, which moves each draft's base to the live version
+ * without merging the live changes into it.
+ */
+export interface RebaseResult {
+  sessionId: string;
+  /** False when no revision was behind, so nothing was written. */
+  rebased: boolean;
+  revisions: (SessionRevision & { wasStale: boolean })[];
 }
 
 /**

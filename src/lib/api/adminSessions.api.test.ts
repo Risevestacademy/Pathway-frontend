@@ -3,9 +3,11 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import {
   EditSessionError,
+  discardEditSession,
   fetchEditSession,
   fetchOpenDraftSession,
   openEditSession,
+  rebaseEditSession,
 } from "./adminSessions.api";
 import type { EditSession } from "../../features/admin/adminSessions.types";
 
@@ -21,6 +23,7 @@ const session: EditSession = {
   contextId: "career-1",
   status: "DRAFT",
   createdById: "user-1",
+  createdCareer: false,
   createdAt: "2026-10-30T11:00:00.000Z",
   updatedAt: "2026-10-30T12:00:00.000Z",
   submittedAt: null,
@@ -209,6 +212,115 @@ describe("fetchEditSession", () => {
 
     expect(error.message).toBe(message);
     expect(error.status).toBe(status);
+    expect(error.code).toBe(code);
+  });
+});
+
+describe("discardEditSession", () => {
+  it("sends DELETE for the session id", async () => {
+    let path = "";
+    server.use(
+      http.delete("*/admin/sessions/*", ({ request }) => {
+        path = new URL(request.url).pathname;
+        return HttpResponse.json({ message: "Draft discarded" });
+      }),
+    );
+
+    await expect(discardEditSession("a/b")).resolves.toBeUndefined();
+    expect(path.endsWith("/admin/sessions/a%2Fb")).toBe(true);
+  });
+
+  it.each([
+    [403, undefined, "Only editors and above can edit content."],
+    [404, "SESSION_NOT_FOUND", "This draft no longer exists."],
+    [409, "INVALID_SESSION_STATE", "Only a draft can be discarded."],
+    [409, "SOMETHING_ELSE", "We couldn’t discard this draft. Please try again."],
+    [500, undefined, "We couldn’t discard this draft. Please try again."],
+  ])("explains a %i (%s) in plain words", async (status, code, message) => {
+    server.use(
+      http.delete("*/admin/sessions/ses-1", () => HttpResponse.json({ code }, { status })),
+    );
+
+    const error = await caught(discardEditSession("ses-1"));
+
+    expect(error).toBeInstanceOf(EditSessionError);
+    expect(error.message).toBe(message);
+    expect(error.code).toBe(code);
+  });
+});
+
+const rebased = {
+  sessionId: "ses-1",
+  rebased: true,
+  revisions: [{ ...session.revisions[0], baseVersion: 4, wasStale: true }],
+};
+
+describe("rebaseEditSession", () => {
+  it("POSTs to the session and returns what moved", async () => {
+    let method = "";
+    server.use(
+      http.post("*/admin/sessions/ses-1/rebase", ({ request }) => {
+        method = request.method;
+        return HttpResponse.json(rebased);
+      }),
+    );
+
+    await expect(rebaseEditSession("ses-1")).resolves.toEqual(rebased);
+    expect(method).toBe("POST");
+  });
+
+  it("accepts a response wrapped in data", async () => {
+    server.use(
+      http.post("*/admin/sessions/ses-1/rebase", () => HttpResponse.json({ data: rebased })),
+    );
+
+    await expect(rebaseEditSession("ses-1")).resolves.toEqual(rebased);
+  });
+
+  it("keeps an unusual id from changing the request path", async () => {
+    let path = "";
+    server.use(
+      http.post("*/admin/sessions/*", ({ request }) => {
+        path = new URL(request.url).pathname;
+        return HttpResponse.json(rebased);
+      }),
+    );
+
+    await rebaseEditSession("a/b");
+
+    expect(path.endsWith("/admin/sessions/a%2Fb/rebase")).toBe(true);
+  });
+
+  it("fails on an unreadable answer", async () => {
+    server.use(
+      http.post("*/admin/sessions/ses-1/rebase", () => HttpResponse.json({ data: null })),
+    );
+
+    await expect(rebaseEditSession("ses-1")).rejects.toThrow(
+      "We couldn’t update this draft to the latest version. Please try again.",
+    );
+  });
+
+  it.each([
+    [403, undefined, "Only editors and above can edit content."],
+    [
+      403,
+      "NOT_SESSION_CREATOR",
+      "Only the person who made this draft can update it to the latest version.",
+    ],
+    [404, "SESSION_NOT_FOUND", "This draft no longer exists."],
+    [409, "INVALID_SESSION_STATE", "Only a draft can be updated to the latest version."],
+    [500, undefined, "We couldn’t update this draft to the latest version. Please try again."],
+  ])("explains a %i (%s) in plain words", async (status, code, message) => {
+    server.use(
+      http.post("*/admin/sessions/ses-1/rebase", () =>
+        HttpResponse.json({ code }, { status }),
+      ),
+    );
+
+    const error = await caught(rebaseEditSession("ses-1"));
+
+    expect(error.message).toBe(message);
     expect(error.code).toBe(code);
   });
 });
