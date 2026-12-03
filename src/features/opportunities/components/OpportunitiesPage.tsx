@@ -28,6 +28,7 @@ export default function OpportunitiesPage() {
     data: opportunities,
     isPending,
     isError,
+    isPlaceholderData,
   } = useOpportunities({
     ...(!searching && activeType !== "ALL" && { type: activeType }),
     ...(searching && debouncedSearch.trim() && { search: debouncedSearch }),
@@ -54,7 +55,10 @@ export default function OpportunitiesPage() {
       {isPending ? (
         <OpportunitiesSkeleton />
       ) : (
-        <Opportunities opportunities={opportunities} />
+        <Opportunities
+          opportunities={opportunities}
+          isPlaceholderData={isPlaceholderData}
+        />
       )}
     </OpportunitiesFrame>
   );

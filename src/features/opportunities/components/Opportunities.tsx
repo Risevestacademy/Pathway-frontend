@@ -5,11 +5,15 @@ import briefcaseIcon from "@/assets/icons/briefcase-icon.svg";
 
 export default function Opportunities({
   opportunities,
+  isPlaceholderData,
 }: {
   opportunities: OpportunitySummary[];
+  isPlaceholderData: boolean;
 }) {
   return (
-    <section>
+    <section
+      className={isPlaceholderData ? "pointer-events-none opacity-60" : ""}
+    >
       {opportunities.length > 0 ? (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
           {opportunities.map((each) => (
