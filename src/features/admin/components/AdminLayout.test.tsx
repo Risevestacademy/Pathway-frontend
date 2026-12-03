@@ -13,8 +13,16 @@ vi.mock("@tanstack/react-router", () => ({
 
 let fullName = "Ada Lovelace";
 
+let canReview = true;
+let queue: { data?: unknown[]; hasNextPage: boolean } = { data: [], hasNextPage: false };
+const useReviewQueue = vi.fn<(options?: { enabled?: boolean }) => typeof queue>(() => queue);
+
 vi.mock("../hooks/useCurrentMember", () => ({
-  useCurrentMember: () => ({ fullName }),
+  useCurrentMember: () => ({ fullName, canReview }),
+}));
+
+vi.mock("../hooks/useEditSessions", () => ({
+  useReviewQueue: (options?: { enabled?: boolean }) => useReviewQueue(options),
 }));
 
 vi.mock("../hooks/useAdminFeedback", () => ({
@@ -33,6 +41,13 @@ describe("AdminLayout local preview notice", () => {
 
   it("is hidden on reports, which come from the API", () => {
     pathname = "/admin/reports/abc";
+    render(<AdminLayout />);
+
+    expect(screen.queryByRole("note")).toBeNull();
+  });
+
+  it("is hidden on reviews, which come from the API", () => {
+    pathname = "/admin/reviews/abc";
     render(<AdminLayout />);
 
     expect(screen.queryByRole("note")).toBeNull();
@@ -63,5 +78,30 @@ describe("AdminLayout local preview notice", () => {
     render(<AdminLayout />);
 
     expect(screen.getByText("Admin")).toBeTruthy();
+  });
+});
+
+describe("AdminLayout review count", () => {
+  it("counts what the server's queue holds", () => {
+    canReview = true;
+    queue = { data: [{}, {}], hasNextPage: false };
+    render(<AdminLayout />);
+
+    expect(screen.getByText("2")).toBeTruthy();
+  });
+
+  it("marks a count that has more pages behind it", () => {
+    queue = { data: [{}, {}], hasNextPage: true };
+    render(<AdminLayout />);
+
+    expect(screen.getByText("2+")).toBeTruthy();
+  });
+
+  it("does not ask for the queue for someone who can't see it", () => {
+    canReview = false;
+    queue = { data: undefined, hasNextPage: false };
+    render(<AdminLayout />);
+
+    expect(useReviewQueue).toHaveBeenLastCalledWith({ enabled: false });
   });
 });

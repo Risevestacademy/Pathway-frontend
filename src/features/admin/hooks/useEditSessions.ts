@@ -59,8 +59,9 @@ export function useSessionDiff(sessionId: string | undefined) {
 }
 
 /** Sessions waiting for review, oldest first. `data` is every page loaded so far. */
-export function useReviewQueue() {
+export function useReviewQueue({ enabled = true }: { enabled?: boolean } = {}) {
   return useInfiniteQuery({
+    enabled,
     queryKey: queryKeys.admin.sessions.reviewQueue,
     queryFn: ({ pageParam }) => fetchReviewQueue({ cursor: pageParam }),
     initialPageParam: undefined as string | undefined,

@@ -56,6 +56,21 @@ describe("useCurrentMember access", () => {
   });
 });
 
+describe("useCurrentMember publishing", () => {
+  it.each([
+    ["ADMIN", true],
+    ["PUBLISHER", true],
+    ["REVIEWER", false],
+    ["EDITOR", false],
+  ])("for %s is %s", (role, expected) => {
+    signInAs("someone@example.com", role);
+
+    const { result } = renderHook(() => useCurrentMember());
+
+    expect(result.current.canPublish).toBe(expected);
+  });
+});
+
 describe("useCurrentMember name", () => {
   it("makes a name from the email", () => {
     signInAs("grace.hopper@example.com", "ADMIN");

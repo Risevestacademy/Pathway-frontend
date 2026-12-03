@@ -13,6 +13,8 @@ export interface CurrentMember {
   /** Reviewers and admins can approve or send back changes. */
   canReview: boolean;
   isAdmin: boolean;
+  /** Publishers and admins can make approved changes live. */
+  canPublish: boolean;
 }
 
 /**
@@ -37,5 +39,6 @@ export function useCurrentMember(): CurrentMember {
     displayName: fullName ? shortName(fullName) : "You",
     canReview: role === "ADMIN" || role === "REVIEWER",
     isAdmin: role === "ADMIN",
+    canPublish: role === "ADMIN" || role === "PUBLISHER",
   };
 }
