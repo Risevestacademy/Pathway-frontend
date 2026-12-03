@@ -1,9 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import {
   EditSessionError,
   discardEditSession,
   fetchEditSession,
   fetchOpenDraftSession,
+  fetchReviewQueue,
   fetchSessionDiff,
   fetchSessionSnapshots,
   openEditSession,
@@ -49,6 +55,17 @@ export function useSessionDiff(sessionId: string | undefined) {
     queryKey: queryKeys.admin.sessions.diff(sessionId ?? ""),
     queryFn: () => fetchSessionDiff(sessionId ?? ""),
     enabled: Boolean(sessionId),
+  });
+}
+
+/** Sessions waiting for review, oldest first. `data` is every page loaded so far. */
+export function useReviewQueue() {
+  return useInfiniteQuery({
+    queryKey: queryKeys.admin.sessions.reviewQueue,
+    queryFn: ({ pageParam }) => fetchReviewQueue({ cursor: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
+    select: ({ pages }) => pages.flatMap((page) => page.sessions),
   });
 }
 

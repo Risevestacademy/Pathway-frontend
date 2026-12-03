@@ -6,6 +6,7 @@ import {
   discardEditSession,
   fetchEditSession,
   fetchOpenDraftSession,
+  fetchReviewQueue,
   fetchSessionDiff,
   fetchSessionSnapshots,
   openEditSession,
@@ -640,5 +641,74 @@ describe("fetchSessionSnapshots", () => {
     server.use(respond({}, status));
 
     await expect(fetchSessionSnapshots("ses-1")).rejects.toThrow(message);
+  });
+});
+
+describe("fetchReviewQueue", () => {
+  const row = {
+    id: "ses-1",
+    contextType: "CAREER",
+    contextId: "career-1",
+    contextTitle: "Data Analyst",
+    submittedAt: "2026-12-03T13:34:14.731Z",
+    submittedBy: "Amaka Obi",
+    revisionCount: 2,
+    stale: false,
+  };
+  const queue = (respond: () => Response) =>
+    server.use(http.get("*/admin/sessions/in-review", respond));
+
+  it("asks for the first page without a cursor", async () => {
+    let search: string | undefined;
+    server.use(
+      http.get("*/admin/sessions/in-review", ({ request }) => {
+        search = new URL(request.url).search;
+        return HttpResponse.json({ sessions: [row], nextCursor: "next-1" });
+      }),
+    );
+
+    await expect(fetchReviewQueue()).resolves.toEqual({
+      sessions: [row],
+      nextCursor: "next-1",
+    });
+    expect(search).toBe("");
+  });
+
+  it("sends the limit and cursor", async () => {
+    let params: URLSearchParams | undefined;
+    server.use(
+      http.get("*/admin/sessions/in-review", ({ request }) => {
+        params = new URL(request.url).searchParams;
+        return HttpResponse.json({ sessions: [], nextCursor: null });
+      }),
+    );
+
+    await fetchReviewQueue({ limit: 50, cursor: "next-1" });
+
+    expect(params?.get("limit")).toBe("50");
+    expect(params?.get("cursor")).toBe("next-1");
+  });
+
+  it("accepts a response wrapped in data, with no next page", async () => {
+    queue(() => HttpResponse.json({ data: { sessions: [row] } }));
+
+    await expect(fetchReviewQueue()).resolves.toEqual({ sessions: [row], nextCursor: null });
+  });
+
+  it("does not treat an unreadable response as an empty queue", async () => {
+    queue(() => HttpResponse.json({}));
+
+    const error = await caught(fetchReviewQueue());
+
+    expect(error.message).toBe("We couldn’t load the review queue. Please try again.");
+  });
+
+  it("explains who can see the queue", async () => {
+    queue(() => HttpResponse.json({}, { status: 403 }));
+
+    const error = await caught(fetchReviewQueue());
+
+    expect(error.status).toBe(403);
+    expect(error.message).toBe("Only reviewers and above can see the review queue.");
   });
 });

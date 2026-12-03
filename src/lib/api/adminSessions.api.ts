@@ -5,6 +5,7 @@ import type {
   OpenEditSessionInput,
   PublishResult,
   RebaseResult,
+  ReviewQueuePage,
   ReviewSessionInput,
   SavedDraft,
   SessionChange,
@@ -379,6 +380,25 @@ export async function fetchSessionSnapshots(sessionId: string): Promise<SessionS
         403: "Only the person who made this draft, or a reviewer, can open it.",
         404: "This draft no longer exists.",
       },
+    });
+  }
+}
+
+/**
+ * GET /admin/sessions/in-review. Reviewers and above. One page of the sessions
+ * waiting for review. The server's default limit is 20 and its maximum 100.
+ */
+export async function fetchReviewQueue(
+  params: { limit?: number; cursor?: string } = {},
+): Promise<ReviewQueuePage> {
+  try {
+    const { data } = await api.get<unknown>("/admin/sessions/in-review", { params });
+    const page = requireResult<ReviewQueuePage>(data, "sessions");
+    return { sessions: page.sessions, nextCursor: page.nextCursor || null };
+  } catch (error) {
+    throw toSessionError(error, {
+      fallback: "We couldn’t load the review queue. Please try again.",
+      byStatus: { 403: "Only reviewers and above can see the review queue." },
     });
   }
 }

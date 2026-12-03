@@ -12,6 +12,7 @@ import {
   useOpenDraftSession,
   usePublishEditSession,
   useRebaseEditSession,
+  useReviewQueue,
   useReviewEditSession,
   useSaveSessionDraft,
   useSessionDiff,
@@ -499,5 +500,36 @@ describe("useSaveSessionDraft in two tabs", () => {
 
     await waitFor(() => expect(tab.current.isSuccess).toBe(true));
     expect(store.saved).toEqual([stepChange]);
+  });
+});
+
+describe("useReviewQueue", () => {
+  const row = (id: string) => ({
+    id,
+    contextType: "CAREER",
+    contextId: "career-1",
+    contextTitle: "Data Analyst",
+    submittedAt: "2026-12-03T13:34:14.731Z",
+    submittedBy: "user-1",
+    revisionCount: 1,
+    stale: false,
+  });
+
+  it("loads further pages with the cursor until there are none", async () => {
+    server.use(
+      http.get("*/admin/sessions/in-review", ({ request }) =>
+        new URL(request.url).searchParams.get("cursor") === "next-1"
+          ? HttpResponse.json({ sessions: [row("ses-2")], nextCursor: null })
+          : HttpResponse.json({ sessions: [row("ses-1")], nextCursor: "next-1" }),
+      ),
+    );
+
+    const { result } = renderHook(() => useReviewQueue(), { wrapper });
+    await waitFor(() => expect(result.current.hasNextPage).toBe(true));
+
+    await act(() => result.current.fetchNextPage());
+
+    await waitFor(() => expect(result.current.hasNextPage).toBe(false));
+    expect(result.current.data?.map(({ id }) => id)).toEqual(["ses-1", "ses-2"]);
   });
 });

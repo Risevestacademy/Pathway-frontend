@@ -187,3 +187,24 @@ export interface OpenEditSessionInput {
   contextType: SessionContentType;
   contextId: string;
 }
+
+/** A queue row: enough to list a session, not to review it (the diff does that). */
+export interface ReviewQueueItem {
+  id: string;
+  contextType: SessionContentType;
+  contextId: string;
+  contextTitle: string;
+  submittedAt: string;
+  /** The session creator's display name, or null when their profile has none. */
+  submittedBy: string | null;
+  revisionCount: number;
+  /** True when any revision is behind the live content, so it can't be approved. */
+  stale: boolean;
+}
+
+export interface ReviewQueuePage {
+  /** Oldest submission first. */
+  sessions: ReviewQueueItem[];
+  /** Null on the last page. */
+  nextCursor: string | null;
+}

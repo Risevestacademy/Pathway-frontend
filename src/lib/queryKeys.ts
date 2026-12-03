@@ -87,6 +87,7 @@ export const queryKeys = {
     /** Edit sessions (drafts of content), not sign-in sessions. */
     sessions: {
       all: ["admin", "sessions"] as const,
+      reviewQueue: ["admin", "sessions", "in-review"] as const,
       openDrafts: ["admin", "sessions", "open-draft"] as const,
       openDraft: (contextType: SessionContentType, contextId: string) =>
         ["admin", "sessions", "open-draft", contextType, contextId] as const,
