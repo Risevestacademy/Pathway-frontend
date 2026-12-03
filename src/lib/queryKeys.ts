@@ -91,6 +91,7 @@ export const queryKeys = {
       openDraft: (contextType: SessionContentType, contextId: string) =>
         ["admin", "sessions", "open-draft", contextType, contextId] as const,
       detail: (sessionId: string) => ["admin", "sessions", "detail", sessionId] as const,
+      diff: (sessionId: string) => ["admin", "sessions", "diff", sessionId] as const,
     },
   },
   opportunities: {

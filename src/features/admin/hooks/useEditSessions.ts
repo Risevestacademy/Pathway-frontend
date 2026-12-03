@@ -4,6 +4,7 @@ import {
   discardEditSession,
   fetchEditSession,
   fetchOpenDraftSession,
+  fetchSessionDiff,
   openEditSession,
   publishEditSession,
   rebaseEditSession,
@@ -34,6 +35,15 @@ export function useEditSession(sessionId: string | undefined) {
   return useQuery({
     queryKey: queryKeys.admin.sessions.detail(sessionId ?? ""),
     queryFn: () => fetchEditSession(sessionId ?? ""),
+    enabled: Boolean(sessionId),
+  });
+}
+
+/** What a session would change, with anything blocking it. */
+export function useSessionDiff(sessionId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.admin.sessions.diff(sessionId ?? ""),
+    queryFn: () => fetchSessionDiff(sessionId ?? ""),
     enabled: Boolean(sessionId),
   });
 }
@@ -86,6 +96,7 @@ export function useDiscardEditSession() {
       );
       // Removed, not refreshed: asking for it again would be a 404.
       queryClient.removeQueries({ queryKey: queryKeys.admin.sessions.detail(sessionId) });
+      queryClient.removeQueries({ queryKey: queryKeys.admin.sessions.diff(sessionId) });
       // The server also deletes a draft career that this session created.
       return queryClient.invalidateQueries({ queryKey: queryKeys.admin.careers.all });
     },

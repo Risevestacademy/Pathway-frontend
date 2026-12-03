@@ -7,6 +7,7 @@ import type {
   RebaseResult,
   ReviewSessionInput,
   SessionContentType,
+  SessionDiff,
   SessionReview,
 } from "../../features/admin/adminSessions.types";
 
@@ -280,6 +281,28 @@ export async function publishEditSession(sessionId: string): Promise<PublishResu
       },
       byStatus: {
         403: "Only publishers and above can publish changes.",
+        404: "These changes no longer exist.",
+      },
+    });
+  }
+}
+
+/**
+ * GET /admin/sessions/{sessionId}/diff. The creator, or a reviewer and above.
+ * What the session would change, worked out the same way submit, review and
+ * publish do it.
+ */
+export async function fetchSessionDiff(sessionId: string): Promise<SessionDiff> {
+  try {
+    const { data } = await api.get<unknown>(
+      `/admin/sessions/${encodeURIComponent(sessionId)}/diff`,
+    );
+    return requireResult<SessionDiff>(data, "sections");
+  } catch (error) {
+    throw toSessionError(error, {
+      fallback: "We couldn’t load the changes. Please try again.",
+      byStatus: {
+        403: "Only the person who made these changes, or a reviewer, can see them.",
         404: "These changes no longer exist.",
       },
     });

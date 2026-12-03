@@ -91,6 +91,67 @@ export interface PublishResult {
   published: { contentType: SessionContentType; contentId: string; realId: string }[];
 }
 
+/** A problem found in a session's changes. */
+export interface DiffNotice {
+  code: string;
+  message: string;
+  /** e.g. "steps". */
+  section: string;
+  entityId?: string;
+  entityTitle?: string;
+  learnersAffected?: number;
+}
+
+/** A raw value in a diff: a string, a list, a number and so on, held in `value`. */
+export interface DiffValue {
+  value: unknown;
+}
+
+export interface DiffFieldChange {
+  field: string;
+  label: string;
+  /** Allowed to be null for a value that was empty before or is cleared. */
+  before: DiffValue | null;
+  after: DiffValue | null;
+  /** Readable names, sent when the value is an id. */
+  beforeLabel?: string;
+  afterLabel?: string;
+}
+
+export interface DiffEntity {
+  id: string;
+  title: string;
+}
+
+export interface DiffSection {
+  /** Several entries can share a section when different content types add to it. */
+  section: string;
+  contentType: SessionContentType;
+  changed: { entityId: string; entityTitle: string; changes: DiffFieldChange[] }[];
+  added: DiffEntity[];
+  removed: DiffEntity[];
+  moved: (DiffEntity & { fromOrder: number; toOrder: number })[];
+}
+
+export interface SessionDiff {
+  sessionId: string;
+  contextType: SessionContentType;
+  contextId: string;
+  contextTitle: string;
+  /** Null while the session has not been submitted. */
+  submittedBy: string | null;
+  submittedAt: string | null;
+  baseVersion: number;
+  liveVersion: number;
+  /** True when any revision is behind the live content. */
+  stale: boolean;
+  /** Hard stops: publishing would fail. */
+  blockers: DiffNotice[];
+  /** Warnings that don't stop approval. */
+  advisories: DiffNotice[];
+  sections: DiffSection[];
+}
+
 /**
  * Opens a session on content that already exists. The API can also create new
  * content (a null contextId); new careers still use POST /admin/careers.

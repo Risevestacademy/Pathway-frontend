@@ -6,6 +6,7 @@ import {
   discardEditSession,
   fetchEditSession,
   fetchOpenDraftSession,
+  fetchSessionDiff,
   openEditSession,
   publishEditSession,
   rebaseEditSession,
@@ -458,5 +459,91 @@ describe("publishEditSession", () => {
     server.use(post("publish", { code }, status));
 
     await expect(publishEditSession("ses-1")).rejects.toThrow(message);
+  });
+});
+
+describe("fetchSessionDiff", () => {
+  const diff = {
+    sessionId: "ses-1",
+    contextType: "CAREER",
+    contextId: "career-1",
+    contextTitle: "Senior Frontend Engineer",
+    submittedBy: "Chidi E.",
+    submittedAt: "2026-10-30T12:30:00.000Z",
+    baseVersion: 3,
+    liveVersion: 3,
+    stale: false,
+    blockers: [],
+    advisories: [],
+    sections: [
+      {
+        section: "steps",
+        contentType: "PATHWAY_STEP",
+        changed: [
+          {
+            entityId: "step-1",
+            entityTitle: "UX Designer",
+            changes: [
+              {
+                field: "title",
+                label: "Title",
+                before: { value: "Frontend Engineer" },
+                after: { value: "Senior Frontend Engineer" },
+              },
+            ],
+          },
+        ],
+        added: [{ id: "new-1", title: "Intro to Docker" }],
+        removed: [],
+        moved: [{ id: "step-2", title: "Build a portfolio", fromOrder: 3, toOrder: 1 }],
+      },
+    ],
+  };
+
+  const respond = (body: object, status = 200) =>
+    http.get("*/admin/sessions/ses-1/diff", () => HttpResponse.json(body, { status }));
+
+  it("returns the changes", async () => {
+    server.use(respond(diff));
+
+    await expect(fetchSessionDiff("ses-1")).resolves.toEqual(diff);
+  });
+
+  it("accepts a response wrapped in data", async () => {
+    server.use(respond({ data: diff }));
+
+    await expect(fetchSessionDiff("ses-1")).resolves.toEqual(diff);
+  });
+
+  it("keeps an unusual id from changing the request path", async () => {
+    let path = "";
+    server.use(
+      http.get("*/admin/sessions/*", ({ request }) => {
+        path = new URL(request.url).pathname;
+        return HttpResponse.json(diff);
+      }),
+    );
+
+    await fetchSessionDiff("a/b");
+
+    expect(path.endsWith("/admin/sessions/a%2Fb/diff")).toBe(true);
+  });
+
+  it("fails on an unreadable answer instead of showing no changes", async () => {
+    server.use(respond({ data: null }));
+
+    await expect(fetchSessionDiff("ses-1")).rejects.toThrow(
+      "We couldn’t load the changes. Please try again.",
+    );
+  });
+
+  it.each([
+    [403, "Only the person who made these changes, or a reviewer, can see them."],
+    [404, "These changes no longer exist."],
+    [500, "We couldn’t load the changes. Please try again."],
+  ])("explains a %i in plain words", async (status, message) => {
+    server.use(respond({}, status));
+
+    await expect(fetchSessionDiff("ses-1")).rejects.toThrow(message);
   });
 });

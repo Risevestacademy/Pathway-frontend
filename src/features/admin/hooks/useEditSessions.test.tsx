@@ -13,6 +13,7 @@ import {
   usePublishEditSession,
   useRebaseEditSession,
   useReviewEditSession,
+  useSessionDiff,
   useStartEditSession,
   useSubmitEditSession,
 } from "./useEditSessions";
@@ -40,6 +41,7 @@ const session = (status: EditSessionStatus = "DRAFT"): EditSession => ({
 const input = { contextType: "CAREER", contextId: "career-1" } as const;
 const draftKey = queryKeys.admin.sessions.openDraft("CAREER", "career-1");
 const detailKey = queryKeys.admin.sessions.detail("ses-1");
+const diffKey = queryKeys.admin.sessions.diff("ses-1");
 
 let queryClient: QueryClient;
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -155,6 +157,7 @@ const otherDraft = { ...session(), id: "ses-2", contextId: "career-2" };
 const seedCache = () => {
   queryClient.setQueryData(draftKey, session());
   queryClient.setQueryData(detailKey, session());
+  queryClient.setQueryData(diffKey, {});
   queryClient.setQueryData(otherDraftKey, otherDraft);
   queryClient.setQueryData(queryKeys.admin.careers.list, []);
 };
@@ -176,6 +179,7 @@ describe("useDiscardEditSession", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(queryClient.getQueryData(draftKey)).toBeNull();
     expect(queryClient.getQueryState(detailKey)).toBeUndefined();
+    expect(queryClient.getQueryState(diffKey)).toBeUndefined();
     expect(queryClient.getQueryData(otherDraftKey)).toEqual(otherDraft);
     // Discarding the draft of a new career deletes the career too.
     expect(isStale(queryKeys.admin.careers.list)).toBe(true);
@@ -309,6 +313,7 @@ describe.each<WorkflowCase>([
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(isStale(detailKey)).toBe(true);
     expect(isStale(draftKey)).toBe(true);
+    expect(isStale(diffKey)).toBe(true);
     expect(isStale(queryKeys.admin.careers.list)).toBe(changesLiveContent);
     expect(isStale(publicCareerKey)).toBe(changesLiveContent);
     expect(isStale(publicPathwayKey)).toBe(changesLiveContent);
@@ -324,5 +329,23 @@ describe.each<WorkflowCase>([
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(isStale(detailKey)).toBe(true);
     expect(isStale(publicCareerKey)).toBe(false);
+  });
+});
+
+describe("useSessionDiff", () => {
+  it("loads the changes in a session", async () => {
+    const diff = { sessionId: "ses-1", sections: [] };
+    server.use(http.get("*/admin/sessions/ses-1/diff", () => HttpResponse.json(diff)));
+
+    const { result } = renderHook(() => useSessionDiff("ses-1"), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual(diff);
+  });
+
+  it("waits for a session id before asking", () => {
+    const { result } = renderHook(() => useSessionDiff(undefined), { wrapper });
+
+    expect(result.current.fetchStatus).toBe("idle");
   });
 });
