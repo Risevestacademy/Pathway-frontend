@@ -10,6 +10,16 @@ import { routeTree } from "@/routeTree.gen";
 import { useAuthStore } from "@/lib/stores/authStore";
 import { details, list, pathways } from "./fixtures/careersApi.fixture";
 import { testQueryClient } from "./renderWithRouter";
+import type { NotificationPreference } from "@/features/settings/settings.types";
+
+const notificationPreferences: NotificationPreference = {
+  ROADMAP_UPDATES: { inAppEnabled: true, emailEnabled: false },
+  NEW_OPENINGS: { inAppEnabled: false, emailEnabled: true },
+  FEEDBACK_REPLIES: { inAppEnabled: true, emailEnabled: true },
+  RESOURCE_LINK_PROBLEMS: { inAppEnabled: false, emailEnabled: false },
+  LEARNING_REMINDERS: { inAppEnabled: true, emailEnabled: false },
+  STREAK_NUDGES: { inAppEnabled: false, emailEnabled: true },
+};
 
 configure({ asyncUtilTimeout: 60_000 });
 
@@ -40,6 +50,9 @@ export function apiHandlers() {
       HttpResponse.json([{ id: "f1", name: "Software", slug: "software" }]),
     ),
     http.get("*/me/pathways", () => HttpResponse.json([])),
+    http.get("*/me/notification-preferences", () =>
+      HttpResponse.json(notificationPreferences),
+    ),
     http.post("*/auth/refresh", () => new HttpResponse(null, { status: 401 })),
   ];
 }
