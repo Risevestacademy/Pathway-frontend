@@ -4,8 +4,12 @@ import Switch from "./Switch";
 import {
   useNotificationPreference,
   useUpdatePreference,
+  useClearMutationErrors,
 } from "../hooks/useNotification";
 import type { NotificationId } from "../settings.types";
+import { useMutationState } from "@tanstack/react-query";
+import { queryKeys } from "@/lib/queryKeys";
+import type { UpdatePreferenceParams } from "../settings.types";
 
 interface NotificationItem {
   id: NotificationId;
@@ -48,14 +52,37 @@ const NotificationsItems: NotificationItem[] = [
 ];
 
 export default function NotificationTab({ index }: { index: number }) {
-  const { data: preferences, isPending, isError } = useNotificationPreference();
+  const {
+    data: preferences,
+    isPending,
+    isError,
+    refetch,
+    isFetching,
+  } = useNotificationPreference();
   const updatePreference = useUpdatePreference();
+  const pendingMutations = useMutationState({
+    filters: {
+      mutationKey: queryKeys.settings.notificationPreferences.update,
+      status: "pending",
+    },
+    select: (mutation) => mutation.state.variables as UpdatePreferenceParams,
+  });
+  const mutationsError = useMutationState({
+    filters: {
+      mutationKey: queryKeys.settings.notificationPreferences.update,
+      status: "error",
+    },
+    select: (mutation) => mutation.state.variables as UpdatePreferenceParams,
+  });
+  const isMutationsError = mutationsError.length > 0;
+  const clearErrors = useClearMutationErrors();
 
   const togglePreference = (
     id: NotificationId,
     channel: "inAppEnabled" | "emailEnabled",
     currentValue: boolean,
   ) => {
+    clearErrors();
     updatePreference.mutate({ id, channel, enabled: !currentValue });
   };
 
@@ -66,16 +93,25 @@ export default function NotificationTab({ index }: { index: number }) {
       aria-labelledby={`tab-${index}`}
       className="flex flex-col gap-4"
     >
-      {isError && (
-        <p role="alert" className="text-danger-600 text-sm">
-          We couldn't fetch your notification preference, please check your
-          network and try again later.
-        </p>
+      {(isError || !preferences) && (
+        <div className="flex gap-1">
+          <p role="alert" className="text-danger-600 text-sm">
+            We couldn't fetch your notification preference, please check your
+            network and try again.
+          </p>
+          <button
+            onClick={() => refetch()}
+            disabled={isFetching}
+            className="text-sm text-primary hover:text-primary/80 disabled:text-muted-foreground"
+          >
+            {isFetching ? "Retrying..." : "Retry"}
+          </button>
+        </div>
       )}
-      {updatePreference.isError && (
+      {isMutationsError && (
         <p role="alert" className="text-danger-600 text-sm">
-          We couldn't update your notification preference, please check your
-          network and try again later.
+          We couldn't update some of your changes, they have been rolled back.
+          Please check your network and try again.
         </p>
       )}
       <p className="p-4.5 rounded-lg bg-grey-50 text-[14px]">
@@ -141,26 +177,36 @@ export default function NotificationTab({ index }: { index: number }) {
                     <Switch
                       key={each.id}
                       name={`${each.heading} - In-app`}
-                      onChange={() =>
+                      onChange={() => {
+                        if (
+                          pendingMutations.some(
+                            (mutation) =>
+                              mutation.id === each.id &&
+                              mutation.channel === "inAppEnabled",
+                          )
+                        ) {
+                          return;
+                        }
                         togglePreference(
                           each.id,
                           "inAppEnabled",
                           preferences[each.id].inAppEnabled,
-                        )
-                      }
+                        );
+                      }}
                       checked={preferences[each.id].inAppEnabled}
                       isPending={isPending}
-                      disabled={
-                        updatePreference.isPending &&
-                        updatePreference.variables?.id === each.id &&
-                        updatePreference.variables?.channel === "inAppEnabled"
-                      }
+                      disabled={each.disabled}
+                      updating={pendingMutations.some(
+                        (mutation) =>
+                          mutation.id === each.id &&
+                          mutation.channel === "inAppEnabled",
+                      )}
                     />
                   ) : (
                     <Switch
                       key={each.id}
                       name={`${each.heading} - In-app`}
-                      isPending={isPending}
+                      isPending={isPending || !preferences}
                       checked
                       disabled
                     />
@@ -172,26 +218,36 @@ export default function NotificationTab({ index }: { index: number }) {
                     <Switch
                       key={each.id}
                       name={`${each.heading} - Email`}
-                      onChange={() =>
+                      onChange={() => {
+                        if (
+                          pendingMutations.some(
+                            (mutation) =>
+                              mutation.id === each.id &&
+                              mutation.channel === "emailEnabled",
+                          )
+                        ) {
+                          return;
+                        }
                         togglePreference(
                           each.id,
                           "emailEnabled",
                           preferences[each.id].emailEnabled,
-                        )
-                      }
+                        );
+                      }}
                       checked={preferences[each.id].emailEnabled}
                       isPending={isPending}
-                      disabled={
-                        updatePreference.isPending &&
-                        updatePreference.variables?.id === each.id &&
-                        updatePreference.variables?.channel === "emailEnabled"
-                      }
+                      disabled={each.disabled}
+                      updating={pendingMutations.some(
+                        (mutation) =>
+                          mutation.id === each.id &&
+                          mutation.channel === "emailEnabled",
+                      )}
                     />
                   ) : (
                     <Switch
                       key={each.id}
-                      name={`${each.heading} - In-app`}
-                      isPending={isPending}
+                      name={`${each.heading} - Email`}
+                      isPending={isPending || !preferences}
                       checked
                       disabled
                     />

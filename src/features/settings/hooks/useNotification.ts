@@ -31,14 +31,17 @@ export function useUpdatePreference() {
   const queryKey = queryKeys.settings.notificationPreferences.list(userId);
 
   return useMutation({
+    mutationKey: queryKeys.settings.notificationPreferences.update,
     mutationFn: ({ id, channel, enabled }: UpdatePreferenceParams) =>
       PatchNotificationPreference(id, channel, enabled),
 
     onMutate: async ({ id, channel, enabled }, context) => {
       await context.client.cancelQueries({ queryKey });
 
-      const previousPreferences =
-        context.client.getQueryData<NotificationPreference>(queryKey);
+      const previousValue =
+        context.client.getQueryData<NotificationPreference>(queryKey)?.[id]?.[
+          channel
+        ];
 
       context.client.setQueryData<NotificationPreference>(queryKey, (prev) => {
         if (!prev) return prev;
@@ -51,13 +54,26 @@ export function useUpdatePreference() {
           },
         };
       });
-      return { previousPreferences };
+      return { id, channel, previousValue };
     },
 
     onError: (_error, _variables, context) => {
-      if (context?.previousPreferences) {
-        queryClient.setQueryData(queryKey, context.previousPreferences);
-      }
+      if (!context || context.previousValue === undefined) return;
+
+      queryClient.setQueryData(
+        queryKey,
+        (old: NotificationPreference | undefined) => {
+          if (!old) return old;
+
+          return {
+            ...old,
+            [context.id]: {
+              ...old[context.id],
+              [context.channel]: context.previousValue,
+            },
+          };
+        },
+      );
     },
 
     onSettled: () => {
@@ -66,4 +82,19 @@ export function useUpdatePreference() {
       });
     },
   });
+}
+
+export function useClearMutationErrors() {
+  const queryClient = useQueryClient();
+
+  return () => {
+    const failedMutations = queryClient.getMutationCache().findAll({
+      mutationKey: queryKeys.settings.notificationPreferences.update,
+      status: "error",
+    });
+
+    failedMutations.forEach((mutation) => {
+      queryClient.getMutationCache().remove(mutation);
+    });
+  };
 }

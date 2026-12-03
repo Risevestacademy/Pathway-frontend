@@ -83,6 +83,7 @@ export const queryKeys = {
   settings: {
     notificationPreferences: {
       list: (userId: string) => ["notificationPreference", userId] as const,
+      update: ["update-notification-preference"],
     },
   },
 };
