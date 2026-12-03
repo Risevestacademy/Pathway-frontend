@@ -20,7 +20,7 @@ export function OverallProgressCard({
         <h2 id={headingId} className="font-display text-xl font-medium text-ink">
           Overall progress
         </h2>
-        <span className="rounded-lg bg-grey-100 px-2.5 py-1 text-sm text-ink-muted">
+        <span className="rounded-lg bg-grey-100 px-2.5 py-1 text-sm text-grey-600">
           Self-reported
         </span>
       </div>

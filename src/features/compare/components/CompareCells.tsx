@@ -2,23 +2,20 @@ import clsx from "clsx";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { describeSource, formatMoney } from "@/features/careerDetail/careerDetail.utils";
+import { demandLabel, describeSource, formatMoney } from "@/features/careerDetail/careerDetail.utils";
 import {
   experienceLabel,
   payBasisLabel,
   payPeriodSuffix,
 } from "@/features/explore/explore.utils";
 import type { PathwaySummary } from "@/features/explore/hooks/useCareerPathway";
-import type { Career, Statistic } from "@/types/career.types";
+import type { CareerComparisonDto, ComparisonSourceDto } from "@/lib/api/compare.api";
+import type { Career, PayBasis, PayPeriod, Statistic } from "@/types/career.types";
 import { COMPARE } from "../compare.copy";
-import {
-  demandStat,
-  projectionStat,
-  salaryMedians,
-  splitSkills,
-} from "../compare.utils";
+import { comparedCareer, projectionStat, splitSkills } from "../compare.utils";
 
 type PathwayQuery = UseQueryResult<PathwaySummary | null>;
+export type ComparisonQuery = UseQueryResult<CareerComparisonDto, unknown>;
 
 const R = COMPARE.result;
 
@@ -55,49 +52,98 @@ export function ExamplesCell({ career }: { career: Career }) {
   );
 }
 
-export function PayCell({ career }: { career: Career }) {
-  const medians = salaryMedians(career);
-  if (medians.length === 0) return <Unavailable text={R.payUnavailable} />;
+/** "Local Tech Salary Survey · Q2 2025", the source linked when it has an address. */
+function ComparisonSource({ source, period }: { source: ComparisonSourceDto | null; period: string }) {
+  if (!source && !period) return null;
+  return (
+    <p className={clsx("mt-0.5", fineText)}>
+      {source &&
+        (source.url ? (
+          <a
+            href={source.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="focus-ring rounded underline underline-offset-2"
+          >
+            {source.name}
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+        ) : (
+          source.name
+        ))}
+      {source && period && " · "}
+      {period}
+    </p>
+  );
+}
+
+const asPayPeriod = (value: string | null): PayPeriod => {
+  const period = value?.toLowerCase();
+  return period === "year" || period === "month" || period === "hour" ? period : "unspecified";
+};
+
+const asPayBasis = (value: string | null): PayBasis => {
+  const basis = value?.toLowerCase();
+  return basis === "gross" || basis === "net" ? basis : "unspecified";
+};
+
+const numberOrNull = (value: string | null): number | null => {
+  if (value === null || !value.trim()) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+};
+
+/**
+ * The pay the backend compares for this career: its entry-level figure, else its earliest,
+ * with where and when it applies and its source (PRD FR-02, FR-11).
+ */
+export function PayCell({ careerId, comparison }: { careerId: string; comparison: ComparisonQuery }) {
+  if (comparison.isPending) return <Skeleton className="h-16 w-3/4" />;
+  if (comparison.isError) return <p className={bodyText}>{R.comparisonError}</p>;
+
+  const salary = comparedCareer(comparison.data, careerId)?.salary;
+  if (!salary) return <Unavailable text={R.payUnavailable} />;
+
+  const median = numberOrNull(salary.median);
+  const period = asPayPeriod(salary.payPeriod);
+  const context = [
+    salary.geography,
+    payBasisLabel(asPayBasis(salary.grossOrNet)),
+    experienceLabel(salary.experienceLevel ?? undefined),
+    period === "unspecified" ? "Pay period unspecified" : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
-    <div className="flex flex-col gap-4">
-      {medians.map((median) => {
-        const context = [
-          median.geography,
-          payBasisLabel(median.basis),
-          experienceLabel(median.experienceLevel),
-        ]
-          .filter(Boolean)
-          .join(" · ");
-
-        return (
-          <div key={median.id}>
-            {median.value === null ? (
-              <p className={bodyText}>{R.noMedian}</p>
-            ) : (
-              <p className="text-ink">
-                <span className="text-lg leading-7 font-medium whitespace-nowrap md:text-2xl">
-                  {formatMoney(median.value, median.currency)}
-                </span>{" "}
-                <span className="text-base text-grey-600">{payPeriodSuffix[median.payPeriod]}</span>
-                <span className="sr-only"> median</span>
-              </p>
-            )}
-            <p className={clsx("mt-1", fineText)}>{context}</p>
-            <Source stat={median} />
-          </div>
-        );
-      })}
+    <div>
+      {!salary.currency ? (
+        <p className={bodyText}>{R.noCurrency}</p>
+      ) : median === null ? (
+        <p className={bodyText}>{R.noMedian}</p>
+      ) : (
+        <p className="text-ink">
+          <span className="text-lg leading-7 font-medium whitespace-nowrap md:text-2xl">
+            {formatMoney(median, salary.currency)}
+          </span>{" "}
+          <span className="text-base text-grey-600">{payPeriodSuffix[period]}</span>
+          <span className="sr-only"> median</span>
+        </p>
+      )}
+      <p className={clsx("mt-1", fineText)}>{context}</p>
+      <ComparisonSource source={salary.source} period={salary.period} />
     </div>
   );
 }
 
-export function OutlookCell({ career }: { career: Career }) {
+/** Growth from the career's own outlook; hiring demand from the comparison, with its source. */
+export function OutlookCell({ career, comparison }: { career: Career; comparison: ComparisonQuery }) {
   const projection = projectionStat(career);
-  const demand = demandStat(career);
   const growth = projection?.value ?? null;
+  const demand = comparedCareer(comparison.data, career.id)?.demand ?? null;
+  const demandValue = demandLabel(demand?.demandLevel);
 
-  if (growth === null && !demand?.value) {
+  if (comparison.isSuccess && growth === null && demandValue === null) {
     return <Unavailable text={R.growthUnavailable} />;
   }
 
@@ -129,16 +175,26 @@ export function OutlookCell({ career }: { career: Career }) {
       </div>
       <div>
         <p className={bodyText}>Hiring demand</p>
-        <p className="text-xl leading-7 font-medium text-ink">{demand?.value ?? R.notYet}</p>
-        {demand && (
-          <p className={clsx("mt-0.5", fineText)}>
-            {[demand.geography, describeSource(demand)].filter(Boolean).join(" · ")}
-          </p>
+        {comparison.isPending ? (
+          <Skeleton className="mt-1 h-6 w-24" />
+        ) : comparison.isError ? (
+          <p className={bodyText}>{R.comparisonError}</p>
+        ) : (
+          <>
+            <p className="text-xl leading-7 font-medium text-ink">{demandValue ?? R.notYet}</p>
+            {demand && (
+              <>
+                <p className={clsx("mt-0.5", fineText)}>{demand.geography}</p>
+                <ComparisonSource source={demand.source} period={demand.period} />
+              </>
+            )}
+          </>
         )}
       </div>
     </div>
   );
 }
+
 
 export function SkillChips({
   skills,

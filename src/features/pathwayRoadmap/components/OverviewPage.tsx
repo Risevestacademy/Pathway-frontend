@@ -1,13 +1,25 @@
+import { useEffect } from "react";
+import { analytics } from "../../../lib/monitoring/events";
 import { Button } from "../../../components/ui/Button";
 import { Skeleton } from "../../../components/ui/Skeleton";
 import { StateMessage } from "../../../components/ui/StateMessage";
 import { BackLinkTo } from "../../skillCheck/components/BackLink";
 import { usePathwayOverview } from "../hooks/usePathwayOverview";
 import { OverviewScreen } from "./OverviewScreen";
+import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 /** A career's pathway overview, with its own loading, error and empty states. */
 export function OverviewPage({ careerId }: { careerId: string }) {
+  usePageTitle("Overview · My Pathway");
   const { state, retry } = usePathwayOverview(careerId);
+
+  // Opening their roadmap here counts the same as the public roadmap (PRD FR-09's "roadmap viewed").
+  const viewedPathwayId = state.kind === "ready" ? state.pathwayId : null;
+  const viewedTitle = state.kind === "ready" ? state.careerTitle : null;
+  useEffect(() => {
+    if (!viewedPathwayId || !viewedTitle) return;
+    analytics.trackFeature.roadmapViewed(viewedPathwayId, careerId, viewedTitle);
+  }, [careerId, viewedPathwayId, viewedTitle]);
 
   if (state.kind === "ready") {
     return (

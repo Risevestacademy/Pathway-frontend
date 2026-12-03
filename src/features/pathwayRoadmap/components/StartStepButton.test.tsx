@@ -5,9 +5,21 @@ import { StartStepButton } from "./StartStepButton";
 const navigate = vi.fn();
 
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ children, to, params }: { children: React.ReactNode; to: string; params?: Record<string, string> }) => (
-    <a href={Object.entries(params ?? {}).reduce((path, [k, v]) => path.replace(`$${k}`, v), to)}>{children}</a>
-  ),
+  Link: ({
+    children,
+    to,
+    params,
+    search,
+  }: {
+    children: React.ReactNode;
+    to: string;
+    params?: Record<string, string>;
+    search?: Record<string, string>;
+  }) => {
+    const path = Object.entries(params ?? {}).reduce((built, [k, v]) => built.replace(`$${k}`, v), to);
+    const query = search ? `?${new URLSearchParams(search).toString()}` : "";
+    return <a href={`${path}${query}`}>{children}</a>;
+  },
   useNavigate: () => navigate,
 }));
 vi.mock("../../progress/components/StartTrackingButton", () => ({
@@ -36,16 +48,16 @@ afterEach(() => {
 });
 
 describe("StartStepButton", () => {
-  it("is a link to the resources tab when the career is already their active pathway", () => {
-    render(<StartStepButton careerId="c1" stepNumber={3} started={false} />);
+  it("opens the resources tab on that step when the career is already their active pathway", () => {
+    render(<StartStepButton careerId="c1" stepId="s3" stepNumber={3} started={false} />);
 
     expect(screen.getByRole("link", { name: "Start step 3" }).getAttribute("href")).toBe(
-      "/my-pathway/c1/resources",
+      "/my-pathway/c1/resources?step=s3",
     );
   });
 
   it("says Continue once they have started", () => {
-    render(<StartStepButton careerId="c1" stepNumber={6} started />);
+    render(<StartStepButton careerId="c1" stepId="s6" stepNumber={6} started />);
 
     expect(screen.getByRole("link", { name: "Continue step 6" })).toBeTruthy();
   });
@@ -54,6 +66,7 @@ describe("StartStepButton", () => {
     render(
       <StartStepButton
         careerId="c1"
+        stepId="s1"
         stepNumber={1}
         started={false}
         activation={{ careerTitle: "Product Designer", activeCareerTitle: "Data Analyst" }}
@@ -71,6 +84,7 @@ describe("StartStepButton", () => {
     render(
       <StartStepButton
         careerId="c1"
+        stepId="s1"
         stepNumber={1}
         started={false}
         activation={{ careerTitle: "Product Designer", activeCareerTitle: null }}
@@ -80,6 +94,10 @@ describe("StartStepButton", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Start step 1" }));
 
-    expect(navigate).toHaveBeenCalledWith({ to: "/my-pathway/$careerId/resources", params: { careerId: "c1" } });
+    expect(navigate).toHaveBeenCalledWith({
+      to: "/my-pathway/$careerId/resources",
+      params: { careerId: "c1" },
+      search: { step: "s1" },
+    });
   });
 });

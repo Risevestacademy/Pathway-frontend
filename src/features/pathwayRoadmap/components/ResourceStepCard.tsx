@@ -18,8 +18,8 @@ export function ResourceStepCard({
   group: ResourceGroup;
   /** The step's saved status, or null when they aren't tracking this pathway. */
   status: PathwayStepStatus | null;
-  /** Called once marking the step complete has been saved. */
-  onStepCompleted?: () => void;
+  /** Called once marking the step complete has been saved, with the step the server suggests next. */
+  onStepCompleted?: (nextStepId: string | null) => void;
 }) {
   const headingId = useId();
   const { isTicked, isUnsaved, countTicked, toggle } = useResourceTicks(careerId);
@@ -44,6 +44,7 @@ export function ResourceStepCard({
   return (
     <section
       aria-labelledby={headingId}
+      data-step-id={group.stepId}
       className={clsx(
         "overflow-hidden rounded-3xl border bg-surface",
         readyToComplete ? "border-brand-300" : "border-line",

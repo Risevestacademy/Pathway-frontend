@@ -1,4 +1,29 @@
-import type { AppNotification, NotificationGroup } from "./notifications.types";
+import type { NotificationItemDto } from "../../lib/api/notifications.api";
+import type { AppNotification, NotificationGroup, NotificationKind } from "./notifications.types";
+
+// By the backend's type first, then by its preference category for a type this app doesn't know yet.
+const KIND_BY_TYPE: Record<string, NotificationKind> = {
+  FEEDBACK_REPLIED: "FEEDBACK_REPLY",
+  FEEDBACK_RESOLVED: "FEEDBACK_REPLY",
+  ROADMAP_UPDATED: "ROADMAP_UPDATED",
+};
+const KIND_BY_CATEGORY: Record<string, NotificationKind> = {
+  FEEDBACK_REPLIES: "FEEDBACK_REPLY",
+  ROADMAP_UPDATES: "ROADMAP_UPDATED",
+  NEW_OPENINGS: "OPENING",
+};
+
+/** A notification from GET /me/notifications, as the rows show it. */
+export function toAppNotification(item: NotificationItemDto): AppNotification {
+  return {
+    id: item.id,
+    kind: KIND_BY_TYPE[item.type] ?? KIND_BY_CATEGORY[item.category] ?? "FEEDBACK_REPLY",
+    title: item.title,
+    body: item.body,
+    createdAt: item.createdAt,
+    read: item.isRead,
+  };
+}
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MINUTE = 60 * 1000;

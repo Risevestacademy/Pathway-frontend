@@ -47,6 +47,12 @@ export function toApiLevel(level: CareerLevel | null): ApiTargetLevel | undefine
   return level ? LEVEL_TO_API[level] : undefined;
 }
 
+/** The app's level for an API target level; null for none or a value the app doesn't know. */
+export function fromApiLevel(level: string | null | undefined): CareerLevel | null {
+  const match = (Object.keys(LEVEL_TO_API) as CareerLevel[]).find((id) => LEVEL_TO_API[id] === level);
+  return match ?? null;
+}
+
 /** Select value for "no interest", since Radix Select can't use an empty value. */
 export const NO_INTEREST = "none";
 

@@ -147,7 +147,7 @@ export default function LandingNav() {
               className={clsx(linkBase, "focus-ring hidden rounded text-ink hover:text-brand-600 md:inline")}
               placeholderClassName="hidden md:inline-block"
             />
-            <LandingLinkButton to="/careers/onboarding" size="md" className="max-[359px]:px-3">
+            <LandingLinkButton to="/signup" size="md" className="max-[359px]:px-3">
               {NAV_CTA.getStarted}
               <ArrowRightRegular aria-hidden size={16} className="max-[359px]:hidden" />
             </LandingLinkButton>

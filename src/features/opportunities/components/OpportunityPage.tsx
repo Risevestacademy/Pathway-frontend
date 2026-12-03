@@ -6,10 +6,12 @@ import { cn } from "cn";
 import ApplicationClosed from "./ApplicationClosed";
 import ApplicationOpen from "./ApplicationOpen";
 import { getRouteApi } from "@tanstack/react-router";
+import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 export default function OpportunityPage() {
   const routeApi = getRouteApi("/_protected/opportunities/$opportunitiesId/");
   const opportunity = routeApi.useLoaderData();
+  usePageTitle(opportunity.title);
   let daysLeft;
 
   if (opportunity.deadline) daysLeft = getDaysLeft(opportunity.deadline);
@@ -42,7 +44,7 @@ export default function OpportunityPage() {
             >{`Closes in ${daysLeft} ${daysLeft > 1 ? "days" : "day"}`}</Tag>
           ) : (
             <Tag tone="success" className="py-2 px-3 text-[14px]">
-              {opportunity.status}
+              Open
             </Tag>
           )}
         </div>
@@ -59,10 +61,7 @@ export default function OpportunityPage() {
       </div>
 
       {opportunity.status === "CLOSED" ? (
-        <ApplicationClosed
-          requirement={opportunity.responsibilities}
-          deadline={opportunity.deadline}
-        />
+        <ApplicationClosed opportunity={opportunity} />
       ) : (
         <ApplicationOpen opportunity={opportunity} />
       )}

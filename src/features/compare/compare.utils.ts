@@ -1,4 +1,10 @@
 import type {
+  CareerComparisonDto,
+  ComparedCareerDto,
+  OutlookComparabilityDto,
+  OutlookMismatchReason,
+} from "@/lib/api/compare.api";
+import type {
   Career,
   DemandStat,
   ProjectionStat,
@@ -75,6 +81,35 @@ export function demandStat(career: Career): DemandStat | undefined {
   return career.stats.find(
     (stat): stat is DemandStat => stat.kind === "demand",
   );
+}
+
+const MISMATCH_WORDS: Partial<Record<OutlookMismatchReason, string>> = {
+  GEOGRAPHY: "region",
+  PERIOD: "period",
+  CURRENCY: "currency",
+  PAY_PERIOD: "pay period",
+};
+
+/**
+ * The note under a row whose two figures the backend says can't be compared
+ * (PRD FR-11), e.g. "Not directly comparable: different region and currency."
+ * Null when they can be, or when one is simply missing, which its cell already says.
+ */
+export function mismatchNote(comparability: OutlookComparabilityDto | undefined): string | null {
+  if (!comparability || comparability.comparable) return null;
+  const words = comparability.reasons.flatMap((reason) => MISMATCH_WORDS[reason] ?? []);
+  if (words.length === 0) return null;
+  const list = words.length === 1 ? words[0] : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
+  return `Not directly comparable: different ${list}.`;
+}
+
+/** The comparison's entry for a career, by id. */
+export function comparedCareer(
+  comparison: CareerComparisonDto | undefined,
+  careerId: string,
+): ComparedCareerDto | undefined {
+  // Tolerates a body without careers, so an odd response shows "unavailable" rather than crashing.
+  return comparison?.careers?.find((career) => career.id === careerId);
 }
 
 export function stepCountLabel(count: number): string {

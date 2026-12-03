@@ -71,6 +71,7 @@ export function ProgressScreen({
                       action: (
                         <StartStepButton
                           careerId={careerId}
+                          stepId={upNext.id}
                           stepNumber={upNext.number}
                           started={started}
                           activation={startActivation}

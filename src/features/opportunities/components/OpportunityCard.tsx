@@ -2,7 +2,7 @@ import type { OpportunitySummary } from "../opportunities.type";
 import { Tag } from "@/components/ui/Tag";
 import { LinkButton } from "@/components/ui/Button";
 import { ArrowRight } from "lucide-react";
-import { getDaysLeft } from "../opportunities.util";
+import { deadlineLabel, getDaysLeft } from "../opportunities.util";
 import OpportunityIcon from "./OpportunityIcon";
 import { cn } from "cn";
 
@@ -46,9 +46,9 @@ export default function OpportunityCard({
           <p className="pb-2 text-grey-500 text-[12px] tracking-tight">
             {opportunity.type}
           </p>
-          <h3 className="pb-1 text-[18px] font-medium leading-[120%] tracking-tight">
+          <h2 className="pb-1 text-[18px] font-medium leading-[120%] tracking-tight">
             {opportunity.title}
-          </h3>
+          </h2>
           <p className="text-[14px] font-normal leading-[120%] text-grey-500">
             {subtitles.length > 0 &&
               subtitles.map((each, idx) => (idx === 0 ? each : ` · ${each}`))}
@@ -56,6 +56,10 @@ export default function OpportunityCard({
         </div>
         <p className="leading-5 tracking-tight text-grey-500">
           {opportunity.summary}
+        </p>
+        {/* The date, or that it isn't announced, not only "Open" (PRD FR-12). */}
+        <p className="text-[14px] leading-5 text-grey-500">
+          {deadlineLabel(opportunity.deadline, opportunity.status === "CLOSED")}
         </p>
 
         <div className="mt-auto flex flex-col gap-4">

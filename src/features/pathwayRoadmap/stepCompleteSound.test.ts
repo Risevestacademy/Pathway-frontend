@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { playStepCompleteSound } from "./stepCompleteSound";
+import { setSoundsEnabled } from "@/lib/preferences/sounds";
 
 interface Note {
   frequency: number;
@@ -77,6 +78,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  localStorage.clear();
 });
 
 describe("playStepCompleteSound", () => {
@@ -127,6 +129,13 @@ describe("playStepCompleteSound", () => {
     vi.advanceTimersByTime(3000);
 
     expect(contexts[0].closed).toBe(true);
+  });
+
+  it("stays quiet when sounds are turned off in Settings", () => {
+    setSoundsEnabled(false);
+
+    expect(playStepCompleteSound()).toBe(false);
+    expect(contexts).toHaveLength(0);
   });
 
   it("does nothing, without failing, when the browser has no audio", () => {

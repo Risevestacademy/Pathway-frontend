@@ -46,12 +46,17 @@ export function buildOverview(
         ? progress.counts.total
         : steps.length;
 
-  // The server names the next step only for the active pathway. For a saved one
-  // it is the step after those completed, by number; otherwise the first.
+  // The server's suggestion: the earliest incomplete step, or the earliest at or after
+  // their starting point. A saved pathway gets it from its own progress read; only if
+  // that couldn't load is it the step after those completed. Untracked starts at the first.
   const nextStepId =
     progress.kind === "active"
       ? progress.progress.nextStepId
-      : (steps[progress.kind === "inactive" ? progress.counts.completed : 0]?.id ?? null);
+      : progress.kind === "inactive"
+        ? progress.nextStepId !== undefined
+          ? progress.nextStepId
+          : (steps[progress.counts.completed]?.id ?? null)
+        : (steps[0]?.id ?? null);
 
   const nextIndex = ordered.findIndex((step) => step.id === nextStepId);
   const upNext =

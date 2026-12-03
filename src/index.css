@@ -153,7 +153,9 @@
   --color-grey-150: #dfdfdf; /* auth: secondary button edge */
   --color-grey-200: #d2d2d2; /* auth: secondary button bottom border */
   --color-grey-300: #c8c8c8; /* auth: input placeholder */
-  --color-grey-500: #767676; /* auth: subtitle / secondary button text */
+  /* Darkened from the design's #767676, which falls below 4.5:1 on the tinted
+     surfaces it's used on (lavender, mint, peach, grey-50). #6b6b6b passes on all. */
+  --color-grey-500: #6b6b6b; /* auth: subtitle / secondary button text */
   --color-grey-600: #5e5e5e; /* app shell: side nav footer text */
   --color-grey-900: #181818; /* auth: wordmark / near-black text */
 
@@ -167,7 +169,8 @@
   --color-ink-muted: var(
     --color-grey-500
   ); /* secondary text (4.5:1 on white) */
-  --color-ink-subtle: #8f8f8f; /* captions, metadata (stand-in) */
+  /* Was #8f8f8f (3.2:1 on white); now the same as muted text so captions are readable. */
+  --color-ink-subtle: var(--color-grey-500); /* captions, metadata */
   --color-ink-placeholder: var(--color-grey-300);
   --color-ink-inverse: #ffffff;
 
@@ -428,6 +431,14 @@
   }
   html {
     @apply font-sans;
+    /* Keeps focused and scrolled-to elements clear of the sticky header. */
+    scroll-padding-top: 8rem;
+  }
+  /* Script-only focus targets (page headings after navigation, <main> from the
+     skip link) aren't controls, so they don't get a focus ring. */
+  h1[tabindex="-1"]:focus,
+  main[tabindex="-1"]:focus {
+    outline: none;
   }
 }
 

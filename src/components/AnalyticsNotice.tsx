@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { updateAnalyticsEnabled } from "../lib/api/users.api";
 import { useAuthStore } from "../lib/stores/authStore";
 import { analyticsOptions } from "../lib/monitoring/analyticsConfig";
@@ -23,6 +23,27 @@ export function AnalyticsNotice() {
   const userId = useAuthStore((state) => state.user?.id ?? null);
   // A decline saved on the account from another device answers the question.
   const accountDeclined = useAuthStore((state) => state.user?.analyticsEnabled === false);
+  const visible = !answered && !accountDeclined;
+  const noticeRef = useRef<HTMLElement>(null);
+
+  // While the notice covers the bottom of the screen, keep focused elements
+  // scrolled clear of it.
+  useEffect(() => {
+    const notice = noticeRef.current;
+    if (!visible || !notice) return;
+    const root = document.documentElement;
+    const reserve = () => {
+      root.style.scrollPaddingBottom = `${notice.offsetHeight + 32}px`;
+    };
+    reserve();
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(reserve);
+    observer?.observe(notice);
+    return () => {
+      observer?.disconnect();
+      root.style.scrollPaddingBottom = "";
+    };
+  }, [visible]);
 
   // On sign-in, make the account match this browser's choice, or take on a
   // decline saved from another device. An account's "on" is only the server
@@ -41,7 +62,7 @@ export function AnalyticsNotice() {
     }
   }, [userId]);
 
-  if (answered || accountDeclined) return null;
+  if (!visible) return null;
 
   const choose = (consent: "accepted" | "declined") => {
     setAnalyticsConsent(consent);
@@ -56,6 +77,7 @@ export function AnalyticsNotice() {
 
   return (
     <aside
+      ref={noticeRef}
       role="dialog"
       aria-labelledby="analytics-notice-title"
       className="fixed right-4 bottom-4 z-40 w-[min(100%-2rem,360px)] rounded-3xl border border-line bg-surface p-5 shadow-overlay"
@@ -78,7 +100,7 @@ export function AnalyticsNotice() {
         </button>
         <button
           type="button"
-          className="focus-ring flex-1 rounded-xl bg-brand-500 px-3 py-2 text-sm font-medium text-white"
+          className="focus-ring flex-1 rounded-xl bg-brand-600 px-3 py-2 text-sm font-medium text-white"
           onClick={() => choose("accepted")}
         >
           Keep it on

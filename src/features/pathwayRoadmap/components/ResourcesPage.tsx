@@ -5,6 +5,7 @@ import { usePathwayStages } from "../../stageQuiz/usePathwayStages";
 import { BackLinkTo } from "../../skillCheck/components/BackLink";
 import { usePathwayResources } from "../hooks/usePathwayResources";
 import { ResourcesScreen } from "./ResourcesScreen";
+import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 /** A career's pathway resources, with their own loading, error and empty states. */
 export function ResourcesPage({
@@ -16,6 +17,7 @@ export function ResourcesPage({
   openStepId?: string;
   openStageId?: string;
 }) {
+  usePageTitle("Resources · My Pathway");
   const { state, retry } = usePathwayResources(careerId);
   const {
     stages,

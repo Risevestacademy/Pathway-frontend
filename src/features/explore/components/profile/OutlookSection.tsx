@@ -10,7 +10,7 @@ import type {
   Statistic,
 } from "@/types/career.types";
 import { CAREER_PROFILE } from "../../explore.copy";
-import { experienceLabel, payBasisLabel, payPeriodSuffix, projectionPoints } from "../../explore.utils";
+import { experienceLabel, growthLabel, payBasisLabel, payPeriodSuffix, projectionPoints } from "../../explore.utils";
 import GrowthChart from "./GrowthChart";
 import { geoChip, innerCard, panel, panelTitle, sourceNote } from "./profile.styles";
 
@@ -48,22 +48,23 @@ function SalaryCard({ median, range }: { median: SalaryMedianStat; range: Salary
   return (
     <article className={innerCard} aria-label={`Pay in ${median.geography}`}>
       <Geo name={median.geography} />
-      <p className="mt-4 font-landing-body text-ink">
-        {median.value === null ? (
+      <p className="mt-4 font-landing-body text-[15px] text-grey-600">{CAREER_PROFILE.medianLabel}</p>
+      <p className="mt-1 font-landing-body text-ink">
+        {!median.currency ? (
+          <span className="text-[15px] text-unavailable-ink">{CAREER_PROFILE.noCurrency}</span>
+        ) : median.value === null ? (
           <span className="text-[15px] text-unavailable-ink">The source does not give a median for this role.</span>
         ) : (
           <>
             <span className="text-2xl font-medium">{formatMoney(median.value, median.currency)}</span>{" "}
             <span className="text-base text-grey-500">{payPeriodSuffix[median.payPeriod]}</span>
-            <span className="sr-only"> median</span>
           </>
         )}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
-        {basis && <span className={chip}>{basis}</span>}
-        {experience && (
-          <span className={clsx(chip, isEntry && "bg-[#cce8ff] text-[#1d6fd8]")}>{experience}</span>
-        )}
+        <span className={chip}>{basis}</span>
+        <span className={clsx(chip, isEntry && "bg-[#cce8ff] text-[#1d6fd8]")}>{experience}</span>
+        {median.payPeriod === "unspecified" && <span className={chip}>Pay period unspecified</span>}
       </div>
       {low != null && high != null && (
         <p className="mt-4 font-landing-body text-[15px] text-grey-600">
@@ -78,17 +79,28 @@ function SalaryCard({ median, range }: { median: SalaryMedianStat; range: Salary
 
 const chip = "inline-flex h-7 items-center rounded-[6px] bg-grey-50 px-2 font-landing-body text-[14px] text-grey-600";
 
-function OutlookCard({ projection, demand }: { projection: ProjectionStat | undefined; demand: DemandStat | undefined }) {
+function OutlookCard({
+  geography,
+  projection,
+  demand,
+}: {
+  geography: string | undefined;
+  projection: ProjectionStat | undefined;
+  demand: DemandStat | undefined;
+}) {
   const points = projectionPoints(projection?.series);
   const growth = projection?.value;
   const Trend = growth != null && growth < 0 ? TrendingDown : TrendingUp;
 
   return (
-    <article className={clsx(innerCard, "border-b-4")} aria-label="Job outlook">
-      <div className="grid gap-6 sm:grid-cols-2 sm:divide-x sm:divide-grey-100">
+    <article
+      className={clsx(innerCard, "border-b-4")}
+      aria-label={geography ? `Job outlook in ${geography}` : "Job outlook"}
+    >
+      {geography && <Geo name={geography} />}
+      <div className="mt-4 grid gap-6 sm:grid-cols-2 sm:divide-x sm:divide-grey-100">
         <div className="sm:pr-6">
-          {projection && <Geo name={projection.geography} />}
-          <p className="mt-4 font-landing-body text-[15px] text-grey-600">{CAREER_PROFILE.growthLabel}</p>
+          <p className="font-landing-body text-[15px] text-grey-600">{growthLabel(projection?.years)}</p>
           {growth != null ? (
             <p className="mt-1 flex items-center gap-1.5 font-landing-body text-2xl text-ink">
               <Trend aria-hidden className={clsx("size-5", growth < 0 ? "text-danger-600" : "text-success-600")} />
@@ -100,8 +112,7 @@ function OutlookCard({ projection, demand }: { projection: ProjectionStat | unde
           )}
         </div>
         <div className="sm:pl-6">
-          {demand && <Geo name={demand.geography} />}
-          <p className="mt-4 font-landing-body text-[15px] text-grey-600">{CAREER_PROFILE.demandLabel}</p>
+          <p className="font-landing-body text-[15px] text-grey-600">{CAREER_PROFILE.demandLabel}</p>
           <p className="mt-1 font-landing-body text-2xl text-ink">{demand?.value ?? CAREER_PROFILE.notYet}</p>
         </div>
       </div>
@@ -126,8 +137,10 @@ function OutlookCard({ projection, demand }: { projection: ProjectionStat | unde
 export default function OutlookSection({ career }: { career: Career }) {
   const medians = career.stats.filter((s): s is SalaryMedianStat => s.kind === "salary-median");
   const ranges = career.stats.filter((s): s is SalaryRangeStat => s.kind === "salary-range");
-  const projection = career.stats.find((s): s is ProjectionStat => s.kind === "employment-projection");
-  const demand = career.stats.find((s): s is DemandStat => s.kind === "demand");
+  const projections = career.stats.filter((s): s is ProjectionStat => s.kind === "employment-projection");
+  const demands = career.stats.filter((s): s is DemandStat => s.kind === "demand");
+  // One outlook card per place, so figures from different places are never shown as one.
+  const outlookPlaces = [...new Set([...projections, ...demands].map((s) => s.geography))];
 
   return (
     <section aria-labelledby="outlook-heading" className={panel}>
@@ -148,7 +161,20 @@ export default function OutlookSection({ career }: { career: Career }) {
             <Unavailable text={CAREER_PROFILE.payUnavailable} />
           )}
         </div>
-        <OutlookCard projection={projection} demand={demand} />
+        <div className="flex flex-col gap-4">
+          {outlookPlaces.length > 0 ? (
+            outlookPlaces.map((place) => (
+              <OutlookCard
+                key={place}
+                geography={place}
+                projection={projections.find((s) => s.geography === place)}
+                demand={demands.find((s) => s.geography === place)}
+              />
+            ))
+          ) : (
+            <OutlookCard geography={undefined} projection={undefined} demand={undefined} />
+          )}
+        </div>
       </div>
     </section>
   );

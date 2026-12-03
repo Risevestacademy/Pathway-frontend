@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { Link, getRouteApi } from "@tanstack/react-router";
+import { analytics } from "@/lib/monitoring/events";
 import { isAxiosError } from "axios";
 import { AlertTriangle, ChevronsLeft, SearchX } from "lucide-react";
 import StateMessage from "@/components/StateMessage";
@@ -15,6 +17,7 @@ import OutlookSection from "./OutlookSection";
 import RoleSection from "./RoleSection";
 import SkillsSection from "./SkillsSection";
 import { panel } from "./profile.styles";
+import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 const route = getRouteApi("/explore/$careerId");
 
@@ -35,9 +38,18 @@ function ProfileSkeleton() {
 export default function CareerProfilePage() {
   const { careerId } = route.useParams();
   const { data: career, isPending, isError, error, refetch } = useCareer(careerId);
+  usePageTitle(career?.title);
   const pathway = useCareerPathway(careerId);
   const status = isAxiosError(error) ? error.response?.status : undefined;
   const notFound = isError && (status === 404 || status === 400);
+
+  // Viewing a career here counts the same as on /careers/:id (PRD FR-09's "career viewed").
+  const viewedId = career?.id;
+  const viewedTitle = career?.title;
+  useEffect(() => {
+    if (!viewedId || !viewedTitle) return;
+    analytics.trackFeature.careerViewed(viewedId, viewedTitle);
+  }, [viewedId, viewedTitle]);
 
   return (
     <PublicPageLayout bandClassName="h-[260px] lg:h-[370px]">

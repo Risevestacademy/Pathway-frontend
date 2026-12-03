@@ -3,6 +3,7 @@ import { setupServer } from "msw/node";
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { apiHandlers, renderAt, signOut } from "@/test/renderApp";
+import { useSession } from "@/lib/stores/session";
 
 vi.setConfig({ testTimeout: 90_000 });
 
@@ -12,6 +13,7 @@ beforeAll(() => server.listen({ onUnhandledRequest: "bypass" }));
 beforeEach(() => {
   server.use(...apiHandlers());
   signOut();
+  useSession.getState().resetSession();
 });
 afterEach(() => {
   cleanup();
@@ -71,5 +73,31 @@ describe("Careers page", () => {
 
     expect(await screen.findByText("Product Designer")).toBeTruthy();
     expect(screen.queryByText("Frontend Developer")).toBeNull();
+  });
+  it("says why careers are recommended: the level and interest they chose (PRD FR-11)", async () => {
+    useSession.setState({ level: "recent-graduate", interest: "software" });
+    await renderAt("/careers");
+
+    const reason = await screen.findByText(/Recommended because they match your level/);
+    expect(reason.textContent).toContain("Recent graduate");
+    expect(reason.textContent).toContain("Software");
+  });
+
+  it("names only the interest when no level was chosen", async () => {
+    useSession.setState({ interest: "software" });
+    await renderAt("/careers");
+
+    const reason = await screen.findByText(/Recommended because they match your interest/);
+    expect(reason.textContent).toContain("Software");
+    expect(reason.textContent).not.toContain("level");
+  });
+
+  it("lets them leave the recommendation for every career", async () => {
+    useSession.setState({ level: "recent-graduate", interest: "software" });
+    await renderAt("/careers");
+
+    await userEvent.click(await screen.findByRole("button", { name: "see all careers" }));
+
+    expect(screen.queryByText(/Recommended because/)).toBeNull();
   });
 });

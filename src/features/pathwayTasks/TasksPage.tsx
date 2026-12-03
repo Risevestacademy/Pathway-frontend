@@ -4,9 +4,11 @@ import { StateMessage } from "../../components/ui/StateMessage";
 import { BackLinkTo } from "../skillCheck/components/BackLink";
 import { TasksScreen } from "./TasksScreen";
 import { usePathwayTasks } from "./usePathwayTasks";
+import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 /** A career's practice tasks, with their own loading, error and empty states. */
 export function TasksPage({ careerId }: { careerId: string }) {
+  usePageTitle("Tasks · My Pathway");
   const { state, retry } = usePathwayTasks(careerId);
 
   if (state.kind === "ready") {

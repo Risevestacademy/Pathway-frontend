@@ -27,4 +27,16 @@ describe("AnswerToggle", () => {
     render(<AnswerToggle skillId="html" skillName="HTML" value="HAVE" onChange={() => {}} />);
     expect(screen.getByRole<HTMLInputElement>("radio", { name: "Have" }).checked).toBe(true);
   });
+
+  it("marks the chosen answer with a check and an outline, not just a tint", () => {
+    const { container } = render(
+      <AnswerToggle skillId="html" skillName="HTML" value="NOT_SURE" onChange={() => {}} />,
+    );
+    const checks = Array.from(container.querySelectorAll("svg"));
+    const visible = checks.filter((check) => !check.classList.contains("invisible"));
+    expect(checks).toHaveLength(3);
+    expect(visible).toHaveLength(1);
+    expect(visible[0].parentElement?.textContent).toBe("Not sure");
+    expect(visible[0].parentElement?.className).toContain("ring-current");
+  });
 });

@@ -8,7 +8,7 @@ import {
 } from "@tanstack/react-router";
 import { routeTree } from "@/routeTree.gen";
 import { useAuthStore } from "@/lib/stores/authStore";
-import { details, list, pathways } from "./fixtures/careersApi.fixture";
+import { comparisonFor, details, list, pathways } from "./fixtures/careersApi.fixture";
 import { testQueryClient } from "./renderWithRouter";
 import type { NotificationPreference } from "@/features/settings/settings.types";
 
@@ -26,6 +26,11 @@ configure({ asyncUtilTimeout: 60_000 });
 export function apiHandlers() {
   return [
     http.get("*/careers", () => HttpResponse.json({ items: list })),
+    // Before /careers/:id, which would otherwise take "compare" as an id.
+    http.get("*/careers/compare", ({ request }) => {
+      const [first = "", second = ""] = (new URL(request.url).searchParams.get("ids") ?? "").split(",");
+      return HttpResponse.json(comparisonFor(first, second));
+    }),
     http.get("*/careers/:id", ({ params }) => {
       const detail = details[params.id as keyof typeof details];
       return detail

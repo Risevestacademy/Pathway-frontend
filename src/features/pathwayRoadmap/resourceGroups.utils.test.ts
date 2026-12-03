@@ -68,7 +68,8 @@ describe("buildResourceGroups", () => {
       provider: "Acme",
       kind: "video",
       url: "https://example.com/a",
-      costLabel: "Course: free",
+      // Only a course says "Course:"; a video is just "Free".
+      costLabel: "Free",
     });
   });
 

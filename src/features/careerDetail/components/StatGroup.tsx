@@ -1,22 +1,39 @@
 import { groupByGeo } from "../careerDetail.utils";
 import type { Statistic } from "@/types/career.types";
 import { MapPin } from "lucide-react";
-import { StatCard } from "./StatCard";
+import { Card } from "@/components/ui/Card";
+import { StatCard, Unavailable } from "./StatCard";
 
 export default function StatGroup({
   title,
   stats,
+  emptyText,
 }: {
   title: string;
   stats: Statistic[];
+  /** Shown when there are no figures, so the group says so instead of disappearing. */
+  emptyText: string;
 }) {
-  if (stats.length === 0) return null;
+  const heading = (
+    <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-ink-subtle">
+      {title}
+    </h3>
+  );
+  if (stats.length === 0) {
+    return (
+      <div>
+        {heading}
+        <Card className="flex items-center gap-2 p-4 text-sm text-ink-muted">
+          <Unavailable what={title.toLowerCase()} />
+          {emptyText}
+        </Card>
+      </div>
+    );
+  }
   const byGeo = groupByGeo(stats);
   return (
     <div>
-      <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-ink-subtle">
-        {title}
-      </h3>
+      {heading}
       <div className="grid gap-5">
         {[...byGeo].map(([geo, list]) => (
           <div key={geo}>

@@ -36,7 +36,7 @@ describe("ActivityHeatmap", () => {
       />,
     );
 
-    expect(screen.getByRole("img", { name: "7 activities in the last year" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "7 activities on 2 days in the last year" })).toBeTruthy();
     const levels = Array.from(container.querySelectorAll("[data-cell][data-date]")).map((cell) => [
       cell.getAttribute("data-date"),
       cell.getAttribute("data-level"),
@@ -55,6 +55,6 @@ describe("ActivityHeatmap", () => {
       />,
     );
 
-    expect(screen.getByRole("img", { name: "1 activity in the last year" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "1 activity on 1 day in the last year" })).toBeTruthy();
   });
 });

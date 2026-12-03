@@ -25,6 +25,10 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock("../../skillCheck/components/BackLink", () => ({
   BackLinkTo: ({ label, to }: { label: string; to: string }) => <a href={to}>{label}</a>,
 }));
+// The step the server suggests after completing each one. By default the following step.
+const FOLLOWING: Record<string, string | null> = { s1: "s3", s3: "s5", s5: null };
+let serverNext: Record<string, string | null> = { ...FOLLOWING };
+
 vi.mock("./ResourceStepCard", () => ({
   ResourceStepCard: ({
     group,
@@ -33,11 +37,11 @@ vi.mock("./ResourceStepCard", () => ({
   }: {
     group: ResourceGroup;
     status: string | null;
-    onStepCompleted?: () => void;
+    onStepCompleted?: (nextStepId: string | null) => void;
   }) => (
     <>
       <section aria-label={`step ${group.number}`}>{`${group.title} [${status ?? "untracked"}]`}</section>
-      <button type="button" onClick={onStepCompleted}>
+      <button type="button" onClick={() => onStepCompleted?.(serverNext[group.stepId] ?? null)}>
         mark complete
       </button>
     </>
@@ -131,6 +135,7 @@ afterEach(() => {
   unsavedIds = [];
   notTracking = false;
   tickedIds = [];
+  serverNext = { ...FOLLOWING };
 });
 
 const resource = (id: string) => ({
@@ -341,6 +346,26 @@ describe("ResourcesScreen", () => {
       expect(screen.queryByRole("dialog")).toBeNull();
       expect(cards()).toEqual(["Get comfortable in Figma [untracked]"]);
       expect(steps().getByRole("button", { name: /Step 3/ }).getAttribute("aria-current")).toBe("true");
+    });
+
+    it("goes to the step the server suggests, which isn't always the following one", () => {
+      // E.g. step 3 is already done, so after step 1 the server suggests step 5.
+      serverNext = { ...FOLLOWING, s1: "s5" };
+      screenOf();
+      complete();
+
+      fireEvent.click(dialog().getByRole("button", { name: "go next" }));
+
+      expect(cards()).toEqual(["Only paid [untracked]"]);
+      expect(steps().getByRole("button", { name: /Step 5/ }).getAttribute("aria-current")).toBe("true");
+    });
+
+    it("offers no next step when the server says every step is done", () => {
+      serverNext = { ...FOLLOWING, s1: null };
+      screenOf();
+      complete();
+
+      expect(dialog().getByText("no next step")).toBeTruthy();
     });
 
     it("stays on the same step when they choose to stay", () => {

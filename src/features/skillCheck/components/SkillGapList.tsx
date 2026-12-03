@@ -1,7 +1,9 @@
+import { Link } from "@tanstack/react-router";
 import type { SkillGap } from "../skillCheck.types";
 import { Tag } from "./Tag";
 
-export function SkillGapList({ gaps }: { gaps: SkillGap[] }) {
+/** The skills marked Not yet or Not sure, each linking to the step that teaches it. */
+export function SkillGapList({ careerId, gaps }: { careerId: string; gaps: SkillGap[] }) {
   return (
     <section
       aria-labelledby="gaps-title"
@@ -39,9 +41,15 @@ export function SkillGapList({ gaps }: { gaps: SkillGap[] }) {
                     {gap.answer === "DONT_HAVE" ? "Not yet" : "Not sure"}
                   </Tag>
                 </p>
-                <p className="text-sm leading-5 font-medium text-brand-600">
+                {/* Skill Check covers the active pathway, so its resources page is always theirs to open. */}
+                <Link
+                  to="/my-pathway/$careerId/resources"
+                  params={{ careerId }}
+                  search={{ step: gap.step.id }}
+                  className="focus-ring w-fit rounded text-sm leading-5 font-medium text-brand-600 underline underline-offset-2 hover:text-brand-700"
+                >
                   Step {gap.step.order} · {gap.step.title}
-                </p>
+                </Link>
               </div>
             </li>
           ))}

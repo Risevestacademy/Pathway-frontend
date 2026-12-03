@@ -5,6 +5,7 @@ import {
   CAREER_ICONS,
   careerIconKey,
   experienceLabel,
+  growthLabel,
   matchesQuery,
   payBasisLabel,
   projectionGeometry,
@@ -50,10 +51,15 @@ describe("audienceLabel", () => {
 describe("labels", () => {
   it("formats pay basis and experience", () => {
     expect(payBasisLabel("gross")).toBe("Gross (before tax)");
-    expect(payBasisLabel("unspecified")).toBeNull();
+    expect(payBasisLabel("unspecified")).toBe("Gross/net unspecified");
     expect(experienceLabel("entry-level")).toBe("Entry-level");
     expect(experienceLabel("all experience levels")).toBe("All experience levels");
-    expect(experienceLabel(undefined)).toBeNull();
+    expect(experienceLabel(undefined)).toBe("Experience level unspecified");
+  });
+
+  it("names the years of a growth projection, or none when the source gives none", () => {
+    expect(growthLabel({ base: 2023, projected: 2033 })).toBe("Projected employment growth, 2023–2033");
+    expect(growthLabel(undefined)).toBe("Projected employment growth");
   });
 });
 

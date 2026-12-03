@@ -186,7 +186,19 @@ describe("buildOverview: a saved pathway that isn't the active one", () => {
     expect(view.steps.map((s) => s.status)).toEqual(["NOT_STARTED", "NOT_STARTED", "NOT_STARTED"]);
   });
 
-  it("puts the step after the completed ones up next, as the pathway's card does", () => {
+  it("puts the step the server suggests up next, even when it isn't the step after those completed", () => {
+    // Steps 2 and 3 done, step 1 still open: the server suggests step 1, not a guess of step 3.
+    const view = buildOverview(three, { ...inactive, nextStepId: "s1" });
+
+    expect(view.nextStepId).toBe("s1");
+    expect(view.upNext?.id).toBe("s1");
+  });
+
+  it("has nothing up next once the server says every step is done", () => {
+    expect(buildOverview(three, { ...inactive, nextStepId: null }).upNext).toBeNull();
+  });
+
+  it("falls back to the step after the completed ones when the server's suggestion couldn't load", () => {
     expect(buildOverview(three, inactive).upNext?.id).toBe("s3");
   });
 });

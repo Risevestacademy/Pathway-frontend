@@ -72,7 +72,7 @@ export function Unavailable({ what = "value" }: { what?: string }) {
 function SalaryTags({ stat }: { stat: SalaryMedianStat | SalaryRangeStat }) {
   return (
     <>
-      <Badge>{stat.currency}</Badge>
+      <Badge>{stat.currency || "Currency unspecified"}</Badge>
       <Badge>{payPeriodLabel[stat.payPeriod]}</Badge>
       <Badge>
         {stat.basis === "unspecified"
@@ -81,7 +81,7 @@ function SalaryTags({ stat }: { stat: SalaryMedianStat | SalaryRangeStat }) {
             ? "Gross (before tax)"
             : "Net (after tax)"}
       </Badge>
-      <Badge tone="info">{stat.experienceLevel ?? "unspecified"}</Badge>
+      <Badge tone="info">{stat.experienceLevel ?? "Experience level unspecified"}</Badge>
     </>
   );
 }
@@ -94,14 +94,16 @@ function MedianCard({ stat }: { stat: SalaryMedianStat }) {
       </p>
       {stat.value == null ? (
         <div className="mt-1">
-          <Unavailable what="median salary" />
+          <Unavailable what={stat.currency ? "median salary" : "currency"} />
         </div>
       ) : (
         <p className="font-display text-2xl font-semibold tabular-nums">
           {formatMoney(stat.value, stat.currency)}
-          <span className="ml-1 text-sm font-normal text-ink-muted">
-            /{stat.payPeriod}
-          </span>
+          {stat.payPeriod !== "unspecified" && (
+            <span className="ml-1 text-sm font-normal text-ink-muted">
+              /{stat.payPeriod}
+            </span>
+          )}
         </p>
       )}
     </Shell>
@@ -116,7 +118,7 @@ function RangeCard({ stat }: { stat: SalaryRangeStat }) {
       </p>
       {b.value == null ? (
         <div className="mt-1">
-          <Unavailable what={b.label} />
+          <Unavailable what={stat.currency ? b.label : "currency"} />
         </div>
       ) : (
         <p className="font-display text-xl font-semibold tabular-nums">

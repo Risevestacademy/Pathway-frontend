@@ -2,7 +2,7 @@ import inputIcon from "@/assets/icons/input-icon.svg";
 import { Button } from "@/components/ui/Button";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { Eye, EyeOff } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { PasswordResetError } from "@/lib/api/auth.api";
 import { validatePasswordMatch } from "@/lib/validation/auth.schema";
 import { useConfirmResetPassword } from "../hooks/useResetPassword";
@@ -20,6 +20,9 @@ export default function InputPassword({
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [error, setError] = useState<string[]>([]);
+  const errorId = useId();
+  const errorProps =
+    error.length > 0 ? { "aria-invalid": true, "aria-describedby": errorId } : {};
 
   const { mutate: confirmResetPassword, isPending } = useConfirmResetPassword();
 
@@ -78,7 +81,7 @@ export default function InputPassword({
   };
 
   return (
-    <div className="w-93.75 flex flex-col items-center text-center font-display animate-in fade-in slide-in-from-bottom-3 duration-500 ease-out motion-reduce:animate-none">
+    <div className="w-full max-w-93.75 flex flex-col items-center text-center font-display animate-in fade-in slide-in-from-bottom-3 duration-500 ease-out motion-reduce:animate-none">
       <img alt="" src={inputIcon} />
       <div className="flex flex-col gap-2 pt-4 pb-7">
         <h1 className="text-heading">Reset Password</h1>
@@ -94,6 +97,7 @@ export default function InputPassword({
               type={showPassword ? "text" : "password"}
               name="password"
               aria-label="Password"
+              {...errorProps}
               placeholder="Password"
               onChange={handleChange1}
               autoComplete="new-password"
@@ -118,6 +122,7 @@ export default function InputPassword({
                 type={showConfirmation ? "text" : "password"}
                 name="confirm-password"
                 aria-label="Confirm password"
+                {...errorProps}
                 placeholder="Confirm password"
                 onChange={handleChange2}
                 autoComplete="new-password"
@@ -141,9 +146,9 @@ export default function InputPassword({
               </button>
             </div>
             {error.length > 0 && (
-              <ul className="text-danger-600 text-sm text-left">
+              <ul id={errorId} role="alert" className="text-danger-600 text-sm text-left">
                 {error.map((message, index) => (
-                  <li role="alert" key={`${message}-${index}`}>
+                  <li key={`${message}-${index}`}>
                     {message}
                   </li>
                 ))}

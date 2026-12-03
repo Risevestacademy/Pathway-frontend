@@ -84,6 +84,7 @@ describe("ResourceDetailPage", () => {
         description: null,
         outcomes: [],
         usageNote: null,
+        rationale: null,
         lastChecked: "2026-09-12",
         estimatedWeeks: 1,
         nextTask: null,

@@ -37,8 +37,6 @@ export function OverviewHero({
       </div>
 
       <dl
-        role="group"
-        aria-label="Roadmap size"
         className="relative flex min-w-40 items-stretch justify-center gap-6 rounded-2xl bg-surface px-8 py-5 shadow-card"
       >
         {stageCount !== undefined && (

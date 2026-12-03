@@ -58,7 +58,7 @@ export function ReviewDetailPage({ reviewId }: { reviewId: string }) {
 
   if (!review) {
     return (
-      <main className="flex flex-1 flex-col gap-6 px-page-mobile py-6 sm:px-page-tablet lg:p-8">
+      <main id="main-content" className="flex flex-1 flex-col gap-6 px-page-mobile py-6 sm:px-page-tablet lg:p-8">
         <BackButton />
         <StateMessage
           kind="no-match"
@@ -90,7 +90,7 @@ export function ReviewDetailPage({ reviewId }: { reviewId: string }) {
   };
 
   return (
-    <main className="flex flex-1 flex-col gap-6 px-page-mobile py-6 sm:px-page-tablet lg:p-8">
+    <main id="main-content" className="flex flex-1 flex-col gap-6 px-page-mobile py-6 sm:px-page-tablet lg:p-8">
       <BackButton />
 
       <div className="flex flex-wrap items-start justify-between gap-4">

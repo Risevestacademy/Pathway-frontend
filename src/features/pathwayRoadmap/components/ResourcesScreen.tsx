@@ -17,6 +17,27 @@ import { SaveFailedBanner } from "./SaveFailedBanner";
 import { ResourceSectionNav } from "./ResourceSectionNav";
 import { ResourceStepCard } from "./ResourceStepCard";
 import { StepCompleteDialog } from "./StepCompleteDialog";
+import { focusElement } from "@/lib/a11y/useFocusFallback";
+
+/**
+ * The button that opened the step-complete dialog is replaced by "Undo" while
+ * it's open, so the dialog can't hand focus back to it. Once it has closed, put
+ * focus on the heading of the step the user is going to: the one just completed,
+ * or the next one.
+ */
+function focusStepAfterDialog(stepId: string | null | undefined) {
+  // After the dialog's own focus handling, which runs on a timeout.
+  window.setTimeout(() =>
+    requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (!stepId || (active && active !== document.body && active.isConnected)) return;
+      const card = document.querySelector<HTMLElement>(`[data-step-id="${stepId}"]`);
+      const headingId = card?.getAttribute("aria-labelledby");
+      const target = (headingId && document.getElementById(headingId)) || card;
+      if (target) focusElement(target);
+    }),
+  );
+}
 
 /**
  * One career's pathway resources: the stages down the side, and the one picked
@@ -57,12 +78,16 @@ export function ResourcesScreen({
   const { countTicked, isTicked, unsaved, notTracking, retry } = useResourceTicks(careerId);
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [completedStepId, setCompletedStepId] = useState<string | null>(null);
+  // The step the server suggests after that one: the earliest incomplete step, or the
+  // earliest at or after their starting point. Not simply the following step.
+  const [suggestedNextId, setSuggestedNextId] = useState<string | null>(null);
   const [celebrating, setCelebrating] = useState(false);
   const stopCelebrating = useCallback(() => setCelebrating(false), []);
 
   // Marking a step complete is worth a little celebration: confetti, and a chime.
-  const stepCompleted = (stepId: string) => {
+  const stepCompleted = (stepId: string, nextStepId: string | null) => {
     setCompletedStepId(stepId);
+    setSuggestedNextId(nextStepId);
     setCelebrating(true);
     playStepCompleteSound();
   };
@@ -92,7 +117,10 @@ export function ResourcesScreen({
 
   const completedIndex = groups.findIndex((group) => group.stepId === completedStepId);
   const completed = completedIndex === -1 ? null : groups[completedIndex];
-  const next = completedIndex === -1 ? undefined : groups[completedIndex + 1];
+  const next =
+    completedIndex === -1 || suggestedNextId === null
+      ? undefined
+      : groups.find((group) => group.stepId === suggestedNextId);
 
   const grouped = sections.some((section) => section.stageId !== null);
 
@@ -154,7 +182,7 @@ export function ResourcesScreen({
                   careerId={careerId}
                   group={group}
                   status={statuses ? getStepStatus(statuses, group.stepId) : null}
-                  onStepCompleted={() => stepCompleted(group.stepId)}
+                  onStepCompleted={(nextStepId) => stepCompleted(group.stepId, nextStepId)}
                 />
                 <PaidCoursesCard
                   careerId={careerId}
@@ -181,7 +209,9 @@ export function ResourcesScreen({
         <StepCompleteDialog
           open
           onOpenChange={(open) => {
-            if (!open) setCompletedStepId(null);
+            if (open) return;
+            setCompletedStepId(null);
+            focusStepAfterDialog(completedStepId);
           }}
           step={{ number: completed.number, title: completed.title }}
           resources={completed.resources.map((resource) => ({
@@ -198,6 +228,7 @@ export function ResourcesScreen({
               : undefined;
             if (home) setPickedId(home.id);
             setCompletedStepId(null);
+            focusStepAfterDialog(next?.stepId ?? completedStepId);
           }}
         />
       )}
