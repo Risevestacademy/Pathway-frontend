@@ -10,10 +10,6 @@ import type {
   CreateCareerInput,
   CreatedCareer,
 } from "../../features/admin/adminCareers.types";
-import type {
-  CareerRevisionSnapshot,
-  SavedRevision,
-} from "../../features/admin/careerRevision.types";
 
 function getDeleteError(error: unknown): Error {
   const status = isAxiosError(error) ? error.response?.status : undefined;
@@ -46,100 +42,6 @@ export async function deleteAdminCareer(id: string): Promise<void> {
     await api.delete(`/admin/careers/${id}`);
   } catch (error) {
     throw getDeleteError(error);
-  }
-}
-
-/** An error from saving a revision, with what the server said about a bad snapshot. */
-export class RevisionSaveError extends Error {
-  /** The server's code, e.g. INVALID_SNAPSHOT, REVISION_IN_REVIEW or CAREER_RETIRED. */
-  readonly code?: string;
-  /** For INVALID_SNAPSHOT: what is wrong with the snapshot. */
-  readonly problems: string[];
-  /** For REVISION_IN_REVIEW: the revision that has to be recalled first. */
-  readonly revisionId?: string;
-
-  constructor(
-    message: string,
-    extra: { code?: string; problems?: string[]; revisionId?: string } = {},
-  ) {
-    super(message);
-    this.name = "RevisionSaveError";
-    this.code = extra.code;
-    this.problems = extra.problems ?? [];
-    this.revisionId = extra.revisionId;
-  }
-}
-
-function getRevisionError(error: unknown): RevisionSaveError {
-  const status = isAxiosError(error) ? error.response?.status : undefined;
-  const body = (isAxiosError(error) ? error.response?.data : undefined) as
-    | { code?: unknown; details?: { problems?: unknown; revisionId?: unknown } }
-    | undefined;
-  const code = typeof body?.code === "string" ? body.code : undefined;
-  const problems = Array.isArray(body?.details?.problems)
-    ? body.details.problems.filter((p): p is string => typeof p === "string")
-    : [];
-  const revisionId =
-    typeof body?.details?.revisionId === "string" ? body.details.revisionId : undefined;
-
-  switch (status) {
-    case 400:
-      return new RevisionSaveError(
-        code === "INVALID_SNAPSHOT"
-          ? "Some parts of this career don’t add up. Fix them and save again."
-          : "Check the career details and try again.",
-        { code, problems },
-      );
-    case 401:
-      return new RevisionSaveError("Your session has expired. Sign in again to save.", { code });
-    case 403:
-      return new RevisionSaveError("Only editors and above can save changes.", { code });
-    case 404:
-      return new RevisionSaveError("This draft or its career no longer exists.", { code });
-    case 409:
-      // Only the documented codes get a specific message; anything else is generic.
-      if (code === "REVISION_IN_REVIEW") {
-        return new RevisionSaveError("These changes are in review. Recall them before editing.", {
-          code,
-          revisionId,
-        });
-      }
-      if (code === "CAREER_RETIRED") {
-        return new RevisionSaveError("This career is retired, so it can’t be changed.", { code });
-      }
-      return new RevisionSaveError("We couldn’t save this career. Please try again.", { code });
-    default:
-      return new RevisionSaveError(
-        isAxiosError(error) && !error.response
-          ? "We couldn’t reach the server. Check your connection and try again."
-          : "We couldn’t save this career. Please try again.",
-        { code },
-      );
-  }
-}
-
-/**
- * PUT /admin/revisions/{revisionId}. Editors and above. `snapshot` is the whole
- * proposed career and replaces the stored one; it is not a patch. A revision in
- * review is not edited (409): recall it first.
- *
- * `revisionId` is the open draft's id, which the server returns when the career
- * is created and on each save. The API text also says this call can open a
- * revision when none exists, which a path that takes a revision id can't do:
- * confirm with the backend how the first revision for an existing career is made.
- */
-export async function saveCareerRevision(
-  revisionId: string,
-  snapshot: CareerRevisionSnapshot,
-): Promise<SavedRevision> {
-  try {
-    const { data } = await api.put<SavedRevision | { data: SavedRevision }>(
-      `/admin/revisions/${encodeURIComponent(revisionId)}`,
-      snapshot,
-    );
-    return "data" in data ? data.data : data;
-  } catch (error) {
-    throw getRevisionError(error);
   }
 }
 
