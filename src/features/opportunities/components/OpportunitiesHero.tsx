@@ -91,7 +91,7 @@ export default function OpportunitiesHero({
           }}
           disabled
           aria-label="Filter"
-          className="flex gap-2 items-center text-base leading-6 py-4.5 px-6 rounded-[14px]"
+          className="hidden! min-[425px]:flex! gap-2 items-center text-base leading-6 py-4.5 px-6 rounded-[14px]"
         >
           {" "}
           <ListFilter className="w-4 h-4" />{" "}
