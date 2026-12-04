@@ -5,6 +5,8 @@ import type {
 } from "../opportunities.type";
 import OpportunityCard from "./OpportunityCard";
 import briefcaseIcon from "@/assets/icons/briefcase-icon.svg";
+import { useGetNotified } from "@/features/opportunities/hooks/useNotify";
+import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 
 export default function Opportunities({
   opportunities,
@@ -17,6 +19,8 @@ export default function Opportunities({
   isSaved: boolean;
   setActive: (activeType: "ALL" | "SAVED" | OpportunityType) => void;
 }) {
+  const getNotified = useGetNotified();
+
   return (
     <section
       className={isPlaceholderData ? "pointer-events-none opacity-60" : ""}
@@ -54,9 +58,27 @@ export default function Opportunities({
                 View all opportunities
               </Button>
             ) : (
-              <Button className="w-full" disabled>
-                Get notified of new roles (coming soon)
-              </Button>
+              <div className="flex flex-col gap-1">
+                <Button
+                  className="w-full"
+                  onClick={() => getNotified.mutate()}
+                  disabled={getNotified.isPending}
+                >
+                  {getNotified.isPending ? (
+                    <>
+                      Updating preference...{" "}
+                      <LoadingSpinner className="size-4" />
+                    </>
+                  ) : (
+                    "Get notified of new roles"
+                  )}
+                </Button>
+                {getNotified.isError && (
+                  <p className="text-red-500 text-sm mt-2">
+                    Something went wrong. Please try again.
+                  </p>
+                )}
+              </div>
             )}
           </div>
         </div>
