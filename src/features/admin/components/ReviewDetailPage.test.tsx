@@ -133,7 +133,7 @@ describe("ReviewDetailPage changes", () => {
     await ready();
 
     expect(screen.getByText(/Submitted by Amaka Obi/)).toBeTruthy();
-    expect(screen.getByText("Analyst")).toBeTruthy();
+    expect(screen.getByText("Title after").nextElementSibling?.textContent).toBe("Data Analyst");
     expect(screen.getByText("SQL, Excel")).toBeTruthy();
     expect(screen.getByText("Business")).toBeTruthy();
     expect(screen.getByText("Technology")).toBeTruthy();

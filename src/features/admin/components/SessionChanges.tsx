@@ -1,5 +1,11 @@
+import { wordDiff, type DiffPart } from "../wordDiff";
 import { Banner } from "./Banner";
-import type { DiffNotice, DiffValue, SessionDiff } from "../adminSessions.types";
+import type {
+  DiffFieldChange,
+  DiffNotice,
+  DiffValue,
+  SessionDiff,
+} from "../adminSessions.types";
 
 function formatValue(value: unknown): string {
   if (value === null || value === undefined || value === "") return "—";
@@ -9,8 +15,15 @@ function formatValue(value: unknown): string {
   return String(value);
 }
 
-/** The readable name the server sends for an id, else the value itself. */
-const shown = (value: DiffValue | null, label?: string) => label ?? formatValue(value?.value);
+/**
+ * The readable name the server sends for an id, else the value itself. A value
+ * that isn't wrapped in `value` is shown as it came, never as empty.
+ */
+function shown(value: DiffValue | null, label?: string) {
+  if (label) return label;
+  const wrapped = typeof value === "object" && value !== null && "value" in value;
+  return formatValue(wrapped ? value.value : value);
+}
 
 /** "quizQuestions" or "learning_outcomes" -> "Quiz questions". */
 function sectionTitle(section: string) {
@@ -43,6 +56,50 @@ function Notices({
         </span>
       ))}
     </Banner>
+  );
+}
+
+function Marked({ parts, as: Mark }: { parts: DiffPart[]; as: "del" | "ins" }) {
+  return parts.map((part, i) =>
+    part.changed ? (
+      <Mark
+        key={i}
+        className={
+          Mark === "del"
+            ? "rounded-sm bg-danger-600/20 text-ink"
+            : "rounded-sm bg-success-600/25 no-underline"
+        }
+      >
+        {part.text}
+      </Mark>
+    ) : (
+      part.text
+    ),
+  );
+}
+
+/** One field, with the words that differ marked on each side. */
+function FieldChange({ change }: { change: DiffFieldChange }) {
+  const before = shown(change.before, change.beforeLabel);
+  const after = shown(change.after, change.afterLabel);
+  // With one side empty, everything differs and marking it says nothing.
+  const parts = before === "—" || after === "—" ? null : wordDiff(before, after);
+
+  return (
+    <dl className="grid gap-2 sm:grid-cols-2">
+      <div>
+        <dt className="text-sm text-ink-muted">{change.label} before</dt>
+        <dd className="field-control whitespace-pre-wrap text-ink-muted">
+          {parts ? <Marked parts={parts.before} as="del" /> : before}
+        </dd>
+      </div>
+      <div>
+        <dt className="text-sm text-ink-muted">{change.label} after</dt>
+        <dd className="field-control whitespace-pre-wrap text-ink">
+          {parts ? <Marked parts={parts.after} as="ins" /> : after}
+        </dd>
+      </div>
+    </dl>
   );
 }
 
@@ -83,20 +140,7 @@ export function SessionChanges({ diff }: { diff: SessionDiff }) {
             <div key={entity.entityId} className="flex flex-col gap-3">
               <h3 className="font-medium text-ink">{entity.entityTitle}</h3>
               {entity.changes.map((change) => (
-                <dl key={change.field} className="grid gap-2 sm:grid-cols-2">
-                  <div>
-                    <dt className="text-sm text-ink-muted">{change.label} before</dt>
-                    <dd className="field-control whitespace-pre-wrap text-ink-muted">
-                      {shown(change.before, change.beforeLabel)}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-sm text-ink-muted">{change.label} after</dt>
-                    <dd className="field-control whitespace-pre-wrap text-ink">
-                      {shown(change.after, change.afterLabel)}
-                    </dd>
-                  </div>
-                </dl>
+                <FieldChange key={change.field} change={change} />
               ))}
             </div>
           ))}
