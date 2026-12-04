@@ -1,25 +1,22 @@
 import { Button } from "@/components/ui/Button";
-import type {
-  OpportunitySummary,
-  OpportunityType,
-} from "../opportunities.type";
+import type { OpportunitySummary } from "../opportunities.type";
 import OpportunityCard from "./OpportunityCard";
 import briefcaseIcon from "@/assets/icons/briefcase-icon.svg";
 import { useGetNotified } from "@/features/opportunities/hooks/useNotify";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { useNavigate } from "@tanstack/react-router";
 
 export default function Opportunities({
   opportunities,
   isPlaceholderData,
   isSaved,
-  setActive,
 }: {
   opportunities: OpportunitySummary[];
   isPlaceholderData: boolean;
   isSaved: boolean;
-  setActive: (activeType: "ALL" | "SAVED" | OpportunityType) => void;
 }) {
   const getNotified = useGetNotified();
+  const navigate = useNavigate({ from: "/opportunities/" });
 
   return (
     <section
@@ -54,7 +51,16 @@ export default function Opportunities({
               </p>
             </div>
             {isSaved ? (
-              <Button className="w-full" onClick={() => setActive("ALL")}>
+              <Button
+                className="w-full"
+                onClick={() => {
+                  navigate({
+                    search: (prev) => ({ ...prev, t: undefined }),
+                    replace: true,
+                    resetScroll: false,
+                  });
+                }}
+              >
                 View all opportunities
               </Button>
             ) : (

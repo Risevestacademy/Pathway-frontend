@@ -8,6 +8,7 @@ import OpportunitiesSkeleton from "./OpportunitySkeleton";
 import type { OpportunityType } from "../opportunities.type";
 import { OpportunitiesUnknownError } from "./ErrorComponents";
 import { usePageTitle } from "@/lib/a11y/usePageTitle";
+import { getRouteApi } from "@tanstack/react-router";
 
 const TYPES: ("ALL" | "SAVED" | OpportunityType)[] = [
   "ALL",
@@ -22,9 +23,11 @@ const TYPES: ("ALL" | "SAVED" | OpportunityType)[] = [
 
 export default function OpportunitiesPage() {
   usePageTitle("Opportunities");
-  const [activeType, setActiveType] = useState<
-    "ALL" | "SAVED" | OpportunityType
-  >("ALL");
+  const routeApi = getRouteApi("/_protected/opportunities/");
+  const tab = routeApi.useSearch({ select: (s) => s.t });
+  // const [activeType, setActiveType] = useState<
+  //   "ALL" | "SAVED" | OpportunityType
+  // >("ALL");
   const [debouncedSearch, setDebouncedSearch] = useState<string>("");
   const [searching, setSearching] = useState<boolean>(false);
   const {
@@ -33,10 +36,8 @@ export default function OpportunitiesPage() {
     isError,
     isPlaceholderData,
   } = useOpportunities({
-    ...(!searching &&
-      activeType !== "ALL" &&
-      activeType !== "SAVED" && { type: activeType }),
-    ...(!searching && activeType === "SAVED" && { saved: true }),
+    ...(!searching && tab !== "ALL" && tab !== "SAVED" && { type: tab }),
+    ...(!searching && tab === "SAVED" && { saved: true }),
     ...(searching && debouncedSearch.trim() && { search: debouncedSearch }),
   });
 
@@ -54,8 +55,7 @@ export default function OpportunitiesPage() {
         setSearching={setSearching}
         searching={searching}
         types={TYPES}
-        active={activeType}
-        setActive={setActiveType}
+        active={tab || "ALL"}
       />
 
       {isPending ? (
@@ -64,8 +64,7 @@ export default function OpportunitiesPage() {
         <Opportunities
           opportunities={opportunities}
           isPlaceholderData={isPlaceholderData}
-          isSaved={activeType === "SAVED"}
-          setActive={setActiveType}
+          isSaved={tab === "SAVED"}
         />
       )}
     </OpportunitiesFrame>

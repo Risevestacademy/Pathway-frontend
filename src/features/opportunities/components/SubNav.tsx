@@ -1,20 +1,21 @@
 import { cn } from "cn";
 import type { OpportunityType } from "../opportunities.type";
+import { useNavigate } from "@tanstack/react-router";
 
 export default function SubNav({
   types,
   active = "ALL",
-  setActive,
   setSearching,
   // search,
   searching,
 }: {
   types: ("ALL" | "SAVED" | OpportunityType)[];
   active: string;
-  setActive: (category: "ALL" | "SAVED" | OpportunityType) => void;
   setSearching: (bool: boolean) => void;
   searching: boolean;
 }) {
+  const navigate = useNavigate({ from: "/opportunities/" });
+
   return (
     <div className="flex gap-1.5 pt-8 pb-10 overflow-x-scroll scrollbar-none">
       {types.map((type, idx) => (
@@ -31,7 +32,11 @@ export default function SubNav({
               "bg-brand-100 hover:bg-brand-100 text-brand-700",
           )}
           onClick={() => {
-            setActive(type);
+            navigate({
+              search: (prev) => ({ ...prev, t: type }),
+              replace: true,
+              resetScroll: false,
+            });
             setSearching(false);
           }}
         >
