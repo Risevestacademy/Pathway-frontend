@@ -116,6 +116,9 @@ export function CareerEditorPage({
       draftSessionId={draft.sessionId}
       createdCareer={draft.createdCareer}
       stale={draft.stale}
+      onSkillsUpdated={(skills) =>
+        setStart((current) => current && { ...current, snapshot: { ...current.snapshot, skills } })
+      }
       reloadLive={async () => {
         const { data } = await career.refetch();
         if (!data) return undefined;
@@ -148,6 +151,7 @@ function CareerEditor({
   createdCareer,
   stale,
   reloadLive,
+  onSkillsUpdated,
 }: {
   row: AdminCareerRow;
   /** Missing for careers that only exist in this browser. */
@@ -155,6 +159,7 @@ function CareerEditor({
   draftSessionId: string | undefined;
   createdCareer: boolean;
   stale: boolean;
+  onSkillsUpdated: (skills: CareerSnapshot["skills"]) => void;
   /** Starts the form over from the live career, e.g. once its draft is gone. */
   reloadLive: () => Promise<CareerSnapshot | undefined>;
   initial: EditableCareer;
@@ -341,7 +346,13 @@ function CareerEditor({
         ))}
       </div>
 
-      {stale && actions.sessionId && <StaleDraftBanner sessionId={actions.sessionId} />}
+      {stale && actions.sessionId && (
+        <StaleDraftBanner
+          careerId={row.id}
+          sessionId={actions.sessionId}
+          onUpdated={onSkillsUpdated}
+        />
+      )}
 
       {saveError && (
         <Banner

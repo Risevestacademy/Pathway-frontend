@@ -285,7 +285,33 @@ describe("CareerEditorPage with a stale draft", () => {
     await waitFor(() =>
       expect(screen.queryByRole("button", { name: "Update to latest version" })).toBeNull(),
     );
-    expect(calls).toEqual(["rebase"]);
+    // The draft had no skills; it is given the live ones before it is moved up.
+    expect(calls).toEqual(["save", "rebase"]);
+    const live = [{ skillId: "skill-1", importance: "NICE_TO_HAVE" }];
+    expect(saved!.changes[0].snapshot.skills).toEqual(live);
+    expect(saved!.changes[0].snapshot.career.title).toBe("Quality Engineer");
     expect((await title()).value).toBe("Quality Engineer");
+
+    // Later saves keep them too.
+    saved = null;
+    await userEvent.type(await title(), " II");
+    await click("Save draft");
+    await waitFor(() => expect(saved?.changes[0].snapshot.skills).toEqual(live));
+  });
+
+  it("stays stale when the live skills can’t be saved into the draft", async () => {
+    serve({ draft: "Quality Engineer", stale: true });
+    server.use(
+      http.post("*/admin/sessions/ses-1/draft", () => HttpResponse.json({}, { status: 500 })),
+    );
+    renderPage();
+    await title();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Update to latest version" }),
+    );
+
+    expect(await screen.findByText(/couldn’t save your draft/)).toBeTruthy();
+    expect(calls).toEqual([]);
   });
 });

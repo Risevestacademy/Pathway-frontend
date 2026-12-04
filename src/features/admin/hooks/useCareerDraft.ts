@@ -1,7 +1,11 @@
 import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { fetchAdminCareer } from "../../../lib/api/adminCareers.api";
+import { fetchSessionSnapshots } from "../../../lib/api/adminSessions.api";
 import type { CareerSnapshot } from "../careerBasics";
 import {
   useOpenDraftSession,
+  useRebaseEditSession,
   useSessionDiff,
   useSaveSessionDraft,
   useSessionSnapshots,
@@ -34,6 +38,40 @@ export function useCareerDraft(careerId: string | undefined) {
   };
 }
 
+const careerChange = (careerId: string, snapshot: CareerSnapshot) => ({
+  contentType: "CAREER" as const,
+  contentId: careerId,
+  snapshot: snapshot as unknown as Record<string, unknown>,
+});
+
+/**
+ * Moves a stale career draft onto the live version. Skills can't be edited here,
+ * so the draft first takes the live ones, or publishing it would put old ones
+ * back. Saving before rebasing means a failure leaves the draft stale, to retry.
+ * Resolves to those skills.
+ */
+export function useUpdateCareerDraft(careerId: string) {
+  const saveDraft = useSaveSessionDraft();
+  const rebase = useRebaseEditSession();
+
+  return useMutation({
+    mutationFn: async (sessionId: string) => {
+      const [live, saved] = await Promise.all([
+        fetchAdminCareer(careerId),
+        fetchSessionSnapshots(sessionId),
+      ]);
+      const { skills } = live.snapshot;
+      const draft = saved.find((s) => s.contentType === "CAREER")?.snapshot;
+      if (draft) {
+        const snapshot = { ...(draft as unknown as CareerSnapshot), skills };
+        await saveDraft.mutateAsync({ sessionId, changes: [careerChange(careerId, snapshot)] });
+      }
+      await rebase.mutateAsync(sessionId);
+      return skills;
+    },
+  });
+}
+
 /** Saves and submits a career draft, opening the session on the first save. */
 export function useCareerDraftActions(careerId: string, openSessionId: string | undefined) {
   const start = useStartEditSession();
@@ -56,13 +94,7 @@ export function useCareerDraftActions(careerId: string, openSessionId: string | 
     const id = await open();
     const { validation } = await saveDraft.mutateAsync({
       sessionId: id,
-      changes: [
-        {
-          contentType: "CAREER",
-          contentId: careerId,
-          snapshot: snapshot as unknown as Record<string, unknown>,
-        },
-      ],
+      changes: [careerChange(careerId, snapshot)],
     });
     return { sessionId: id, problems: validation.flatMap((v) => v.problems) };
   };
