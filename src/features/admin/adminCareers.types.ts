@@ -119,4 +119,6 @@ export interface AdminCareerView {
   pathway: import("../../lib/api/pathways.api").CareerPathwayDto["pathway"] | null;
   /** The live version, which a new revision is based on. */
   version: number;
+  /** The live career as an edit session snapshots it. */
+  snapshot: import("./careerBasics").CareerSnapshot;
 }

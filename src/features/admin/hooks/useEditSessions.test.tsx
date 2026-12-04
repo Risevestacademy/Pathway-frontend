@@ -401,9 +401,9 @@ describe("useSaveSessionDraft", () => {
       { ...stepChange, revisionId: "rev-1", updatedAt: "2026-10-30T12:00:00.000Z" } as SessionChange,
     ]);
     seedCache();
-    const { result } = renderHook(() => useSaveSessionDraft("ses-1"), { wrapper });
+    const { result } = renderHook(() => useSaveSessionDraft(), { wrapper });
 
-    act(() => result.current.mutate({ changes: [resourceChange] }));
+    act(() => result.current.mutate({ sessionId: "ses-1", changes: [resourceChange] }));
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(store.saved).toEqual([stepChange, resourceChange]);
@@ -413,9 +413,9 @@ describe("useSaveSessionDraft", () => {
 
   it("removes the changes that were taken back", async () => {
     const store = draftServer([stepChange, resourceChange]);
-    const { result } = renderHook(() => useSaveSessionDraft("ses-1"), { wrapper });
+    const { result } = renderHook(() => useSaveSessionDraft(), { wrapper });
 
-    act(() => result.current.mutate({ changes: [], drop: [stepChange] }));
+    act(() => result.current.mutate({ sessionId: "ses-1", changes: [], drop: [stepChange] }));
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(store.saved).toEqual([resourceChange]);
@@ -423,11 +423,11 @@ describe("useSaveSessionDraft", () => {
 
   it("keeps both of two saves made in quick succession", async () => {
     const store = draftServer([]);
-    const { result } = renderHook(() => useSaveSessionDraft("ses-1"), { wrapper });
+    const { result } = renderHook(() => useSaveSessionDraft(), { wrapper });
 
     act(() => {
-      result.current.mutate({ changes: [stepChange] });
-      result.current.mutate({ changes: [resourceChange] });
+      result.current.mutate({ sessionId: "ses-1", changes: [stepChange] });
+      result.current.mutate({ sessionId: "ses-1", changes: [resourceChange] });
     });
 
     await waitFor(() => expect(store.saves).toBe(2));
@@ -439,9 +439,9 @@ describe("useSaveSessionDraft", () => {
     server.use(
       http.get("*/admin/sessions/ses-1/snapshots", () => HttpResponse.json({}, { status: 500 })),
     );
-    const { result } = renderHook(() => useSaveSessionDraft("ses-1"), { wrapper });
+    const { result } = renderHook(() => useSaveSessionDraft(), { wrapper });
 
-    act(() => result.current.mutate({ changes: [resourceChange] }));
+    act(() => result.current.mutate({ sessionId: "ses-1", changes: [resourceChange] }));
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(store.saves).toBe(0);
@@ -473,7 +473,7 @@ describe("useSaveSessionDraft in two tabs", () => {
     const tabWrapper = ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     );
-    return renderHook(() => useSaveSessionDraft("ses-1"), { wrapper: tabWrapper }).result;
+    return renderHook(() => useSaveSessionDraft(), { wrapper: tabWrapper }).result;
   };
 
   it("keeps both tabs' changes", async () => {
@@ -483,8 +483,8 @@ describe("useSaveSessionDraft in two tabs", () => {
     const second = openTab();
 
     act(() => {
-      first.current.mutate({ changes: [stepChange] });
-      second.current.mutate({ changes: [resourceChange] });
+      first.current.mutate({ sessionId: "ses-1", changes: [stepChange] });
+      second.current.mutate({ sessionId: "ses-1", changes: [resourceChange] });
     });
 
     await waitFor(() => expect(store.saves).toBe(2));
@@ -496,7 +496,7 @@ describe("useSaveSessionDraft in two tabs", () => {
     const store = draftServer([]);
     const tab = openTab();
 
-    act(() => tab.current.mutate({ changes: [stepChange] }));
+    act(() => tab.current.mutate({ sessionId: "ses-1", changes: [stepChange] }));
 
     await waitFor(() => expect(tab.current.isSuccess).toBe(true));
     expect(store.saved).toEqual([stepChange]);

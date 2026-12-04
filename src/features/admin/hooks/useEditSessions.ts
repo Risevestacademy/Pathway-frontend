@@ -198,6 +198,7 @@ export function useSessionSnapshots(sessionId: string | undefined) {
 }
 
 interface DraftEdits {
+  sessionId: string;
   /** Only the models that were edited. */
   changes: SessionChange[];
   /** Saved changes to take back, e.g. a model returned to its live values. */
@@ -217,12 +218,12 @@ function withDraftLock<T>(sessionId: string, task: () => Promise<T>): Promise<T>
  * again, because a save replaces the whole draft. Another browser or device can
  * still overwrite them: only the server could prevent that.
  */
-export function useSaveSessionDraft(sessionId: string) {
+export function useSaveSessionDraft() {
   const refresh = useRefreshSessions();
   return useMutation({
     // One at a time, so a save can't overwrite the one before it.
-    scope: { id: `session-draft-${sessionId}` },
-    mutationFn: ({ changes, drop }: DraftEdits) =>
+    scope: { id: "session-draft" },
+    mutationFn: ({ sessionId, changes, drop }: DraftEdits) =>
       withDraftLock(sessionId, async () => {
         const saved = await fetchSessionSnapshots(sessionId);
         return saveSessionDraft(sessionId, mergeChanges(saved, changes, drop));
