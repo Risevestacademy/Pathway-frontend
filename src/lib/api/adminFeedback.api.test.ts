@@ -111,18 +111,30 @@ describe("hasMorePages", () => {
 });
 
 describe("updateFeedbackStatus", () => {
-  it("patches the status and unwraps the report", async () => {
-    let body: unknown;
+  const capture = () => {
+    const sent: unknown[] = [];
     server.use(
-      http.patch("*/admin/feedback/7/status", async ({ request }) => {
-        body = await request.json();
-        return HttpResponse.json({ data: { ...item("7"), status: "RESOLVED" } });
+      http.patch("*/admin/feedback/7", async ({ request }) => {
+        sent.push(await request.json());
+        return HttpResponse.json(item("7"));
       }),
     );
+    return sent;
+  };
 
-    const updated = await updateFeedbackStatus("7", "RESOLVED");
+  it("sends a resolution when resolving, as the server requires", async () => {
+    const sent = capture();
 
-    expect(body).toEqual({ status: "RESOLVED" });
-    expect(updated.status).toBe("RESOLVED");
+    await expect(updateFeedbackStatus("7", "RESOLVED")).resolves.toMatchObject({ id: "7" });
+
+    expect(sent).toEqual([{ status: "RESOLVED", resolution: "FIXED" }]);
+  });
+
+  it("sends none otherwise, as the server refuses it", async () => {
+    const sent = capture();
+
+    await updateFeedbackStatus("7", "UNDER_REVIEW");
+
+    expect(sent).toEqual([{ status: "UNDER_REVIEW" }]);
   });
 });
