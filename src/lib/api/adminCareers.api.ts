@@ -122,6 +122,26 @@ export async function createCareerSession(input: CreateCareerInput): Promise<Edi
   }
 }
 
+/**
+ * PATCH /admin/careers/{id}/retire. Publishers and above. Hides a published
+ * career from new selection; people who saved it keep their progress.
+ */
+export async function retireAdminCareer(id: string): Promise<void> {
+  try {
+    await api.patch(`/admin/careers/${encodeURIComponent(id)}/retire`);
+  } catch (error) {
+    const status = isAxiosError(error) ? error.response?.status : undefined;
+    const messages: Record<number, string> = {
+      403: "Only publishers and admins can retire careers.",
+      404: "This career no longer exists.",
+      409: "Only a published career can be retired.",
+    };
+    throw new Error(
+      (status && messages[status]) || "We couldn’t retire this career. Please try again.",
+    );
+  }
+}
+
 export interface FetchAdminCareersParams {
   status?: AdminApiStatus;
   /** Matches the title or slug, ignoring case. */

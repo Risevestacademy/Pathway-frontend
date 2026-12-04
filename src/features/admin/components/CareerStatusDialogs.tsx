@@ -5,6 +5,7 @@ import { Dialog } from "../../../components/ui/Dialog";
 import { getPublishIssues, type AdminCareerRow } from "../admin.utils";
 import { useAdminStore } from "../adminStore";
 import { useDeleteCareer } from "../hooks/useDeleteCareer";
+import { useRetireCareer } from "../hooks/useRetireCareer";
 
 interface StatusDialogProps {
   career: AdminCareerRow | null;
@@ -103,25 +104,35 @@ export function PublishCareerDialog({ career, onClose }: StatusDialogProps) {
 }
 
 export function RetireCareerDialog({ career, onClose }: StatusDialogProps) {
-  const setStatus = useAdminStore((s) => s.setStatus);
+  const retire = useRetireCareer();
+
+  const close = () => {
+    retire.reset();
+    onClose();
+  };
 
   return (
     <Dialog
       open={career !== null}
-      onOpenChange={(open) => !open && onClose()}
+      onOpenChange={(open) => !open && close()}
       title={`Retire ${career?.title ?? ""}?`}
-      description="Learners will no longer see this career in Explore. Saved learner progress is kept."
+      description="Learners will no longer be able to select this career. Saved learner progress is kept."
     >
       {career && (
-        <Actions
-          confirmLabel="Retire career"
-          danger
-          onConfirm={() => {
-            setStatus(career.id, "retired");
-            onClose();
-          }}
-          onClose={onClose}
-        />
+        <>
+          {retire.isError && (
+            <p role="alert" className="mt-4 text-sm text-danger-700">
+              {retire.error.message}
+            </p>
+          )}
+          <Actions
+            confirmLabel={retire.isPending ? "Retiring..." : "Retire career"}
+            danger
+            disabled={retire.isPending}
+            onConfirm={() => retire.mutate(career.id, { onSuccess: close })}
+            onClose={close}
+          />
+        </>
       )}
     </Dialog>
   );
