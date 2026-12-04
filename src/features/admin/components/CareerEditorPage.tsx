@@ -32,6 +32,7 @@ import {
 import { useCareerDraft, useCareerDraftActions } from "../hooks/useCareerDraft";
 import { Banner } from "./Banner";
 import { DetailsTab } from "./DetailsTab";
+import { DiscardDraftButton, StaleDraftBanner } from "./DraftControls";
 import { HistoryTab } from "./HistoryTab";
 import { ResourcesTab } from "./ResourcesTab";
 import { RoadmapTab } from "./RoadmapTab";
@@ -113,6 +114,14 @@ export function CareerEditorPage({
       row={row}
       snapshot={started?.snapshot}
       draftSessionId={draft.sessionId}
+      createdCareer={draft.createdCareer}
+      stale={draft.stale}
+      reloadLive={async () => {
+        const { data } = await career.refetch();
+        if (!data) return undefined;
+        setStart({ careerId, snapshot: data.snapshot });
+        return data.snapshot;
+      }}
       initial={initial}
       initialTab={TABS.find((t) => t === initialTab) ?? "Details"}
       savedAt={saved?.savedAt ?? null}
@@ -136,11 +145,18 @@ function CareerEditor({
   savedAt,
   snapshot,
   draftSessionId,
+  createdCareer,
+  stale,
+  reloadLive,
 }: {
   row: AdminCareerRow;
   /** Missing for careers that only exist in this browser. */
   snapshot: CareerSnapshot | undefined;
   draftSessionId: string | undefined;
+  createdCareer: boolean;
+  stale: boolean;
+  /** Starts the form over from the live career, e.g. once its draft is gone. */
+  reloadLive: () => Promise<CareerSnapshot | undefined>;
   initial: EditableCareer;
   initialTab: Tab;
   savedAt: string | null;
@@ -217,6 +233,17 @@ function CareerEditor({
     }
   };
 
+  const discarded = async () => {
+    actions.forget();
+    const live = (await reloadLive()) ?? snapshot;
+    const next = live && toBasicsForm(live.career);
+    setBasics(next);
+    setSavedBasics(JSON.stringify(next));
+    setAttempted(false);
+    setProblems([]);
+    touched();
+  };
+
   const copyChanges = async () => {
     try {
       await navigator.clipboard.writeText(JSON.stringify({ ...form, details: basics }, null, 2));
@@ -258,7 +285,15 @@ function CareerEditor({
           </div>
         </div>
 
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
+          {actions.sessionId && (
+            <DiscardDraftButton
+              sessionId={actions.sessionId}
+              createdCareer={createdCareer}
+              disabled={actions.isPending}
+              onDiscarded={() => void discarded()}
+            />
+          )}
           {dirty ? (
             <Button isPrimary={false} disabled={actions.isPending} onClick={() => void save()}>
               Save draft
@@ -305,6 +340,8 @@ function CareerEditor({
           </button>
         ))}
       </div>
+
+      {stale && actions.sessionId && <StaleDraftBanner sessionId={actions.sessionId} />}
 
       {saveError && (
         <Banner

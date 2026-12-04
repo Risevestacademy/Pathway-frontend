@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { CareerSnapshot } from "../careerBasics";
 import {
   useOpenDraftSession,
+  useSessionDiff,
   useSaveSessionDraft,
   useSessionSnapshots,
   useStartEditSession,
@@ -16,6 +17,8 @@ export function useCareerDraft(careerId: string | undefined) {
   const draft = useOpenDraftSession("CAREER", careerId);
   const snapshots = useSessionSnapshots(draft.data?.id);
 
+  const diff = useSessionDiff(draft.data?.id);
+
   const ready = draft.isFetchedAfterMount && (!draft.data || snapshots.isFetchedAfterMount);
   const saved = snapshots.data?.find((s) => s.contentType === "CAREER");
 
@@ -23,6 +26,10 @@ export function useCareerDraft(careerId: string | undefined) {
     ready,
     isError: draft.isError || snapshots.isError,
     sessionId: draft.data?.id,
+    /** Discarding such a draft deletes the career too. */
+    createdCareer: draft.data?.createdCareer ?? false,
+    /** The live content has changed since the draft was started. */
+    stale: diff.data?.stale ?? false,
     snapshot: saved?.snapshot as unknown as CareerSnapshot | undefined,
   };
 }
@@ -68,6 +75,8 @@ export function useCareerDraftActions(careerId: string, openSessionId: string | 
 
   return {
     sessionId,
+    /** Forgets a session that no longer exists. */
+    forget: () => setStartedId(undefined),
     save,
     submit,
     isPending: start.isPending || saveDraft.isPending || submitSession.isPending,

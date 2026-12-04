@@ -7,7 +7,10 @@ import { setupServer } from "msw/node";
 import { useAdminStore } from "../adminStore";
 import { CareerEditorPage } from "./CareerEditorPage";
 
+const navigate = vi.fn();
+
 vi.mock("@tanstack/react-router", () => ({
+  useNavigate: () => navigate,
   Link: ({ children }: { children: React.ReactNode }) => <a href="/">{children}</a>,
   createLink: () => (props: { children: React.ReactNode }) => <a href="/">{props.children}</a>,
 }));
@@ -43,7 +46,8 @@ const career = {
   pathway: null,
 };
 
-const session = (status = "DRAFT") => ({
+const session = (status = "DRAFT", createdCareer = false) => ({
+  createdCareer,
   id: "ses-1",
   contextType: "CAREER",
   contextId: "career-1",
@@ -55,7 +59,13 @@ let calls: string[];
 let saved: { changes: { snapshot: { career: { title: string }; skills: unknown[] } }[] } | null;
 
 /** `draft` is the title in an already open draft, if there is one. */
-function serve({ draft }: { draft?: string } = {}) {
+function serve({
+  draft,
+  stale = false,
+  createdCareer = false,
+}: { draft?: string; stale?: boolean; createdCareer?: boolean } = {}) {
+  let open = Boolean(draft);
+  let behind = stale;
   const snapshots = draft
     ? [
         {
@@ -84,7 +94,22 @@ function serve({ draft }: { draft?: string } = {}) {
       HttpResponse.json({ items: [career], total: 1, page: 1, limit: 100 }),
     ),
     http.get("*/admin/careers/career-1", () => HttpResponse.json(career)),
-    http.get("*/admin/sessions", () => HttpResponse.json({ data: draft ? session() : null })),
+    http.get("*/admin/sessions", () =>
+      HttpResponse.json({ data: open ? session("DRAFT", createdCareer) : null }),
+    ),
+    http.get("*/admin/sessions/ses-1/diff", () =>
+      HttpResponse.json({ stale: behind, sections: [], blockers: [], advisories: [] }),
+    ),
+    http.delete("*/admin/sessions/ses-1", () => {
+      calls.push("discard");
+      open = false;
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.post("*/admin/sessions/ses-1/rebase", () => {
+      calls.push("rebase");
+      behind = false;
+      return HttpResponse.json({ sessionId: "ses-1", rebased: true, revisions: [] });
+    }),
     http.get("*/admin/sessions/ses-1/snapshots", () => HttpResponse.json({ snapshots })),
     http.post("*/admin/sessions", () => {
       calls.push("open");
@@ -103,6 +128,7 @@ function serve({ draft }: { draft?: string } = {}) {
 }
 
 beforeEach(() => {
+  navigate.mockReset();
   calls = [];
   saved = null;
   useAdminStore.getState().reset();
@@ -190,5 +216,76 @@ describe("CareerEditorPage basics", () => {
 
     expect(await screen.findByText(/already waiting/)).toBeTruthy();
     expect(calls).toEqual([]);
+  });
+});
+
+const click = (name: string) => userEvent.click(screen.getByRole("button", { name }));
+
+describe("CareerEditorPage discarding a draft", () => {
+  it("offers nothing to discard without a draft", async () => {
+    serve();
+    renderPage();
+    await title();
+
+    expect(screen.queryByRole("button", { name: "Discard draft" })).toBeNull();
+  });
+
+  it("asks first, then goes back to the live career", async () => {
+    serve({ draft: "Quality Engineer" });
+    renderPage();
+    await title();
+
+    await click("Discard draft");
+    expect(calls).toEqual([]);
+    await click("Discard");
+
+    await waitFor(async () => expect((await title()).value).toBe("QA Engineer"));
+    expect(calls).toEqual(["discard"]);
+    expect(screen.queryByRole("button", { name: "Discard draft" })).toBeNull();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("warns that a new career is deleted with its draft, and leaves", async () => {
+    serve({ draft: "Quality Engineer", createdCareer: true });
+    renderPage();
+    await title();
+
+    await click("Discard draft");
+    expect(screen.getByText(/deletes the career/)).toBeTruthy();
+    await click("Discard");
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/admin/careers" }));
+  });
+
+  it("says why it couldn’t discard", async () => {
+    serve({ draft: "Quality Engineer" });
+    server.use(
+      http.delete("*/admin/sessions/ses-1", () => HttpResponse.json({}, { status: 500 })),
+    );
+    renderPage();
+    await title();
+
+    await click("Discard draft");
+    await click("Discard");
+
+    expect(await screen.findByText(/couldn’t discard this draft/)).toBeTruthy();
+  });
+});
+
+describe("CareerEditorPage with a stale draft", () => {
+  it("updates it to the latest version, keeping the draft’s values", async () => {
+    serve({ draft: "Quality Engineer", stale: true });
+    renderPage();
+    await title();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Update to latest version" }),
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Update to latest version" })).toBeNull(),
+    );
+    expect(calls).toEqual(["rebase"]);
+    expect((await title()).value).toBe("Quality Engineer");
   });
 });
