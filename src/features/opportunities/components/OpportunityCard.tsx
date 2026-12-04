@@ -23,7 +23,7 @@ export default function OpportunityCard({
   if (opportunity.deadline) daysLeft = getDaysLeft(opportunity.deadline);
 
   return (
-    <div className="h-full rounded-2xl border p-6 border-grey-100">
+    <div className="h-full rounded-2xl border p-6 border-grey-100 shadow-card transition-shadow hover:shadow-raised">
       <div className="h-full flex flex-col gap-4">
         <div className="flex justify-between pb-3">
           <div className="w-10 h-10 flex justify-center items-center border-[0.36px] rounded-[10px] p-2">

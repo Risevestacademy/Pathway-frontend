@@ -20,7 +20,7 @@ import "./index.css";
 
 initSentry();
 
-const router = createRouter({ routeTree });
+const router = createRouter({ routeTree, scrollRestoration: true });
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -65,5 +65,8 @@ createRoot(rootElement).render(
 );
 
 if (getAnalyticsConsent() === "accepted") {
-  void initAnalytics(import.meta.env.VITE_POSTHOG_PROJECT_TOKEN, analyticsOptions);
+  void initAnalytics(
+    import.meta.env.VITE_POSTHOG_PROJECT_TOKEN,
+    analyticsOptions,
+  );
 }

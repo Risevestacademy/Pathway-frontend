@@ -36,3 +36,15 @@ export async function setSavedOpportunity(
 export async function removeSavedOpportunity(id: string) {
   await api.delete(`/opportunities/${id}/save`);
 }
+
+export async function notifyOnNewOpportunity() {
+  const { data } = await api.patch(
+    `/me/notification-preferences/NEW_OPENINGS`,
+    {
+      emailEnabled: true,
+      inAppEnabled: true,
+    },
+  );
+
+  return data;
+}
