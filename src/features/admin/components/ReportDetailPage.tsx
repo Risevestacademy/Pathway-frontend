@@ -2,6 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
 import { Badge } from "../../../components/ui/Badge";
 import { Button, LinkButton } from "../../../components/ui/Button";
+import { feedbackErrorMessage } from "../../../lib/api/adminFeedback.errors";
 import { StateMessage } from "../../../components/ui/StateMessage";
 import { dayLabel, timeLabel } from "../admin.workflow";
 import {
@@ -52,7 +53,7 @@ function ReadOnly({ label, value, multiline }: { label: string; value: string; m
 
 export function ReportDetailPage({ reportId }: { reportId: string }) {
   const navigate = useNavigate();
-  const { data, isPending, isError, refetch } = useAdminFeedback();
+  const { data, isPending, isError, error, refetch } = useAdminFeedback();
   const update = useUpdateFeedbackStatus();
   const report = data?.find((r) => r.id === reportId);
 
@@ -66,7 +67,7 @@ export function ReportDetailPage({ reportId }: { reportId: string }) {
           <StateMessage
             kind="error"
             title="Couldn’t load this report"
-            body="Check your connection and try again."
+            body={feedbackErrorMessage(error)}
             action={<Button onClick={() => void refetch()}>Try again</Button>}
           />
         ) : (
