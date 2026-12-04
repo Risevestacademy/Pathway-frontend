@@ -2,9 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Button } from "../../../components/ui/Button";
 import { Dialog } from "../../../components/ui/Dialog";
-import type { CareerSnapshotSkill } from "../careerBasics";
-import { useUpdateCareerDraft } from "../hooks/useCareerDraft";
-import { useDiscardEditSession } from "../hooks/useEditSessions";
+import { useDiscardEditSession, useRebaseEditSession } from "../hooks/useEditSessions";
 import { Banner } from "./Banner";
 
 /** Throws away the open draft, after asking. */
@@ -52,7 +50,7 @@ export function DiscardDraftButton({
         description={
           createdCareer
             ? "This draft created the career, so discarding it deletes the career too. It can’t be undone."
-            : "Your saved and unsaved changes to the details are lost, and the live version stays as it is. It can’t be undone."
+            : "Your saved and unsaved changes to the details and skills are lost, and the live version stays as it is. It can’t be undone."
         }
       >
         {discard.isError && (
@@ -78,35 +76,22 @@ export function DiscardDraftButton({
 }
 
 /** Shown when the live content has moved on from the draft. */
-export function StaleDraftBanner({
-  careerId,
-  sessionId,
-  onUpdated,
-}: {
-  careerId: string;
-  sessionId: string;
-  /** The live skills the draft now holds. */
-  onUpdated: (skills: CareerSnapshotSkill[]) => void;
-}) {
-  const update = useUpdateCareerDraft(careerId);
+export function StaleDraftBanner({ sessionId }: { sessionId: string }) {
+  const rebase = useRebaseEditSession();
 
   return (
     <Banner
       tone="danger"
       title="The live version has changed since you started this draft"
       actions={
-        <Button
-          disabled={update.isPending}
-          onClick={() => update.mutate(sessionId, { onSuccess: onUpdated })}
-        >
-          {update.isPending ? "Updating..." : "Update to latest version"}
+        <Button disabled={rebase.isPending} onClick={() => rebase.mutate(sessionId)}>
+          {rebase.isPending ? "Updating..." : "Update to latest version"}
         </Button>
       }
     >
-      You can’t submit until you update. Updating takes the live skills but doesn’t merge the
-      details: your draft’s values would replace the newer ones, so check them before you
-      submit.
-      {update.isError && <span role="alert"> {update.error.message}</span>}
+      You can’t submit until you update. Updating doesn’t merge: your draft’s details and skills
+      would replace the newer ones, so check them before you submit.
+      {rebase.isError && <span role="alert"> {rebase.error.message}</span>}
     </Banner>
   );
 }

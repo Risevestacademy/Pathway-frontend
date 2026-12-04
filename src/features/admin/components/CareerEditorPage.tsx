@@ -16,7 +16,6 @@ import {
   type EditableCareer,
   type ResourceItem,
   type RoadmapStage,
-  type SkillItem,
   type SourceItem,
 } from "../admin.editor";
 import { STATUS_LABEL, formatDate, type AdminCareerRow } from "../admin.utils";
@@ -29,6 +28,7 @@ import {
   type CareerBasicsForm,
   type CareerSnapshot,
 } from "../careerBasics";
+import { useSkillsCatalogue } from "../../skillCheck/hooks/useSkillCheck";
 import { useCareerDraft, useCareerDraftActions } from "../hooks/useCareerDraft";
 import { Banner } from "./Banner";
 import { DetailsTab } from "./DetailsTab";
@@ -116,9 +116,6 @@ export function CareerEditorPage({
       draftSessionId={draft.sessionId}
       createdCareer={draft.createdCareer}
       stale={draft.stale}
-      onSkillsUpdated={(skills) =>
-        setStart((current) => current && { ...current, snapshot: { ...current.snapshot, skills } })
-      }
       reloadLive={async () => {
         const { data } = await career.refetch();
         if (!data) return undefined;
@@ -151,7 +148,6 @@ function CareerEditor({
   createdCareer,
   stale,
   reloadLive,
-  onSkillsUpdated,
 }: {
   row: AdminCareerRow;
   /** Missing for careers that only exist in this browser. */
@@ -159,7 +155,6 @@ function CareerEditor({
   draftSessionId: string | undefined;
   createdCareer: boolean;
   stale: boolean;
-  onSkillsUpdated: (skills: CareerSnapshot["skills"]) => void;
   /** Starts the form over from the live career, e.g. once its draft is gone. */
   reloadLive: () => Promise<CareerSnapshot | undefined>;
   initial: EditableCareer;
@@ -169,7 +164,10 @@ function CareerEditor({
   const saveDraft = useAdminStore((s) => s.saveDraft);
   const actions = useCareerDraftActions(row.id, draftSessionId);
   const [basics, setBasics] = useState(() => snapshot && toBasicsForm(snapshot.career));
-  const [savedBasics, setSavedBasics] = useState(JSON.stringify(basics));
+  const [skills, setSkills] = useState(snapshot?.skills ?? []);
+  // What the server has: the details and skills share one CAREER snapshot.
+  const [savedCareer, setSavedCareer] = useState(() => JSON.stringify({ basics, skills }));
+  const catalogue = useSkillsCatalogue();
   const [saveError, setSaveError] = useState<string>();
   const [problems, setProblems] = useState<string[]>([]);
   const [tab, setTab] = useState<Tab>(initialTab);
@@ -180,12 +178,22 @@ function CareerEditor({
   const [submitted, setSubmitted] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const basicsDirty = JSON.stringify(basics) !== savedBasics;
+  const careerDirty = JSON.stringify({ basics, skills }) !== savedCareer;
   const localDirty = JSON.stringify(form) !== baseline;
-  const dirty = basicsDirty || localDirty;
+  const dirty = careerDirty || localDirty;
   const errors = basics ? validateBasics(basics) : {};
   const topics = listTopics(form.stages);
   const shownErrors = attempted ? errors : {};
+  // The roadmap is still local; it only needs the chosen skills’ ids and names.
+  const roadmapSkills = skills.map(({ skillId, importance }) => ({
+    id: skillId,
+    name: catalogue.data?.find((s) => s.id === skillId)?.name ?? "Unknown skill",
+    description: "",
+    importance: importance === "REQUIRED" ? ("required" as const) : ("nice" as const),
+    topicIds: [],
+    source: "",
+    updatedAt: null,
+  }));
 
   const touched = () => {
     setSubmitted(false);
@@ -199,7 +207,10 @@ function CareerEditor({
     setBasics((current) => current && { ...current, ...patch });
     touched();
   };
-  const editSkills = (skills: SkillItem[]) => edit({ ...form, skills });
+  const editSkills = (next: CareerSnapshot["skills"]) => {
+    setSkills(next);
+    touched();
+  };
   const editStages = (stages: RoadmapStage[]) => edit({ ...form, stages });
   const editResources = (resources: ResourceItem[]) => edit({ ...form, resources });
   const editSources = (sources: SourceItem[]) => edit({ ...form, sources });
@@ -218,14 +229,18 @@ function CareerEditor({
     setSubmitted(false);
     try {
       if (localDirty) saveLocal();
-      if (!basics || !snapshot || Object.keys(errors).length > 0) return;
+      if (!basics) return;
+      if (Object.keys(errors).length > 0) {
+        setTab("Details"); // Where the problems are shown.
+        return;
+      }
 
       let sessionId = actions.sessionId;
-      if (basicsDirty) {
-        const result = await actions.save(toCareerSnapshot(basics, snapshot.skills));
+      if (careerDirty) {
+        const result = await actions.save(toCareerSnapshot(basics, skills));
         sessionId = result.sessionId;
         setProblems(result.problems);
-        setSavedBasics(JSON.stringify(basics));
+        setSavedCareer(JSON.stringify({ basics, skills }));
         setLastSavedAt(new Date().toISOString());
       }
       if (submit && sessionId) {
@@ -241,9 +256,10 @@ function CareerEditor({
   const discarded = async () => {
     actions.forget();
     const live = (await reloadLive()) ?? snapshot;
-    const next = live && toBasicsForm(live.career);
-    setBasics(next);
-    setSavedBasics(JSON.stringify(next));
+    const next = { basics: live && toBasicsForm(live.career), skills: live?.skills ?? [] };
+    setBasics(next.basics);
+    setSkills(next.skills);
+    setSavedCareer(JSON.stringify(next));
     setAttempted(false);
     setProblems([]);
     touched();
@@ -251,7 +267,7 @@ function CareerEditor({
 
   const copyChanges = async () => {
     try {
-      await navigator.clipboard.writeText(JSON.stringify({ ...form, details: basics }, null, 2));
+      await navigator.clipboard.writeText(JSON.stringify({ ...form, details: basics, skills }, null, 2));
       setCopied(true);
     } catch {
       setCopied(false);
@@ -316,7 +332,7 @@ function CareerEditor({
             )
           )}
           <Button
-            disabled={actions.isPending || !basics || (!basicsDirty && !actions.sessionId)}
+            disabled={actions.isPending || !basics || (!careerDirty && !actions.sessionId)}
             onClick={() => void save({ submit: true })}
           >
             Submit changes for review
@@ -346,13 +362,7 @@ function CareerEditor({
         ))}
       </div>
 
-      {stale && actions.sessionId && (
-        <StaleDraftBanner
-          careerId={row.id}
-          sessionId={actions.sessionId}
-          onUpdated={onSkillsUpdated}
-        />
-      )}
+      {stale && actions.sessionId && <StaleDraftBanner sessionId={actions.sessionId} />}
 
       {saveError && (
         <Banner
@@ -392,25 +402,31 @@ function CareerEditor({
             </p>
           ))}
 
-        {tab !== "Details" && tab !== "History" && (
+        {tab !== "Details" && tab !== "Skills" && tab !== "History" && (
           <Banner tone="info" title="Not sent for review yet">
             Changes on this tab are saved in this browser only.
           </Banner>
         )}
 
-        {tab === "Skills" && (
-          <SkillsTab
-            skills={form.skills}
-            topics={topics}
-            sourceTitles={form.sources.map((x) => x.title)}
-            onChange={editSkills}
-          />
-        )}
+        {tab === "Skills" &&
+          (basics ? (
+            <SkillsTab
+              skills={skills}
+              catalogue={catalogue.data}
+              isError={catalogue.isError}
+              onRetry={() => void catalogue.refetch()}
+              onChange={editSkills}
+            />
+          ) : (
+            <p className="text-ink-muted">
+              This career only exists in this browser, so its skills can’t be edited.
+            </p>
+          ))}
 
         {tab === "Roadmap" && (
           <RoadmapTab
             stages={form.stages}
-            skills={form.skills}
+            skills={roadmapSkills}
             resources={form.resources}
             onChange={editStages}
           />

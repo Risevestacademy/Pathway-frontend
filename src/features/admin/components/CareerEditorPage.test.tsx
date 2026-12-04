@@ -90,6 +90,12 @@ function serve({
       ]
     : [];
   server.use(
+    http.get("*/skills", () =>
+      HttpResponse.json([
+        { id: "skill-1", name: "Testing", description: "Finds defects." },
+        { id: "skill-2", name: "SQL", description: null },
+      ]),
+    ),
     http.get("*/admin/careers", () =>
       HttpResponse.json({ items: [career], total: 1, page: 1, limit: 100 }),
     ),
@@ -285,33 +291,69 @@ describe("CareerEditorPage with a stale draft", () => {
     await waitFor(() =>
       expect(screen.queryByRole("button", { name: "Update to latest version" })).toBeNull(),
     );
-    // The draft had no skills; it is given the live ones before it is moved up.
-    expect(calls).toEqual(["save", "rebase"]);
-    const live = [{ skillId: "skill-1", importance: "NICE_TO_HAVE" }];
-    expect(saved!.changes[0].snapshot.skills).toEqual(live);
-    expect(saved!.changes[0].snapshot.career.title).toBe("Quality Engineer");
+    expect(calls).toEqual(["rebase"]);
     expect((await title()).value).toBe("Quality Engineer");
+  });
+});
 
-    // Later saves keep them too.
-    saved = null;
-    await userEvent.type(await title(), " II");
-    await click("Save draft");
-    await waitFor(() => expect(saved?.changes[0].snapshot.skills).toEqual(live));
+const openSkills = async () => {
+  await title();
+  await userEvent.click(screen.getByRole("tab", { name: "Skills" }));
+  await screen.findByText("Finds defects.");
+};
+const savedSkills = () => saved?.changes[0].snapshot.skills;
+
+describe("CareerEditorPage skills", () => {
+  it("lists the career’s skills by name", async () => {
+    serve();
+    renderPage();
+    await openSkills();
+
+    expect(screen.getByText("Testing")).toBeTruthy();
+    expect((screen.getByLabelText("Importance of Testing") as HTMLSelectElement).value).toBe(
+      "NICE_TO_HAVE",
+    );
   });
 
-  it("stays stale when the live skills can’t be saved into the draft", async () => {
-    serve({ draft: "Quality Engineer", stale: true });
-    server.use(
-      http.post("*/admin/sessions/ses-1/draft", () => HttpResponse.json({}, { status: 500 })),
+  it("saves an added skill and a changed importance", async () => {
+    serve();
+    renderPage();
+    await openSkills();
+
+    await userEvent.selectOptions(screen.getByLabelText("Importance of Testing"), "REQUIRED");
+    await userEvent.selectOptions(screen.getByLabelText("Skill to add"), "skill-2");
+    await click("Add skill");
+    await click("Save draft");
+
+    await waitFor(() =>
+      expect(savedSkills()).toEqual([
+        { skillId: "skill-1", importance: "REQUIRED" },
+        { skillId: "skill-2", importance: "REQUIRED" },
+      ]),
     );
+  });
+
+  it("removes a skill by leaving it out", async () => {
+    serve();
+    renderPage();
+    await openSkills();
+
+    await click("Remove Testing");
+    await click("Save draft");
+
+    await waitFor(() => expect(savedSkills()).toEqual([]));
+  });
+
+  it("goes back to the live skills when the draft is discarded", async () => {
+    serve({ draft: "Quality Engineer" });
     renderPage();
     await title();
+    await userEvent.click(screen.getByRole("tab", { name: "Skills" }));
+    expect(await screen.findByText("No skills yet")).toBeTruthy();
 
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Update to latest version" }),
-    );
+    await click("Discard draft");
+    await click("Discard");
 
-    expect(await screen.findByText(/couldn’t save your draft/)).toBeTruthy();
-    expect(calls).toEqual([]);
+    expect(await screen.findByText("Testing")).toBeTruthy();
   });
 });
