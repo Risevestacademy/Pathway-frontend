@@ -278,7 +278,7 @@ describe("ReviewDetailPage deciding", () => {
     renderPage();
     await ready();
 
-    expect(screen.getByText(/Only reviewers and admins/)).toBeTruthy();
+    expect(screen.getByText(/Only reviewers, publishers and admins/)).toBeTruthy();
     expect(button("Approve")!.disabled).toBe(true);
   });
 });

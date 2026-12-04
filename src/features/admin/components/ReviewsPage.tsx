@@ -134,7 +134,7 @@ export function ReviewsPage() {
             `${sessions.length}${hasNextPage ? "+" : ""} submission${
               sessions.length === 1 && !hasNextPage ? "" : "s"
             } waiting. `}
-          Only admins can approve their own changes. Only reviewers and admins can approve.
+          Only admins can approve their own changes. Only reviewers, publishers and admins can approve.
         </p>
       </section>
     </main>

@@ -74,7 +74,7 @@ function Review({ session, diff }: { session: EditSession; diff: SessionDiff }) 
   // The server refuses these too; this only saves a wasted click.
   const cannotGoLive = diff.stale || diff.blockers.length > 0;
   const blockedReason = !canReview
-    ? "Only reviewers and admins can approve or send back changes."
+    ? "Only reviewers, publishers and admins can approve or send back changes."
     : !isAdmin && session.createdById === userId
       ? "You can’t approve or send back your own changes. Ask another reviewer."
       : null;
