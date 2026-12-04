@@ -93,7 +93,7 @@ export default function NotificationTab({ index }: { index: number }) {
       aria-labelledby={`tab-${index}`}
       className="flex flex-col gap-4"
     >
-      {(isError || !preferences) && (
+      {isError && (
         <div className="flex gap-1">
           <p role="alert" className="text-danger-600 text-sm">
             We couldn't fetch your notification preference, please check your
