@@ -9,6 +9,7 @@ import { BackLink } from "@/features/skillCheck/components/BackLink";
 import type { Career } from "@/types/career.types";
 import { analytics } from "@/lib/monitoring/events";
 import { useEffect } from "react";
+import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 export const Route = createFileRoute("/careers/$careerId/details")({
   pendingComponent: DetailSkeleton,
@@ -25,6 +26,7 @@ function DetailsRoute() {
 }
 
 function DetailsPage({ career }: { career: Career }) {
+  usePageTitle(`${career.title} details`);
   const meta = useCareerHeroMeta(career);
   const { id, title, interest, levels } = career;
 

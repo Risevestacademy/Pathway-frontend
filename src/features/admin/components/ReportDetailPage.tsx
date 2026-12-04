@@ -59,7 +59,7 @@ export function ReportDetailPage({ reportId }: { reportId: string }) {
 
   if (isPending || isError || !report) {
     return (
-      <main className="flex flex-1 flex-col gap-6 px-page-mobile py-6 sm:px-page-tablet lg:p-8">
+      <main id="main-content" className="flex flex-1 flex-col gap-6 px-page-mobile py-6 sm:px-page-tablet lg:p-8">
         <BackButton />
         {isPending ? (
           <StateMessage kind="loading" title="Loading report" />
@@ -84,7 +84,7 @@ export function ReportDetailPage({ reportId }: { reportId: string }) {
     );
 
   return (
-    <main className="flex flex-1 flex-col gap-6 px-page-mobile py-6 sm:px-page-tablet lg:p-8">
+    <main id="main-content" className="flex flex-1 flex-col gap-6 px-page-mobile py-6 sm:px-page-tablet lg:p-8">
       <BackButton />
 
       <div className="flex flex-wrap items-start justify-between gap-4">

@@ -4,12 +4,14 @@ import { StateMessage } from "../../../../../components/ui/StateMessage";
 import { BackLink } from "../../../../../features/skillCheck/components/BackLink";
 import { ResultView } from "../../../../../features/skillCheck/components/ResultView";
 import { useSkillAssessment } from "../../../../../features/skillCheck/hooks/useSkillCheck";
+import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 export const Route = createFileRoute("/_protected/my-pathway/skill-check/$careerId/result")({
   component: ResultPage,
 });
 
 function ResultPage() {
+  usePageTitle("Skill check result");
   const { careerId } = Route.useParams();
   const { state, retry } = useSkillAssessment();
 

@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { ChevronsLeft, Info } from "lucide-react";
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "../../components/ui/Button";
 import { LoadingSpinner } from "../../components/ui/LoadingSpinner";
 import type { QuizAnswerDto, QuizQuestionDto } from "../../lib/api/pathwayQuiz.api";
@@ -33,6 +33,16 @@ export function QuizQuestionScreen({
 }) {
   const [flow, setFlow] = useState(initialQuizFlow);
   const promptId = useId();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const shownIndex = useRef(flow.index);
+
+  // Moving between questions removes or disables the button that was pressed, so
+  // put focus on the new question's heading; screen readers then announce it.
+  useEffect(() => {
+    if (shownIndex.current === flow.index) return;
+    shownIndex.current = flow.index;
+    headingRef.current?.focus();
+  }, [flow.index]);
 
   const total = questions.length;
   const question = questions[flow.index];
@@ -61,7 +71,11 @@ export function QuizQuestionScreen({
 
       <header className="flex flex-col gap-3">
         <p className="text-brand-700">{stageTitle} · Stage quiz</p>
-        <h1 className="font-display text-3xl leading-10 font-semibold text-ink sm:text-4xl">
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="font-display text-3xl leading-10 font-semibold text-ink sm:text-4xl"
+        >
           Question {flow.index + 1} of {total}
         </h1>
         <div aria-hidden className="flex gap-3">

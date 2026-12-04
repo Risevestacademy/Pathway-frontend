@@ -108,6 +108,7 @@ export function NotificationsButton({
 
       <Popover.Portal>
         <Popover.Content
+          aria-label="Notifications"
           align="end"
           sideOffset={8}
           onPointerEnter={hoverOpen}

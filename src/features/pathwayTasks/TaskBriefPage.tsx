@@ -4,10 +4,12 @@ import { StateMessage } from "../../components/ui/StateMessage";
 import { BackLinkTo } from "../skillCheck/components/BackLink";
 import { TaskBriefScreen } from "./TaskBriefScreen";
 import { usePathwayTask } from "./usePathwayTask";
+import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 /** One practice task's brief, with its own loading, error and empty states. */
 export function TaskBriefPage({ careerId, taskId }: { careerId: string; taskId: string }) {
   const { state, retry } = usePathwayTask(careerId, taskId);
+  usePageTitle(state.kind === "ready" && (state.step?.title ?? state.task.title));
 
   if (state.kind === "ready") {
     return (

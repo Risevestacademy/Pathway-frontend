@@ -225,7 +225,7 @@ function StatusBanner({
 
 function Page({ children }: { children: ReactNode }) {
   return (
-    <main className="flex flex-1 flex-col gap-6 px-page-mobile py-6 sm:px-page-tablet lg:p-8">
+    <main id="main-content" className="flex flex-1 flex-col gap-6 px-page-mobile py-6 sm:px-page-tablet lg:p-8">
       <LinkButton isPrimary={false} to="/admin/reviews" className="self-start">
         <ChevronLeft className="size-4" aria-hidden />
         Back

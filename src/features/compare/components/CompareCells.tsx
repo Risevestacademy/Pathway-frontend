@@ -66,6 +66,7 @@ function ComparisonSource({ source, period }: { source: ComparisonSourceDto | nu
             className="focus-ring rounded underline underline-offset-2"
           >
             {source.name}
+            <span className="sr-only"> (opens in a new tab)</span>
           </a>
         ) : (
           source.name

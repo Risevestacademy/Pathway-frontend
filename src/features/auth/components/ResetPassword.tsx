@@ -7,7 +7,7 @@ export default function ResetPasswordComponent() {
   const [email, setEmail] = useState("");
 
   return (
-    <div className="flex w-full h-full items-center justify-center">
+    <main id="main-content" className="flex w-full h-full items-center justify-center">
       {isEmailSent ? (
         <EmailSentComponent
           setIsEmailSent={setIsEmailSent}
@@ -21,6 +21,6 @@ export default function ResetPasswordComponent() {
           email={email}
         />
       )}
-    </div>
+    </main>
   );
 }

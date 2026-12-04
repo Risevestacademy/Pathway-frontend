@@ -9,6 +9,7 @@ import { loginWithGoogle } from "../../lib/api/auth.api";
 import { useAuthStore } from "../../lib/stores/authStore";
 import { ensureAuthHydrated } from "../../lib/api/auth.api";
 import { selectIsAuthenticated } from "../../lib/stores/authStore";
+import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 export const Route = createFileRoute("/(auth)/login")({
   staticData: { shellVariant: "wide" },
@@ -26,6 +27,7 @@ export const Route = createFileRoute("/(auth)/login")({
 });
 
 function RouteComponent() {
+  usePageTitle("Log in");
   const navigate = useNavigate();
   const login = useLogin();
   const resendCode = useResendCode();

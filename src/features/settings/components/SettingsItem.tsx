@@ -22,7 +22,7 @@ export default function SettingsItem({
         )}
       >
         <div className="flex flex-col gap-1">
-          <h3 className="font-medium text-[18px] leading-[100%]">{heading}</h3>
+          <h2 className="font-medium text-[18px] leading-[100%]">{heading}</h2>
           {desc && <p className="text-sm text-muted-foreground">{desc}</p>}
         </div>
         <div>{children}</div>

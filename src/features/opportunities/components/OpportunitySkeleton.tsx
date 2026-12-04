@@ -6,7 +6,7 @@ export default function OpportunitiesSkeleton() {
   return (
     <div className="flex gap-4">
       {[1, 2, 3].map((i) => (
-        <Skeleton key={i} className="w-105 h-75" />
+        <Skeleton key={i} className="w-full max-w-105 h-75" />
       ))}
     </div>
   );
