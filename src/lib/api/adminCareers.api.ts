@@ -8,8 +8,8 @@ import type {
   AdminCareerPage,
   AdminCareerView,
   CreateCareerInput,
-  CreatedCareer,
 } from "../../features/admin/adminCareers.types";
+import type { EditSession } from "../../features/admin/adminSessions.types";
 
 function getDeleteError(error: unknown): Error {
   const status = isAxiosError(error) ? error.response?.status : undefined;
@@ -96,16 +96,26 @@ function getCreateCareerError(error: unknown): CreateCareerError {
 }
 
 /**
- * POST /admin/careers. Editors and above. Creates the career as a DRAFT at
- * version 1 together with its first draft revision, in one write. The title and
- * the slug must each be unique, ignoring case (409).
+ * POST /admin/sessions with no context. Editors and above. Creates the career as
+ * a draft inside a new edit session, whose contextId is the new career's id. The
+ * title and the slug must each be unique, ignoring case (409).
  */
-export async function createAdminCareer(input: CreateCareerInput): Promise<CreatedCareer> {
+export async function createCareerSession(input: CreateCareerInput): Promise<EditSession> {
   try {
-    const { data } = await api.post<CreatedCareer | { data: CreatedCareer }>(
-      "/admin/careers",
-      input,
-    );
+    const { data } = await api.post<EditSession | { data: EditSession }>("/admin/sessions", {
+      contextType: "CAREER",
+      contextId: null,
+      initialSnapshot: {
+        schemaVersion: 1,
+        career: {
+          ...input,
+          exampleActivities: [],
+          typicalEducationNote: null,
+          certificationsNote: null,
+        },
+        skills: [],
+      },
+    });
     return "data" in data ? data.data : data;
   } catch (error) {
     throw getCreateCareerError(error);

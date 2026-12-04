@@ -180,8 +180,8 @@ export interface SavedDraft extends EditSession {
 }
 
 /**
- * Opens a session on content that already exists. The API can also create new
- * content (a null contextId); new careers still use POST /admin/careers.
+ * Opens a session on content that already exists. New careers are created with a
+ * null contextId instead: see createCareerSession.
  */
 export interface OpenEditSessionInput {
   contextType: SessionContentType;

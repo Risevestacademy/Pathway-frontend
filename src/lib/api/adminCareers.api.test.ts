@@ -3,7 +3,7 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import {
   CreateCareerError,
-  createAdminCareer,
+  createCareerSession,
   deleteAdminCareer,
   fetchAdminCareer,
   fetchAdminCareers,
@@ -60,41 +60,46 @@ const newCareer: CreateCareerInput = {
   targetLevels: ["RECENT_GRAD", "EARLY_CAREER"],
 };
 
-const created = {
-  id: "career-1",
-  slug: "devops-engineer",
-  title: "DevOps Engineer",
-  description: newCareer.description,
-  roleSummary: null,
-  fieldId: "field-1",
-  targetLevels: ["RECENT_GRAD"],
+const session = {
+  id: "session-1",
+  contextType: "CAREER",
+  contextId: "career-1",
   status: "DRAFT",
-  version: 1,
-  createdAt: "2026-10-28T10:30:00.000Z",
-  revision: { id: "rev-1", status: "DRAFT", baseVersion: 1 },
+  createdCareer: true,
+  revisions: [],
 };
 
-describe("createAdminCareer", () => {
-  it("POSTs the career and returns it with its first revision", async () => {
+describe("createCareerSession", () => {
+  it("opens a session with no context and the career as its initial snapshot", async () => {
     let received: unknown;
-    let method = "";
     server.use(
-      http.post("*/admin/careers", async ({ request }) => {
-        method = request.method;
+      http.post("*/admin/sessions", async ({ request }) => {
         received = await request.json();
-        return HttpResponse.json(created, { status: 201 });
+        return HttpResponse.json(session, { status: 201 });
       }),
     );
 
-    await expect(createAdminCareer(newCareer)).resolves.toEqual(created);
-    expect(method).toBe("POST");
-    expect(received).toEqual(newCareer);
+    await expect(createCareerSession(newCareer)).resolves.toEqual(session);
+    expect(received).toEqual({
+      contextType: "CAREER",
+      contextId: null,
+      initialSnapshot: {
+        schemaVersion: 1,
+        career: {
+          ...newCareer,
+          exampleActivities: [],
+          typicalEducationNote: null,
+          certificationsNote: null,
+        },
+        skills: [],
+      },
+    });
   });
 
   it("accepts a response wrapped in data", async () => {
-    server.use(http.post("*/admin/careers", () => HttpResponse.json({ data: created })));
+    server.use(http.post("*/admin/sessions", () => HttpResponse.json({ data: session })));
 
-    await expect(createAdminCareer(newCareer)).resolves.toEqual(created);
+    await expect(createCareerSession(newCareer)).resolves.toEqual(session);
   });
 
   it.each([
@@ -109,12 +114,12 @@ describe("createAdminCareer", () => {
     [500, undefined, "We couldn’t create this career. Please try again."],
   ])("explains a %i %s in plain words and keeps the code", async (status, code, message) => {
     server.use(
-      http.post("*/admin/careers", () =>
+      http.post("*/admin/sessions", () =>
         HttpResponse.json({ code, message: "raw server text" }, { status }),
       ),
     );
 
-    const error = (await createAdminCareer(newCareer).catch((e: unknown) => e)) as CreateCareerError;
+    const error = (await createCareerSession(newCareer).catch((e: unknown) => e)) as CreateCareerError;
 
     expect(error).toBeInstanceOf(CreateCareerError);
     expect(error.message).toBe(message);
@@ -123,19 +128,19 @@ describe("createAdminCareer", () => {
 
   it("explains an expired session once a token refresh fails", async () => {
     server.use(
-      http.post("*/admin/careers", () => HttpResponse.json({}, { status: 401 })),
+      http.post("*/admin/sessions", () => HttpResponse.json({}, { status: 401 })),
       http.post("*/auth/refresh", () => HttpResponse.json({}, { status: 401 })),
     );
 
-    await expect(createAdminCareer(newCareer)).rejects.toThrow(
+    await expect(createCareerSession(newCareer)).rejects.toThrow(
       "Your session has expired. Sign in again to continue.",
     );
   });
 
   it("explains a network failure", async () => {
-    server.use(http.post("*/admin/careers", () => HttpResponse.error()));
+    server.use(http.post("*/admin/sessions", () => HttpResponse.error()));
 
-    await expect(createAdminCareer(newCareer)).rejects.toThrow(
+    await expect(createCareerSession(newCareer)).rejects.toThrow(
       "We couldn’t reach the server. Check your connection and try again.",
     );
   });
