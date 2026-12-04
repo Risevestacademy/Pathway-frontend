@@ -15,6 +15,7 @@ import {
   type FeedbackStatus,
 } from "../adminFeedback.types";
 import { useAdminFeedback, useUpdateFeedbackStatus } from "../hooks/useAdminFeedback";
+import { ReportNotes } from "./ReportNotes";
 import { SelectField } from "./FormFields";
 
 const statusOption = (value: FeedbackStatus) => ({
@@ -153,6 +154,8 @@ export function ReportDetailPage({ reportId }: { reportId: string }) {
           )}
         </Card>
       </div>
+
+      <ReportNotes reportId={report.id} />
     </main>
   );
 }
