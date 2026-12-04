@@ -14,8 +14,9 @@ export function useSaveOpportunity(onSuccess: () => void) {
       return setSavedOpportunity(opportunityId);
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({
+      queryClient.invalidateQueries({
         queryKey: queryKeys.opportunities.list({ saved: true }),
+        refetchType: "all",
       });
       await router.invalidate();
       onSuccess();
@@ -31,8 +32,9 @@ export function useRemoveOpportunity(onSuccess: () => void) {
       return removeSavedOpportunity(opportunityId);
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({
+      queryClient.invalidateQueries({
         queryKey: queryKeys.opportunities.list({ saved: true }),
+        refetchType: "all",
       });
       await router.invalidate();
       onSuccess();

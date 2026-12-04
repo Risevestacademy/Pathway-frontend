@@ -64,6 +64,8 @@ export default function OpportunitiesPage() {
         <Opportunities
           opportunities={opportunities}
           isPlaceholderData={isPlaceholderData}
+          isSaved={activeType === "SAVED"}
+          setActive={setActiveType}
         />
       )}
     </OpportunitiesFrame>
