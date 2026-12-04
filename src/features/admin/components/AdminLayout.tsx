@@ -1,11 +1,10 @@
-import { Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { Link, Outlet } from "@tanstack/react-router";
 import clsx from "clsx";
 import type { ReactNode } from "react";
 import {
   Bell,
   BriefcaseBusiness,
   CircleAlert,
-  Info,
   LayoutGrid,
   SquareCheckBig,
   UsersRound,
@@ -27,28 +26,6 @@ function CountBadge({ count, more }: { count: number; more?: boolean }) {
       {more ? `${count}+` : count}
       <span className="sr-only"> waiting</span>
     </span>
-  );
-}
-
-/** Reviews, reports and the team (members and invites) come from the API; careers and drafts are saved in this browser only. */
-const API_BACKED_PATHS = ["/admin/reviews", "/admin/reports", "/admin/team"];
-
-function LocalPreviewNotice() {
-  const onApiBackedPage = useRouterState({
-    select: (s) => API_BACKED_PATHS.some((path) => s.location.pathname.startsWith(path)),
-  });
-  if (onApiBackedPage) return null;
-  return (
-    <p
-      role="note"
-      className="flex items-center gap-2 border-b border-line bg-warning-50 px-page-mobile py-2 text-sm text-ink sm:px-page-tablet lg:px-8"
-    >
-      <Info className="size-4 shrink-0" aria-hidden />
-      <span>
-        <strong className="font-semibold">Local preview only.</strong> Careers and drafts are
-        saved in this browser, not to the server, until the backend supports them.
-      </span>
-    </p>
   );
 }
 
@@ -130,7 +107,6 @@ export function AdminLayout() {
         </div>
       </header>
 
-      <LocalPreviewNotice />
       <Outlet />
     </div>
   );
