@@ -208,3 +208,17 @@ export interface ReviewQueuePage {
   /** Null on the last page. */
   nextCursor: string | null;
 }
+
+/** A session that has been approved and is waiting to be published. */
+export interface ApprovedSession extends ReviewQueueItem {
+  approvedAt: string;
+  /** The reviewer's display name, or null when their profile has none. */
+  approvedBy: string | null;
+}
+
+export interface ApprovedPage {
+  /** Oldest approval first. */
+  sessions: ApprovedSession[];
+  /** Null on the last page. */
+  nextCursor: string | null;
+}

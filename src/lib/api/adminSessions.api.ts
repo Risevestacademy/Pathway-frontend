@@ -1,6 +1,7 @@
 import { isAxiosError } from "axios";
 import { api } from "./axios";
 import type {
+  ApprovedPage,
   EditSession,
   OpenEditSessionInput,
   PublishResult,
@@ -399,6 +400,25 @@ export async function fetchReviewQueue(
     throw toSessionError(error, {
       fallback: "We couldn’t load the review queue. Please try again.",
       byStatus: { 403: "Only reviewers and above can see the review queue." },
+    });
+  }
+}
+
+/**
+ * GET /admin/sessions/approved. Publishers and above. One page of the sessions
+ * waiting to be published.
+ */
+export async function fetchApprovedSessions(
+  params: { limit?: number; cursor?: string } = {},
+): Promise<ApprovedPage> {
+  try {
+    const { data } = await api.get<unknown>("/admin/sessions/approved", { params });
+    const page = requireResult<ApprovedPage>(data, "sessions");
+    return { sessions: page.sessions, nextCursor: page.nextCursor || null };
+  } catch (error) {
+    throw toSessionError(error, {
+      fallback: "We couldn’t check for approved changes. Please try again.",
+      byStatus: { 403: "Only publishers and admins can publish." },
     });
   }
 }

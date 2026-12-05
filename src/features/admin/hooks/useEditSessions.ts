@@ -7,6 +7,7 @@ import {
 import {
   EditSessionError,
   discardEditSession,
+  fetchApprovedSessions,
   fetchEditSession,
   fetchOpenDraftSession,
   fetchReviewQueue,
@@ -67,6 +68,27 @@ export function useReviewQueue({ enabled = true }: { enabled?: boolean } = {}) {
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.nextCursor ?? undefined,
     select: ({ pages }) => pages.flatMap((page) => page.sessions),
+  });
+}
+
+/** The oldest approved session for this content, reading pages until it turns up. */
+async function findApprovedSession(contextId: string) {
+  let cursor: string | undefined;
+  do {
+    const page = await fetchApprovedSessions({ limit: 100, cursor });
+    const found = page.sessions.find((s) => s.contextId === contextId);
+    if (found) return found;
+    cursor = page.nextCursor ?? undefined;
+  } while (cursor);
+  return null;
+}
+
+/** This content's changes that are ready to publish; `data` is null when there are none. */
+export function useApprovedSession(contextId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.admin.sessions.approved(contextId ?? ""),
+    queryFn: () => findApprovedSession(contextId ?? ""),
+    enabled: Boolean(contextId),
   });
 }
 

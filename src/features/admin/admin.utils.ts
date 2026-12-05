@@ -97,16 +97,6 @@ export function toAdminRowFromList(
   };
 }
 
-/** Reasons a career can't be published yet; empty means it's ready. */
-export function getPublishIssues(row: AdminCareerRow): string[] {
-  const issues: string[] = [];
-  if (!row.shortDescription.trim()) issues.push("Add a one-line summary");
-  if (row.sources?.health === "missing") issues.push("Add outlook and salary sources");
-  if (row.sources?.health === "stale") issues.push("Refresh sources older than 12 months");
-  if (!row.stepCount) issues.push("Add roadmap topics");
-  return issues;
-}
-
 export function countUpdatedThisWeek(rows: AdminCareerRow[], now = new Date()) {
   return rows.filter(
     (r) => r.updatedAt && now.getTime() - new Date(r.updatedAt).getTime() < WEEK_MS,
