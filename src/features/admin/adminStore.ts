@@ -42,6 +42,7 @@ interface AdminState {
   /** Forgets a career's local copy, status change, saved draft, and marks its reviews as deleted. */
   removeCareer: (id: string) => void;
   setStatus: (id: string, status: AdminStatus) => void;
+  clearStatus: (id: string) => void;
   saveDraft: (id: string, draft: CareerDraft) => void;
 
   addReview: (review: Omit<ReviewItem, "id" | "status">) => void;
@@ -92,6 +93,12 @@ export const useAdminStore = create<AdminState>()(
         })),
       setStatus: (id, status) =>
         set((state) => ({ statusOverrides: { ...state.statusOverrides, [id]: status } })),
+      clearStatus: (id) =>
+        set((state) => {
+          const statusOverrides = { ...state.statusOverrides };
+          delete statusOverrides[id];
+          return { statusOverrides };
+        }),
       removeCareer: (id) =>
         set((state) => {
           const statusOverrides = { ...state.statusOverrides };

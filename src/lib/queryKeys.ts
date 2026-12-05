@@ -1,3 +1,4 @@
+import type { SessionContentType } from "../features/admin/adminSessions.types";
 import type { FetchCareersParams } from "../features/careerDetail/career.types";
 import type { FetchInvitesParams } from "./api/adminInvites.api";
 import type { FetchOpportunitiesParams } from "@/features/opportunities/opportunities.type";
@@ -11,10 +12,12 @@ export const queryKeys = {
   careers: {
     all: ["careers"] as const,
     list: (params: FetchCareersParams) => ["careers", params] as const,
+    details: ["career"] as const,
     detail: (careerId: string) => ["career", careerId] as const,
   },
   fields: ["fields"] as const,
   onboardingOptions: ["onboarding-options"] as const,
+  pathways: ["pathway"] as const,
   pathway: (careerId: string) => ["pathway", careerId] as const,
   pathwayDetail: (pathwayId: string) => ["pathway-detail", pathwayId] as const,
   /** Each resource with the signed-in person's completion, so it is per person. */
@@ -81,6 +84,18 @@ export const queryKeys = {
       list: ["admin", "careers", "list"] as const,
       detail: (careerId: string) =>
         ["admin", "careers", "detail", careerId] as const,
+    },
+    /** Edit sessions (drafts of content), not sign-in sessions. */
+    sessions: {
+      all: ["admin", "sessions"] as const,
+      reviewQueue: ["admin", "sessions", "in-review"] as const,
+      approved: (contextId: string) => ["admin", "sessions", "approved", contextId] as const,
+      openDrafts: ["admin", "sessions", "open-draft"] as const,
+      openDraft: (contextType: SessionContentType, contextId: string) =>
+        ["admin", "sessions", "open-draft", contextType, contextId] as const,
+      detail: (sessionId: string) => ["admin", "sessions", "detail", sessionId] as const,
+      diff: (sessionId: string) => ["admin", "sessions", "diff", sessionId] as const,
+      snapshots: (sessionId: string) => ["admin", "sessions", "snapshots", sessionId] as const,
     },
   },
   opportunities: {

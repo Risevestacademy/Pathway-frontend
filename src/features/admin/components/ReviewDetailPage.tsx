@@ -1,203 +1,236 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import clsx from "clsx";
 import { ChevronLeft } from "lucide-react";
+import { Badge } from "../../../components/ui/Badge";
 import { Button, LinkButton } from "../../../components/ui/Button";
 import { StateMessage } from "../../../components/ui/StateMessage";
-import { useAdminStore } from "../adminStore";
+import { useAuthStore } from "../../../lib/stores/authStore";
+import {
+  REVIEW_NOTE_MAX_LENGTH,
+  type EditSession,
+  type ReviewDecision,
+  type SessionDiff,
+} from "../adminSessions.types";
+import { waitingLabel } from "../admin.workflow";
 import { useCurrentMember } from "../hooks/useCurrentMember";
-import { waitingLabel, type ReviewItem } from "../admin.workflow";
+import {
+  useEditSession,
+  usePublishEditSession,
+  useReviewEditSession,
+  useSessionDiff,
+} from "../hooks/useEditSessions";
 import { Banner } from "./Banner";
 import { TextAreaField } from "./FormFields";
-
-function ReadOnlyField({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex flex-col gap-2">
-      <span className="font-medium text-ink">{label}</span>
-      <p className="field-control text-ink-muted">{value || "—"}</p>
-    </div>
-  );
-}
-
-function SnapshotCard({
-  title,
-  subtitle,
-  highlighted,
-  fields,
-}: {
-  title: string;
-  subtitle: string;
-  highlighted?: boolean;
-  fields: { label: string; value: string }[];
-}) {
-  return (
-    <section
-      className={clsx(
-        "flex flex-col gap-5 rounded-3xl border p-6",
-        highlighted ? "border-2 border-brand-600" : "border-line-strong",
-      )}
-    >
-      <div>
-        <h2 className="font-display text-xl font-semibold text-ink">{title}</h2>
-        <p className="mt-0.5 text-sm text-ink-muted">{subtitle}</p>
-      </div>
-      {fields.map((f) => (
-        <ReadOnlyField key={f.label} {...f} />
-      ))}
-    </section>
-  );
-}
+import { SessionChanges } from "./SessionChanges";
 
 export function ReviewDetailPage({ reviewId }: { reviewId: string }) {
-  const navigate = useNavigate();
-  const review = useAdminStore((s) => s.reviews.find((r) => r.id === reviewId));
-  const decideReview = useAdminStore((s) => s.decideReview);
-  const setStatus = useAdminStore((s) => s.setStatus);
-  const { displayName, canReview } = useCurrentMember();
-  const [note, setNote] = useState("");
+  const session = useEditSession(reviewId);
+  const diff = useSessionDiff(reviewId);
 
-  if (!review) {
-    return (
-      <main id="main-content" className="flex flex-1 flex-col gap-6 px-page-mobile py-6 sm:px-page-tablet lg:p-8">
-        <BackButton />
-        <StateMessage
-          kind="no-match"
-          title="Review not found"
-          body="It may have already been handled. Go back to the inbox."
-        />
-      </main>
-    );
+  if (session.data && diff.data) {
+    return <Review session={session.data} diff={diff.data} />;
   }
 
-  const isOwn = review.submittedBy === displayName;
-  const decided = review.status !== "pending";
-  const careerDeleted = Boolean(review.careerDeletedAt);
-  const blockedReason = decided
-    ? null
-    : isOwn
-      ? "You can’t approve or send back your own changes. Ask another reviewer."
-      : !canReview
-        ? "Only people with the Reviewer role can approve or send back changes."
-        : null;
+  const error = session.error ?? diff.error;
+  return (
+    <Page>
+      {error ? (
+        <StateMessage
+          kind="error"
+          title="Changes unavailable"
+          body={error.message}
+          action={
+            <Button
+              isPrimary={false}
+              disabled={session.isFetching || diff.isFetching}
+              onClick={() => {
+                void session.refetch();
+                void diff.refetch();
+              }}
+            >
+              Try again
+            </Button>
+          }
+        />
+      ) : (
+        <StateMessage kind="loading" title="Loading the changes" />
+      )}
+    </Page>
+  );
+}
 
-  const decide = (status: "approved" | "changes-requested", item: ReviewItem) => {
-    decideReview(item.id, status, note);
-    // A first-publish approval makes the career visible to learners.
-    if (status === "approved" && item.type === "new-career" && item.careerId) {
-      setStatus(item.careerId, "published");
-    }
-    void navigate({ to: "/admin/reviews" });
+function Review({ session, diff }: { session: EditSession; diff: SessionDiff }) {
+  const navigate = useNavigate();
+  const userId = useAuthStore((s) => s.user?.id);
+  const { canReview, canPublish, isAdmin } = useCurrentMember();
+  const review = useReviewEditSession();
+  const publish = usePublishEditSession();
+  const [note, setNote] = useState("");
+
+  const { status } = session;
+  const inReview = status === "IN_REVIEW";
+  const busy = review.isPending || publish.isPending;
+  const noteTooLong = note.trim().length > REVIEW_NOTE_MAX_LENGTH;
+  // The server refuses these too; this only saves a wasted click.
+  const cannotGoLive = diff.stale || diff.blockers.length > 0;
+  const blockedReason = !canReview
+    ? "Only reviewers, publishers and admins can approve or send back changes."
+    : !isAdmin && session.createdById === userId
+      ? "You can’t approve or send back your own changes. Ask another reviewer."
+      : null;
+  const decisionDisabled = busy || noteTooLong || blockedReason !== null;
+  const actionError = review.error ?? publish.error;
+
+  const decide = (decision: ReviewDecision) => {
+    publish.reset();
+    review.mutate(
+      { sessionId: session.id, decision, note: note.trim() || undefined },
+      {
+        // An approval stays here, so it can be published.
+        onSuccess: () => {
+          if (decision !== "APPROVED") void navigate({ to: "/admin/reviews" });
+        },
+      },
+    );
   };
 
   return (
-    <main id="main-content" className="flex flex-1 flex-col gap-6 px-page-mobile py-6 sm:px-page-tablet lg:p-8">
-      <BackButton />
-
+    <Page>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-            {review.title}
+            {diff.contextTitle}
           </h1>
           <p className="mt-2 text-ink-muted">
-            Submitted by {review.submittedBy} · {waitingLabel(review.submittedAt)} ago
+            Submitted by {diff.submittedBy ?? "someone with no name set"}
+            {diff.submittedAt ? ` · ${waitingLabel(diff.submittedAt)} ago` : ""}
           </p>
+          {diff.stale && status !== "PUBLISHED" && (
+            <p className="mt-2">
+              <Badge tone="warning">Out of date</Badge>
+            </p>
+          )}
         </div>
         <div className="flex gap-3">
-          <Button
-            isPrimary={false}
-            disabled={decided || careerDeleted || blockedReason !== null}
-            onClick={() => decide("changes-requested", review)}
-          >
-            Request changes
-          </Button>
-          <Button
-            disabled={decided || careerDeleted || blockedReason !== null}
-            onClick={() => decide("approved", review)}
-          >
-            Approve and publish
-          </Button>
+          {inReview && (
+            <>
+              <Button
+                isPrimary={false}
+                disabled={decisionDisabled}
+                onClick={() => decide("CHANGES_REQUESTED")}
+              >
+                Request changes
+              </Button>
+              <Button
+                disabled={decisionDisabled || cannotGoLive}
+                onClick={() => decide("APPROVED")}
+              >
+                Approve
+              </Button>
+            </>
+          )}
+          {status === "APPROVED" && canPublish && (
+            <Button
+              disabled={busy || cannotGoLive}
+              onClick={() => {
+                review.reset();
+                publish.mutate(session.id);
+              }}
+            >
+              Publish
+            </Button>
+          )}
         </div>
       </div>
 
-      {decided && (
-        <Banner
-          tone={review.status === "approved" ? "success" : "warning"}
-          title={review.status === "approved" ? "Approved and published" : "Changes requested"}
-        >
-          {review.decisionNote || "No note was left for the author."}
+      {actionError && (
+        <Banner tone="danger" title="That didn’t work">
+          {actionError.message}
         </Banner>
       )}
-      {careerDeleted && (
-        <Banner tone="warning" title="This career was deleted">
-          {decided
-            ? "The career no longer exists. This review is kept for the record."
-            : "The career no longer exists, so this review can’t be approved or sent back. It is kept for the record."}
-        </Banner>
-      )}
-      {blockedReason && !careerDeleted && (
+      <StatusBanner status={status} canPublish={canPublish} />
+      {inReview && blockedReason && (
         <Banner tone="warning" title="You can’t decide on this one">
           {blockedReason}
         </Banner>
       )}
-
-      {review.changes.length > 0 ? (
-        <div className="grid items-start gap-4 lg:grid-cols-2">
-          <SnapshotCard
-            title="Before"
-            subtitle="Published"
-            fields={review.changes.map((c) => ({ label: c.label, value: c.before }))}
-          />
-          <SnapshotCard
-            title="After"
-            subtitle="Proposed"
-            highlighted
-            fields={review.changes.map((c) => ({ label: c.label, value: c.after }))}
-          />
-        </div>
-      ) : (
-        <SnapshotCard
-          title="What’s being submitted"
-          subtitle="Proposed"
-          highlighted
-          fields={[{ label: "Summary", value: review.summary }]}
-        />
-      )}
-
-      <section className="flex flex-col gap-5 rounded-3xl border border-line-strong p-6">
-        <h2 className="font-display text-xl font-semibold text-ink">Your decision</h2>
-        <TextAreaField
-          label="Note to the author (optional)"
-          value={decided ? (review.decisionNote ?? "") : note}
-          onChange={setNote}
-          placeholder="For example: please add the survey sample size"
-        />
-      </section>
-
-      {review.bannerTitle && (
-        <Banner tone="info" title={review.bannerTitle}>
-          {review.bannerBody}
+      {inReview && diff.stale && (
+        <Banner tone="warning" title="The live content has changed">
+          These changes can’t be approved. Request changes so the author can update them.
         </Banner>
       )}
 
-      {review.careerId && !careerDeleted && (
-        <LinkButton
-          isPrimary={false}
-          className="self-start"
-          to="/admin/careers/$careerId"
-          params={{ careerId: review.careerId }}
-        >
-          Open in editor
-        </LinkButton>
+      <SessionChanges diff={diff} />
+
+      {inReview && (
+        <section className="flex flex-col gap-5 rounded-3xl border border-line-strong p-6">
+          <h2 className="font-display text-xl font-semibold text-ink">Your decision</h2>
+          <TextAreaField
+            label="Note to the author (optional)"
+            value={note}
+            onChange={setNote}
+            placeholder="For example: please add the survey sample size"
+            error={noteTooLong ? "Keep the note to 2,000 characters or fewer." : undefined}
+          />
+        </section>
       )}
-    </main>
+    </Page>
   );
 }
 
-function BackButton() {
+function StatusBanner({
+  status,
+  canPublish,
+}: {
+  status: EditSession["status"];
+  canPublish: boolean;
+}) {
+  switch (status) {
+    case "APPROVED":
+      return (
+        <Banner tone="info" title="Approved, not yet published">
+          {canPublish
+            ? "Publish to make these changes live."
+            : "A publisher or admin can publish these changes."}
+        </Banner>
+      );
+    case "PUBLISHED":
+      return (
+        <Banner tone="success" title="Published">
+          These changes are live.
+        </Banner>
+      );
+    case "CHANGES_REQUESTED":
+      return (
+        <Banner tone="warning" title="Changes requested">
+          These changes were sent back to the author.
+        </Banner>
+      );
+    case "REJECTED":
+      return (
+        <Banner tone="warning" title="Rejected">
+          These changes were turned down.
+        </Banner>
+      );
+    case "DRAFT":
+      return (
+        <Banner tone="info" title="Not submitted yet">
+          The author is still working on these changes.
+        </Banner>
+      );
+    default:
+      return null;
+  }
+}
+
+function Page({ children }: { children: ReactNode }) {
   return (
-    <LinkButton isPrimary={false} to="/admin/reviews" className="self-start">
-      <ChevronLeft className="size-4" aria-hidden />
-      Back
-    </LinkButton>
+    <main id="main-content" className="flex flex-1 flex-col gap-6 px-page-mobile py-6 sm:px-page-tablet lg:p-8">
+      <LinkButton isPrimary={false} to="/admin/reviews" className="self-start">
+        <ChevronLeft className="size-4" aria-hidden />
+        Back
+      </LinkButton>
+      {children}
+    </main>
   );
 }

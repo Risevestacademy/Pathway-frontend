@@ -48,8 +48,6 @@ export function useAdminCareers({ detailFor = "all" }: { detailFor?: "all" | str
     const draft = drafts[row.id];
     return {
       ...row,
-      title: draft?.details.name.trim() || row.title,
-      shortDescription: draft?.details.summary.trim() || row.shortDescription,
       status: statusOverrides[row.id] ?? row.status,
       updatedAt: draft?.savedAt ?? row.updatedAt,
     };

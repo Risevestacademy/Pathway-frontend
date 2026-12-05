@@ -1,32 +1,59 @@
 import { Info } from "lucide-react";
 import { Badge } from "../../../components/ui/Badge";
-import { LinkButton } from "../../../components/ui/Button";
+import { Button, LinkButton } from "../../../components/ui/Button";
 import { StateMessage } from "../../../components/ui/StateMessage";
-import { useAdminStore } from "../adminStore";
-import { REVIEW_TYPE_LABEL, waitingLabel, type ReviewType } from "../admin.workflow";
+import type { SessionContentType } from "../adminSessions.types";
+import { waitingLabel } from "../admin.workflow";
+import { useReviewQueue } from "../hooks/useEditSessions";
 import { PageHeader } from "./AdminLayout";
 
-const REVIEW_TONE: Record<ReviewType, "info" | "brand" | "warning" | "neutral"> = {
-  "new-career": "info",
-  roadmap: "brand",
-  figures: "warning",
-  details: "neutral",
+const CONTENT_TYPE_LABEL: Record<SessionContentType, string> = {
+  CAREER: "Career",
+  PATHWAY: "Pathway",
+  PATHWAY_STAGE: "Stage",
+  PATHWAY_STEP: "Step",
+  PATHWAY_STEP_TASK: "Task",
+  RESOURCE: "Resource",
+  SKILL: "Skill",
+  OUTLOOK: "Outlook",
+  SOURCE: "Source",
+  STAGE_QUIZ: "Stage quiz",
+  QUIZ_QUESTION: "Quiz question",
 };
 
 export function ReviewsPage() {
-  const reviews = useAdminStore((s) => s.reviews);
-  const pending = reviews
-    .filter((r) => r.status === "pending")
-    .sort((a, b) => new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime());
-  // Reviews of a deleted career stay listed for transparency, but nobody can act on them.
-  const actionable = pending.filter((r) => !r.careerDeletedAt).length;
+  const {
+    data: sessions,
+    error,
+    isPending,
+    isFetching,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+    refetch,
+  } = useReviewQueue();
+
+  const retry = (action: () => unknown) => (
+    <Button isPrimary={false} disabled={isFetching} onClick={() => void action()}>
+      Try again
+    </Button>
+  );
 
   return (
     <main id="main-content" className="flex flex-1 flex-col gap-8 px-page-mobile py-6 sm:px-page-tablet lg:p-8">
       <PageHeader title="Inbox" subtitle="Changes waiting for approval" />
 
       <section className="overflow-hidden rounded-3xl border border-line-strong">
-        {pending.length === 0 ? (
+        {isPending ? (
+          <StateMessage kind="loading" title="Loading the review queue" />
+        ) : !sessions ? (
+          <StateMessage
+            kind="error"
+            title="Review queue unavailable"
+            body={error?.message}
+            action={retry(refetch)}
+          />
+        ) : sessions.length === 0 ? (
           <StateMessage
             kind="empty"
             title="You’re all caught up"
@@ -48,36 +75,32 @@ export function ReviewsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {pending.map((r) => (
-                  <tr key={r.id}>
+                {sessions.map((s) => (
+                  <tr key={s.id}>
                     <td className="px-6 py-4">
-                      <p className={r.careerDeletedAt ? "font-medium text-ink-muted" : "font-medium text-ink"}>
-                        {r.title}
+                      <p className="font-medium text-ink">{s.contextTitle}</p>
+                      <p className="text-ink-muted">
+                        {s.revisionCount} change{s.revisionCount === 1 ? "" : "s"}
                       </p>
-                      <p className="text-ink-muted">{r.summary}</p>
-                      {r.careerDeletedAt && (
+                      {s.stale && (
                         <p className="mt-1">
-                          <Badge tone="danger">Career deleted</Badge>
+                          <Badge tone="warning">Out of date</Badge>
                         </p>
                       )}
                     </td>
                     <td className="px-6 py-4">
-                      <Badge tone={REVIEW_TONE[r.type]}>{REVIEW_TYPE_LABEL[r.type]}</Badge>
+                      <Badge tone="neutral">{CONTENT_TYPE_LABEL[s.contextType]}</Badge>
                     </td>
-                    <td className="px-6 py-4 text-ink">{r.submittedBy}</td>
-                    <td className="px-6 py-4 text-ink">{waitingLabel(r.submittedAt)}</td>
+                    <td className="px-6 py-4 text-ink">{s.submittedBy ?? "Name not set"}</td>
+                    <td className="px-6 py-4 text-ink">{waitingLabel(s.submittedAt)}</td>
                     <td className="px-6 py-4 text-right">
-                      {r.careerDeletedAt ? (
-                        <span className="text-ink-muted">Unavailable</span>
-                      ) : (
-                        <LinkButton
-                          isPrimary={false}
-                          to="/admin/reviews/$reviewId"
-                          params={{ reviewId: r.id }}
-                        >
-                          Review
-                        </LinkButton>
-                      )}
+                      <LinkButton
+                        isPrimary={false}
+                        to="/admin/reviews/$reviewId"
+                        params={{ reviewId: s.id }}
+                      >
+                        Review
+                      </LinkButton>
                     </td>
                   </tr>
                 ))}
@@ -85,10 +108,33 @@ export function ReviewsPage() {
             </table>
           </div>
         )}
+
+        {/* A refresh or next page that failed; what was loaded stays on screen. */}
+        {sessions && error && (
+          <div role="alert" className="flex flex-wrap items-center gap-3 border-t border-line px-6 py-4">
+            <p className="text-sm text-ink-muted">{error.message}</p>
+            {retry(hasNextPage ? fetchNextPage : refetch)}
+          </div>
+        )}
+        {hasNextPage && !error && (
+          <div className="flex justify-center border-t border-line px-6 py-4">
+            <Button
+              isPrimary={false}
+              disabled={isFetchingNextPage}
+              onClick={() => void fetchNextPage()}
+            >
+              Load more
+            </Button>
+          </div>
+        )}
+
         <p className="flex items-center gap-2 border-t border-line px-6 py-4 text-sm text-ink-subtle">
           <Info className="size-4 shrink-0" aria-hidden />
-          {actionable} change{actionable === 1 ? "" : "s"} waiting. You can’t approve your
-          own changes. Only people with the Reviewer role can approve.
+          {sessions &&
+            `${sessions.length}${hasNextPage ? "+" : ""} submission${
+              sessions.length === 1 && !hasNextPage ? "" : "s"
+            } waiting. `}
+          Only admins can approve their own changes. Only reviewers, publishers and admins can approve.
         </p>
       </section>
     </main>
