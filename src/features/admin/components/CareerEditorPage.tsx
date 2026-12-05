@@ -332,6 +332,7 @@ function CareerEditor({
             )
           )}
           <Button
+            aria-describedby="submit-scope"
             disabled={actions.isPending || !basics || (!careerDirty && !actions.sessionId)}
             onClick={() => void save({ submit: true })}
           >
@@ -339,6 +340,10 @@ function CareerEditor({
           </Button>
         </div>
       </div>
+
+      <p id="submit-scope" className="text-sm text-ink-muted sm:text-right">
+        Roadmap, resources and sources aren’t included when you submit changes for review.
+      </p>
 
       <div role="tablist" aria-label="Career sections" className="flex flex-wrap gap-x-6 border-b border-line">
         {TABS.map((t) => (

@@ -127,6 +127,10 @@ function MemberEditor({ member }: { member: TeamMember }) {
         </div>
       </div>
 
+      <Banner tone="info" title="Not connected yet">
+        Changes to this person are saved in this browser only.
+      </Banner>
+
       {attempted && error && (
         <Banner tone="danger" title="We couldn’t save these changes">
           {error}
