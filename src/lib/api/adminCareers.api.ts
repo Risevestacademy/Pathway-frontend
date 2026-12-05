@@ -138,6 +138,7 @@ export async function retireAdminCareer(id: string): Promise<void> {
     };
     throw new Error(
       (status && messages[status]) || "We couldn’t retire this career. Please try again.",
+      { cause: error },
     );
   }
 }
