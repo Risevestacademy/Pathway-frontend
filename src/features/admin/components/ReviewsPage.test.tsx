@@ -1,63 +1,140 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
-import type { ReviewItem } from "../admin.workflow";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { http, HttpResponse } from "msw";
+import { setupServer } from "msw/node";
+import type { ReviewQueueItem } from "../adminSessions.types";
 import { ReviewsPage } from "./ReviewsPage";
 
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children }: { children: React.ReactNode }) => <a href="/">{children}</a>,
 }));
 
-let reviews: ReviewItem[] = [];
-
-vi.mock("../adminStore", () => ({
-  useAdminStore: (select: (s: { reviews: ReviewItem[] }) => unknown) => select({ reviews }),
-}));
-
 vi.mock("./AdminLayout", () => ({
   PageHeader: ({ title }: { title: string }) => <h1>{title}</h1>,
 }));
 
-const review = (id: string, over: Partial<ReviewItem> = {}): ReviewItem => ({
+const server = setupServer();
+
+beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+afterEach(() => {
+  cleanup();
+  server.resetHandlers();
+});
+afterAll(() => server.close());
+
+const row = (id: string, over: Partial<ReviewQueueItem> = {}): ReviewQueueItem => ({
   id,
-  title: `Review ${id}`,
-  summary: "Changed things",
-  type: "details",
-  submittedBy: "Ada L.",
+  contextType: "CAREER",
+  contextId: `career-${id}`,
+  contextTitle: `Career ${id}`,
   submittedAt: "2026-10-28T10:00:00.000Z",
-  status: "pending",
-  changes: [],
+  submittedBy: "Amaka Obi",
+  revisionCount: 2,
+  stale: false,
   ...over,
 });
 
-afterEach(cleanup);
+const queue = (sessions: ReviewQueueItem[], nextCursor: string | null = null) =>
+  server.use(
+    http.get("*/admin/sessions/in-review", () => HttpResponse.json({ sessions, nextCursor })),
+  );
+
+const renderPage = () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <ReviewsPage />
+    </QueryClientProvider>,
+  );
+};
 
 describe("ReviewsPage", () => {
-  it("lets a reviewer open a pending review", () => {
-    reviews = [review("a")];
-    render(<ReviewsPage />);
+  it("lists what is waiting for review", async () => {
+    queue([row("a")]);
+    renderPage();
 
+    expect(await screen.findByText("Career a")).toBeTruthy();
+    expect(screen.getByText("2 changes")).toBeTruthy();
+    expect(screen.getByText("Career")).toBeTruthy();
+    expect(screen.getByText("Amaka Obi")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Review" })).toBeTruthy();
-    expect(screen.getByText(/1 change waiting/)).toBeTruthy();
+    expect(screen.getByText(/1 submission waiting/)).toBeTruthy();
+    expect(screen.queryByText("Out of date")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
   });
 
-  it("keeps a review of a deleted career visible but not openable", () => {
-    reviews = [review("a"), review("b", { careerDeletedAt: "2026-10-29T09:00:00.000Z" })];
-    render(<ReviewsPage />);
+  it("says when the submitter has no name", async () => {
+    queue([row("a", { submittedBy: null })]);
+    renderPage();
 
-    expect(screen.getByText("Review b")).toBeTruthy();
-    expect(screen.getByText("Career deleted")).toBeTruthy();
-    expect(screen.getByText("Unavailable")).toBeTruthy();
-    // Only the live review has a link.
-    expect(screen.getAllByRole("link", { name: "Review" })).toHaveLength(1);
+    expect(await screen.findByText("Name not set")).toBeTruthy();
   });
 
-  it("counts only the changes that can still be acted on", () => {
-    reviews = [
-      review("a", { careerDeletedAt: "2026-10-29T09:00:00.000Z" }),
-      review("b", { careerDeletedAt: "2026-10-29T09:00:00.000Z" }),
-    ];
-    render(<ReviewsPage />);
+  it("marks a submission that is behind the live content, which can still be opened", async () => {
+    queue([row("a", { stale: true })]);
+    renderPage();
 
-    expect(screen.getByText(/0 changes waiting/)).toBeTruthy();
+    expect(await screen.findByText("Out of date")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Review" })).toBeTruthy();
+  });
+
+  it("says when nothing is waiting", async () => {
+    queue([]);
+    renderPage();
+
+    expect(await screen.findByText("You’re all caught up")).toBeTruthy();
+  });
+
+  it("loads more, and doesn't present a partial count as the total", async () => {
+    server.use(
+      http.get("*/admin/sessions/in-review", ({ request }) =>
+        new URL(request.url).searchParams.has("cursor")
+          ? HttpResponse.json({ sessions: [row("b")], nextCursor: null })
+          : HttpResponse.json({ sessions: [row("a")], nextCursor: "next-1" }),
+      ),
+    );
+    renderPage();
+
+    expect(await screen.findByText(/1\+ submissions waiting/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+
+    expect(await screen.findByText("Career b")).toBeTruthy();
+    expect(screen.getByText("Career a")).toBeTruthy();
+    expect(screen.getByText(/2 submissions waiting/)).toBeTruthy();
+  });
+
+  it("keeps what is loaded when the next page fails", async () => {
+    server.use(
+      http.get("*/admin/sessions/in-review", ({ request }) =>
+        new URL(request.url).searchParams.has("cursor")
+          ? HttpResponse.json({}, { status: 500 })
+          : HttpResponse.json({ sessions: [row("a")], nextCursor: "next-1" }),
+      ),
+    );
+    renderPage();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Load more" }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "We couldn’t load the review queue.",
+    );
+    expect(screen.getByText("Career a")).toBeTruthy();
+  });
+
+  it("shows an error with a way to retry, not an empty inbox", async () => {
+    let calls = 0;
+    server.use(
+      http.get("*/admin/sessions/in-review", () =>
+        ++calls === 1
+          ? HttpResponse.json({}, { status: 500 })
+          : HttpResponse.json({ sessions: [row("a")], nextCursor: null }),
+      ),
+    );
+    renderPage();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByText("Career a")).toBeTruthy();
   });
 });

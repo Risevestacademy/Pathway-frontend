@@ -3,6 +3,7 @@ import clsx from "clsx";
 import { Info } from "lucide-react";
 import { Badge } from "../../../components/ui/Badge";
 import { Button, LinkButton } from "../../../components/ui/Button";
+import { feedbackErrorMessage } from "../../../lib/api/adminFeedback.errors";
 import { StateMessage } from "../../../components/ui/StateMessage";
 import { paginate } from "../admin.utils";
 import { dayLabel, timeLabel } from "../admin.workflow";
@@ -29,7 +30,7 @@ const pill = (active: boolean) =>
   );
 
 export function ReportsPage() {
-  const { data, isPending, isError, refetch } = useAdminFeedback();
+  const { data, isPending, isError, error, refetch } = useAdminFeedback();
   const [filter, setFilter] = useState<Filter>("all");
   const [page, setPage] = useState(1);
 
@@ -56,7 +57,7 @@ export function ReportsPage() {
         <StateMessage
           kind="error"
           title="Couldn’t load reports"
-          body="Check your connection and try again."
+          body={feedbackErrorMessage(error)}
           action={<Button onClick={() => void refetch()}>Try again</Button>}
         />
       ) : (

@@ -10,14 +10,16 @@ export interface CurrentMember {
   fullName: string;
   /** How this person appears as an author, e.g. "Amaka O.". */
   displayName: string;
-  /** Reviewers and admins can approve or send back changes. */
+  /** Reviewers, publishers and admins can approve or send back changes. */
   canReview: boolean;
   isAdmin: boolean;
+  /** Publishers and admins can make approved changes live. */
+  canPublish: boolean;
 }
 
 /**
  * What the signed-in person may do comes from the role the server gave them,
- * so anyone without an ADMIN or REVIEWER role has no access to those actions.
+ * so anyone without a role that allows an action has no access to it.
  */
 export function useCurrentMember(): CurrentMember {
   const email = useAuthStore((s) => s.user?.email);
@@ -35,7 +37,8 @@ export function useCurrentMember(): CurrentMember {
     member,
     fullName,
     displayName: fullName ? shortName(fullName) : "You",
-    canReview: role === "ADMIN" || role === "REVIEWER",
+    canReview: role === "ADMIN" || role === "REVIEWER" || role === "PUBLISHER",
     isAdmin: role === "ADMIN",
+    canPublish: role === "ADMIN" || role === "PUBLISHER",
   };
 }

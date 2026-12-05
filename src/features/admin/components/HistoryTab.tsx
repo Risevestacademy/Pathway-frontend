@@ -4,6 +4,7 @@ import { Button } from "../../../components/ui/Button";
 import { Dialog } from "../../../components/ui/Dialog";
 import { formatDate, paginate } from "../admin.utils";
 import { SEED_VERSIONS, type CareerVersion } from "../admin.workflow";
+import { Banner } from "./Banner";
 import { Pagination } from "./Pagination";
 
 const PAGE_SIZE = 5;
@@ -41,6 +42,10 @@ export function HistoryTab() {
           Compare versions
         </Button>
       </div>
+
+      <Banner tone="info" title="Not connected yet">
+        These versions are examples, not this career’s real history.
+      </Banner>
 
       <section className="overflow-hidden rounded-3xl border border-line-strong">
         <div className="overflow-x-auto">

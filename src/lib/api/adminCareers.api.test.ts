@@ -3,16 +3,13 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import {
   CreateCareerError,
-  RevisionSaveError,
-  createAdminCareer,
+  createCareerSession,
   deleteAdminCareer,
   fetchAdminCareer,
   fetchAdminCareers,
   fetchAllAdminCareers,
-  saveCareerRevision,
 } from "./adminCareers.api";
 import type { CreateCareerInput } from "../../features/admin/adminCareers.types";
-import type { CareerRevisionSnapshot } from "../../features/admin/careerRevision.types";
 
 const server = setupServer();
 
@@ -54,155 +51,6 @@ describe("deleteAdminCareer", () => {
   });
 });
 
-const snapshot: CareerRevisionSnapshot = {
-  schemaVersion: 1,
-  career: {
-    title: "DevOps Engineer",
-    slug: "devops-engineer",
-    description: "Automates how software is built, tested and deployed.",
-    roleSummary: "",
-    fieldId: "field-1",
-    targetLevels: ["STUDENT"],
-    exampleActivities: [],
-    typicalEducationNote: "",
-    certificationsNote: "",
-  },
-  pathway: { title: "DevOps Roadmap", description: "" },
-  steps: [],
-  skills: [],
-  outlook: [],
-  resources: [],
-};
-
-const saved = {
-  id: "rev-1",
-  careerId: "abc",
-  status: "DRAFT",
-  baseVersion: 3,
-  updatedAt: "2026-10-28T17:30:00.000Z",
-};
-
-describe("saveCareerRevision", () => {
-  it("PUTs the whole snapshot and returns the saved revision", async () => {
-    let received: unknown;
-    let method = "";
-    server.use(
-      http.put("*/admin/revisions/abc", async ({ request }) => {
-        method = request.method;
-        received = await request.json();
-        return HttpResponse.json(saved);
-      }),
-    );
-
-    await expect(saveCareerRevision("abc", snapshot)).resolves.toEqual(saved);
-    expect(method).toBe("PUT");
-    expect(received).toEqual(snapshot);
-  });
-
-  it("keeps an unusual id from changing the request path", async () => {
-    let path = "";
-    server.use(
-      http.put("*/admin/revisions/*", ({ request }) => {
-        path = new URL(request.url).pathname;
-        return HttpResponse.json(saved);
-      }),
-    );
-
-    await saveCareerRevision("a/b", snapshot);
-
-    expect(path.endsWith("/admin/revisions/a%2Fb")).toBe(true);
-  });
-
-  it("accepts a response wrapped in data", async () => {
-    server.use(
-      http.put("*/admin/revisions/abc", () => HttpResponse.json({ data: saved })),
-    );
-
-    await expect(saveCareerRevision("abc", snapshot)).resolves.toEqual(saved);
-  });
-
-  it("returns what is wrong with an inconsistent snapshot", async () => {
-    server.use(
-      http.put("*/admin/revisions/abc", () =>
-        HttpResponse.json(
-          {
-            error: "BAD_REQUEST",
-            code: "INVALID_SNAPSHOT",
-            details: { problems: ["Step 2 uses an unknown skill", "Two steps share order 1"] },
-          },
-          { status: 400 },
-        ),
-      ),
-    );
-
-    const error = (await saveCareerRevision("abc", snapshot).catch(
-      (e: unknown) => e,
-    )) as RevisionSaveError;
-
-    expect(error).toBeInstanceOf(RevisionSaveError);
-    expect(error.code).toBe("INVALID_SNAPSHOT");
-    expect(error.problems).toEqual(["Step 2 uses an unknown skill", "Two steps share order 1"]);
-  });
-
-  it("says which revision is in review so it can be recalled", async () => {
-    server.use(
-      http.put("*/admin/revisions/abc", () =>
-        HttpResponse.json(
-          { code: "REVISION_IN_REVIEW", details: { revisionId: "rev-9" } },
-          { status: 409 },
-        ),
-      ),
-    );
-
-    const error = (await saveCareerRevision("abc", snapshot).catch(
-      (e: unknown) => e,
-    )) as RevisionSaveError;
-
-    expect(error.message).toBe("These changes are in review. Recall them before editing.");
-    expect(error.code).toBe("REVISION_IN_REVIEW");
-    expect(error.revisionId).toBe("rev-9");
-  });
-
-  it.each([
-    [400, undefined, "Check the career details and try again."],
-    [403, undefined, "Only editors and above can save changes."],
-    [404, undefined, "This draft or its career no longer exists."],
-    [409, "CAREER_RETIRED", "This career is retired, so it can’t be changed."],
-    [409, "REVISION_IN_REVIEW", "These changes are in review. Recall them before editing."],
-    // Other 409 codes are not guessed at.
-    [409, "SOMETHING_ELSE", "We couldn’t save this career. Please try again."],
-    [409, undefined, "We couldn’t save this career. Please try again."],
-    [500, undefined, "We couldn’t save this career. Please try again."],
-  ])("explains a %i (%s) in plain words", async (status, code, message) => {
-    server.use(
-      http.put("*/admin/revisions/abc", () =>
-        HttpResponse.json({ code, message: "raw server text" }, { status }),
-      ),
-    );
-
-    await expect(saveCareerRevision("abc", snapshot)).rejects.toThrow(message);
-  });
-
-  it("explains an expired session once a token refresh fails", async () => {
-    server.use(
-      http.put("*/admin/revisions/abc", () => HttpResponse.json({}, { status: 401 })),
-      http.post("*/auth/refresh", () => HttpResponse.json({}, { status: 401 })),
-    );
-
-    await expect(saveCareerRevision("abc", snapshot)).rejects.toThrow(
-      "Your session has expired. Sign in again to save.",
-    );
-  });
-
-  it("explains a network failure", async () => {
-    server.use(http.put("*/admin/revisions/abc", () => HttpResponse.error()));
-
-    await expect(saveCareerRevision("abc", snapshot)).rejects.toThrow(
-      "We couldn’t reach the server. Check your connection and try again.",
-    );
-  });
-});
-
 const newCareer: CreateCareerInput = {
   title: "DevOps Engineer",
   slug: "devops-engineer",
@@ -212,41 +60,46 @@ const newCareer: CreateCareerInput = {
   targetLevels: ["RECENT_GRAD", "EARLY_CAREER"],
 };
 
-const created = {
-  id: "career-1",
-  slug: "devops-engineer",
-  title: "DevOps Engineer",
-  description: newCareer.description,
-  roleSummary: null,
-  fieldId: "field-1",
-  targetLevels: ["RECENT_GRAD"],
+const session = {
+  id: "session-1",
+  contextType: "CAREER",
+  contextId: "career-1",
   status: "DRAFT",
-  version: 1,
-  createdAt: "2026-10-28T10:30:00.000Z",
-  revision: { id: "rev-1", status: "DRAFT", baseVersion: 1 },
+  createdCareer: true,
+  revisions: [],
 };
 
-describe("createAdminCareer", () => {
-  it("POSTs the career and returns it with its first revision", async () => {
+describe("createCareerSession", () => {
+  it("opens a session with no context and the career as its initial snapshot", async () => {
     let received: unknown;
-    let method = "";
     server.use(
-      http.post("*/admin/careers", async ({ request }) => {
-        method = request.method;
+      http.post("*/admin/sessions", async ({ request }) => {
         received = await request.json();
-        return HttpResponse.json(created, { status: 201 });
+        return HttpResponse.json(session, { status: 201 });
       }),
     );
 
-    await expect(createAdminCareer(newCareer)).resolves.toEqual(created);
-    expect(method).toBe("POST");
-    expect(received).toEqual(newCareer);
+    await expect(createCareerSession(newCareer)).resolves.toEqual(session);
+    expect(received).toEqual({
+      contextType: "CAREER",
+      contextId: null,
+      initialSnapshot: {
+        schemaVersion: 1,
+        career: {
+          ...newCareer,
+          exampleActivities: [],
+          typicalEducationNote: null,
+          certificationsNote: null,
+        },
+        skills: [],
+      },
+    });
   });
 
   it("accepts a response wrapped in data", async () => {
-    server.use(http.post("*/admin/careers", () => HttpResponse.json({ data: created })));
+    server.use(http.post("*/admin/sessions", () => HttpResponse.json({ data: session })));
 
-    await expect(createAdminCareer(newCareer)).resolves.toEqual(created);
+    await expect(createCareerSession(newCareer)).resolves.toEqual(session);
   });
 
   it.each([
@@ -261,12 +114,12 @@ describe("createAdminCareer", () => {
     [500, undefined, "We couldn’t create this career. Please try again."],
   ])("explains a %i %s in plain words and keeps the code", async (status, code, message) => {
     server.use(
-      http.post("*/admin/careers", () =>
+      http.post("*/admin/sessions", () =>
         HttpResponse.json({ code, message: "raw server text" }, { status }),
       ),
     );
 
-    const error = (await createAdminCareer(newCareer).catch((e: unknown) => e)) as CreateCareerError;
+    const error = (await createCareerSession(newCareer).catch((e: unknown) => e)) as CreateCareerError;
 
     expect(error).toBeInstanceOf(CreateCareerError);
     expect(error.message).toBe(message);
@@ -275,19 +128,19 @@ describe("createAdminCareer", () => {
 
   it("explains an expired session once a token refresh fails", async () => {
     server.use(
-      http.post("*/admin/careers", () => HttpResponse.json({}, { status: 401 })),
+      http.post("*/admin/sessions", () => HttpResponse.json({}, { status: 401 })),
       http.post("*/auth/refresh", () => HttpResponse.json({}, { status: 401 })),
     );
 
-    await expect(createAdminCareer(newCareer)).rejects.toThrow(
+    await expect(createCareerSession(newCareer)).rejects.toThrow(
       "Your session has expired. Sign in again to continue.",
     );
   });
 
   it("explains a network failure", async () => {
-    server.use(http.post("*/admin/careers", () => HttpResponse.error()));
+    server.use(http.post("*/admin/sessions", () => HttpResponse.error()));
 
-    await expect(createAdminCareer(newCareer)).rejects.toThrow(
+    await expect(createCareerSession(newCareer)).rejects.toThrow(
       "We couldn’t reach the server. Check your connection and try again.",
     );
   });
