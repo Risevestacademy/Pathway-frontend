@@ -29,6 +29,7 @@ export function FilterSelect({
   return (
     <Select value={value} onValueChange={onValueChange} disabled={disabled}>
       <SelectPrimitive.Trigger
+        aria-label={label}
         className={clsx(
           filterPillClass(false),
           "flex max-w-full items-center gap-1.5 disabled:cursor-not-allowed disabled:opacity-50",

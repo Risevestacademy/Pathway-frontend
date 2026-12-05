@@ -9,7 +9,7 @@ const shell = "mx-auto flex w-full max-w-md flex-1 items-center px-page-mobile p
 /** Shown while the session is checked, which can take a moment if the backend is waking up. */
 export function AcceptInvitePending() {
   return (
-    <main className={shell}>
+    <main id="main-content" className={shell}>
       <section className="w-full rounded-3xl border border-line-strong">
         <StateMessage kind="loading" title="Loading your invite" />
       </section>
@@ -44,7 +44,7 @@ export function AcceptInvitePage({
   };
 
   return (
-    <main className={shell}>
+    <main id="main-content" className={shell}>
       <section className="w-full rounded-3xl border border-line-strong">
         {!token ? (
           <StateMessage

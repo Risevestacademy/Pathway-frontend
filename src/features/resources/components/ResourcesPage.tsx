@@ -6,6 +6,7 @@ import ResourceCard from "./ResourceCard";
 import type { RoadmapLookup } from "../../pathway/pathway.types";
 import type { getStepContext } from "../../pathway/pathway.utils";
 import type { Resource } from "../resources.types";
+import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 interface ResourcesPageProps {
   careerId: string;
@@ -22,6 +23,7 @@ export default function ResourcesPage({
   context,
   resources,
 }: ResourcesPageProps) {
+  usePageTitle(context && `Resources for ${context.step.title}`);
   if (!result || !context) {
     return (
       <RoadmapPage>

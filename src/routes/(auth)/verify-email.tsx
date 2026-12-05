@@ -10,6 +10,7 @@ import {
   verifyEmail,
 } from "../../lib/api/auth.api";
 import { selectIsAuthenticated, useAuthStore } from "../../lib/stores/authStore";
+import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 export const Route = createFileRoute("/(auth)/verify-email")({
   staticData: { shellVariant: "wide" },
@@ -26,6 +27,7 @@ export const Route = createFileRoute("/(auth)/verify-email")({
 });
 
 function VerifyEmailRoute() {
+  usePageTitle("Verify your email");
   const navigate = useNavigate();
   const email = getPendingVerificationEmail();
 

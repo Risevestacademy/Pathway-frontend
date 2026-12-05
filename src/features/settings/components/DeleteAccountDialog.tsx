@@ -1,6 +1,6 @@
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 export default function DeleteAccountDialog({
   open,
@@ -11,6 +11,8 @@ export default function DeleteAccountDialog({
 }) {
   const [confirmText, setConfirmText] = useState<string>("");
   const [errorText, setErrorText] = useState<string | null>();
+  const inputId = useId();
+  const errorId = useId();
 
   const close = () => {
     onClose();
@@ -40,8 +42,11 @@ export default function DeleteAccountDialog({
 
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-2 font-medium">
-            <p>Type DELETE to confirm</p>
+            <label htmlFor={inputId}>Type DELETE to confirm</label>
             <input
+              id={inputId}
+              aria-invalid={errorText ? true : undefined}
+              aria-describedby={errorText ? errorId : undefined}
               type="text"
               name="confirm delete"
               placeholder="DELETE"
@@ -52,7 +57,7 @@ export default function DeleteAccountDialog({
               className="border rounded-lg px-4 py-2.75 outline-none border-grey-200 placeholder:text-ink-muted focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 font-medium"
             />
             {errorText && (
-              <p role="alert" className="text-[14px] text-danger-600">
+              <p id={errorId} role="alert" className="text-[14px] text-danger-600">
                 {errorText}
               </p>
             )}

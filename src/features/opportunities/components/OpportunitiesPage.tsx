@@ -7,6 +7,7 @@ import { useOpportunities } from "../hooks/useOpportunities";
 import OpportunitiesSkeleton from "./OpportunitySkeleton";
 import type { OpportunityType } from "../opportunities.type";
 import { OpportunitiesUnknownError } from "./ErrorComponents";
+import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 const TYPES: ("ALL" | OpportunityType)[] = [
   "ALL",
@@ -19,6 +20,7 @@ const TYPES: ("ALL" | OpportunityType)[] = [
 ];
 
 export default function OpportunitiesPage() {
+  usePageTitle("Opportunities");
   const [activeType, setActiveType] = useState<"ALL" | OpportunityType>("ALL");
   const [debouncedSearch, setDebouncedSearch] = useState<string>("");
   const [searching, setSearching] = useState<boolean>(false);

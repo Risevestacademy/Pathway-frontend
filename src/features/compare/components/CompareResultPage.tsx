@@ -15,11 +15,13 @@ import CompareHeaderCard from "./CompareHeaderCard";
 import CompareTable, { cardsPad, columns} from "./CompareTable";
 import StickyCompareBar from "./StickyCompareBar";
 import clsx from "clsx";
+import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 const route = getRouteApi("/careers/compare/result");
 const R = COMPARE.result;
 
 export default function CompareResultPage() {
+  usePageTitle("Career comparison");
   const { a, b } = route.useSearch();
   const pair = a && b && a !== b ? { first: a, second: b } : null;
 

@@ -4,6 +4,7 @@ import { StateMessage } from "../../../components/ui/StateMessage";
 import { BackLinkTo } from "../../skillCheck/components/BackLink";
 import { useResourceDetail } from "../hooks/useResourceDetail";
 import { ResourceDetailScreen } from "./ResourceDetailScreen";
+import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 /** One resource of a career's pathway, with its own loading, error and empty states. */
 export function ResourceDetailPage({
@@ -14,6 +15,7 @@ export function ResourceDetailPage({
   resourceId: string;
 }) {
   const { state, retry } = useResourceDetail(careerId, resourceId);
+  usePageTitle(state.kind === "ready" && state.detail.resource.title);
 
   if (state.kind === "ready") {
     return (

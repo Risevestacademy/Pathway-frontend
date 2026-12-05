@@ -26,7 +26,7 @@ export default function CompareHeaderCard({
         <Link
           to="/careers/compare"
           search={{ a: otherId }}
-          className="focus-ring rounded-sm text-sm leading-5 font-medium text-brand-600 underline hover:text-brand-700"
+          className="focus-ring inline-block rounded-sm py-0.5 text-sm leading-5 font-medium text-brand-600 underline hover:text-brand-700"
         >
           {COMPARE.result.change}
           <span className="sr-only"> {career.title}</span>

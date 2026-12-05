@@ -13,7 +13,7 @@ export default function ApplicationClosed({ opportunity }: { opportunity: Opport
   return (
     <div className="flex flex-col gap-6">
       <div className="min-h-38.25 rounded-2xl p-6 flex gap-3.5 bg-[rgba(245,235,235,1)]">
-        <span className="w-7 h-7 flex items-center justify-center rounded-full bg-danger-700 font-semibold leading-5 text-white">
+        <span aria-hidden className="w-7 h-7 flex items-center justify-center rounded-full bg-danger-700 font-semibold leading-5 text-white">
           !
         </span>
         <div className="flex flex-col gap-3">
@@ -34,6 +34,7 @@ export default function ApplicationClosed({ opportunity }: { opportunity: Opport
             >
               View the original listing
               <ExternalLink className="size-4" aria-hidden />
+              <span className="sr-only"> (opens in a new tab)</span>
             </a>
           </div>
           <div className="flex gap-3">
@@ -46,7 +47,7 @@ export default function ApplicationClosed({ opportunity }: { opportunity: Opport
       </div>
 
       <Card className="rounded-3xl">
-        <h3 className="text-[20px] font-medium leading-[100%]">Requirements</h3>
+        <h2 className="text-[20px] font-medium leading-[100%]">Requirements</h2>
 
         <Card className="rounded-[16px] p-0">
           <ul>

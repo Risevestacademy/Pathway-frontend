@@ -9,7 +9,7 @@ export function skillButtonClass(isPrimary: boolean, className = "") {
     "not-disabled:active:translate-y-px",
     "disabled:cursor-not-allowed disabled:opacity-50",
     isPrimary
-      ? "border-b-4 border-brand-600 bg-brand-500 text-white not-disabled:hover:bg-brand-600"
+      ? "border-b-4 border-brand-700 bg-brand-600 text-white not-disabled:hover:bg-[color-mix(in_oklab,var(--color-brand-600),var(--color-brand-700)_25%)]"
       : "border border-b-4 border-grey-100 bg-surface text-grey-500 not-disabled:hover:bg-grey-50",
     className,
   );

@@ -5,6 +5,8 @@ import { useEffect } from "react";
 import AppShell from "./components/AppShell";
 import { AnalyticsNotice } from "./components/AnalyticsNotice";
 import ErrorFallback from "./components/ErrorFallback";
+import { SkipLink } from "./components/SkipLink";
+import { useRouteFocus } from "./lib/a11y/useRouteFocus";
 import { clearSentryUser, setSentryUser } from "./lib/monitoring/sentry";
 import { useAuthStore } from "./lib/stores/authStore";
 
@@ -22,6 +24,7 @@ export default function RootLayout() {
     },
   });
   const userId = useAuthStore((state) => state.user?.id ?? null);
+  useRouteFocus();
 
   useEffect(() => {
     if (routeId) {
@@ -39,6 +42,9 @@ export default function RootLayout() {
 
   return (
     <>
+      <SkipLink />
+      {/* Fixed to the corner, but early in the page order so keyboard users reach it first. */}
+      <AnalyticsNotice />
       <AppShell variant={shellVariant}>
         <Sentry.ErrorBoundary
           fallback={({ resetError }) => <ErrorFallback resetError={resetError} />}
@@ -47,7 +53,6 @@ export default function RootLayout() {
         </Sentry.ErrorBoundary>
         {import.meta.env.DEV && <TanStackRouterDevtools />}
       </AppShell>
-      <AnalyticsNotice />
     </>
   );
 }

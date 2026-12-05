@@ -43,9 +43,9 @@ export default function ApplicationOpen({
     <div className="flex flex-col gap-10 lg:flex-row">
       <div className="flex-1 flex flex-col gap-4">
         <Card className="rounded-3xl">
-          <h3 className="text-[20px] font-medium leading-[100%]">
+          <h2 className="text-[20px] font-medium leading-[100%]">
             What you will do
-          </h3>
+          </h2>
           <Card className="rounded-[16px]">
             <ul className="flex flex-col gap-3">
               {opportunity.responsibilities.map((each, idx) => (
@@ -58,17 +58,17 @@ export default function ApplicationOpen({
         <ListingFacts opportunity={opportunity} />
 
         <Card className="rounded-3xl">
-          <h3 className="text-[20px] font-medium leading-[100%]">
+          <h2 className="text-[20px] font-medium leading-[100%]">
             Pay and dates
-          </h3>
+          </h2>
           <Card className="rounded-[16px] gap-2.5">
             <p className="font-medium text-body-md leading-[100%] text-[rgba(71,71,71,1)]">
               {opportunity.pay || "Pay not given"}
             </p>
-            <p className="font-normal leading-[100%] text-[rgba(118,118,118,1)]">
+            <p className="font-normal leading-[100%] text-grey-600">
               Start: {formatDate(opportunity.startDate) ?? "not given"}
             </p>
-            <p className="font-normal leading-[100%] text-[rgba(118,118,118,1)]">
+            <p className="font-normal leading-[100%] text-grey-600">
               {deadlineLabel(opportunity.deadline)}
             </p>
           </Card>
@@ -79,9 +79,9 @@ export default function ApplicationOpen({
 
       <aside className=" lg:max-w-87.5 xl:max-w-112.5 flex flex-col gap-4">
         <Card className="border-brand-200 bg-brand-100 p-8 flex flex-col gap-5 rounded-3xl">
-          <h3 className="font-semibold text-[28px] leading-[100%] tracking-tight">
+          <h2 className="font-semibold text-[28px] leading-[100%] tracking-tight">
             Skills
-          </h3>
+          </h2>
           {/* <p className="text-[16px] leading-[24px]">
             {opportunity.howItFits.desc}
           </p> */}
@@ -117,9 +117,10 @@ export default function ApplicationOpen({
           >
             <span>Apply</span>
             <ExternalLink className="size-4" aria-hidden />
+            <span className="sr-only"> (opens in a new tab)</span>
           </a>
 
-          <p className="text-[rgba(118,118,118,1)] text-center">
+          <p className="text-grey-600 text-center">
             {deadlineLabel(opportunity.deadline)}
             {daysLeft !== undefined && daysLeft > 0 && (
               <> · {daysLeft} {daysLeft > 1 ? "days" : "day"} left</>

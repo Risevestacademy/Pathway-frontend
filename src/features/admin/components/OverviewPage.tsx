@@ -108,7 +108,7 @@ export function OverviewPage() {
     }));
 
   return (
-    <main className="flex flex-1 flex-col gap-8 px-page-mobile py-6 sm:px-page-tablet lg:p-8">
+    <main id="main-content" className="flex flex-1 flex-col gap-8 px-page-mobile py-6 sm:px-page-tablet lg:p-8">
       <PageHeader
         title="Overview"
         subtitle="What needs your attention today."

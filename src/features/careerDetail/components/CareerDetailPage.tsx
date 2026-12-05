@@ -6,7 +6,7 @@ export default function CareerDetailPage({
   children: ReactNode;
 }) {
   return (
-    <main className="flex flex-1 flex-col">
+    <main id="main-content" className="flex flex-1 flex-col">
       <div
         className="
           mx-auto w-full md:px-8

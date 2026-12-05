@@ -47,15 +47,15 @@ export function LevelCard({ profile }: { profile: UserProfile }) {
           </label>
         ))}
       </div>
-      {update.isError ? (
+      {update.isError && (
         <p role="alert" className="text-sm leading-5 text-danger-700">
           {sectionSaveError(update.error, "your level")}
         </p>
-      ) : update.isSuccess ? (
-        <p role="status" className="text-sm leading-5 text-success-700">
-          Level saved.
-        </p>
-      ) : null}
+      )}
+      {/* Always mounted, so screen readers hear the message when it appears. */}
+      <p role="status" className={update.isSuccess ? "text-sm leading-5 text-success-700" : "sr-only"}>
+        {update.isSuccess ? "Level saved." : ""}
+      </p>
       <p className="text-xs leading-4 font-medium text-grey-500">
         You can change this any time. It does not change career outlook information.
       </p>

@@ -17,6 +17,7 @@ import OutlookSection from "./OutlookSection";
 import RoleSection from "./RoleSection";
 import SkillsSection from "./SkillsSection";
 import { panel } from "./profile.styles";
+import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 const route = getRouteApi("/explore/$careerId");
 
@@ -37,6 +38,7 @@ function ProfileSkeleton() {
 export default function CareerProfilePage() {
   const { careerId } = route.useParams();
   const { data: career, isPending, isError, error, refetch } = useCareer(careerId);
+  usePageTitle(career?.title);
   const pathway = useCareerPathway(careerId);
   const status = isAxiosError(error) ? error.response?.status : undefined;
   const notFound = isError && (status === 404 || status === 400);

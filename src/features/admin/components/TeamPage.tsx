@@ -40,7 +40,7 @@ export function TeamPage() {
   const { isAdmin } = useCurrentMember();
 
   return (
-    <main className="flex flex-1 flex-col gap-6 px-page-mobile py-6 sm:px-page-tablet lg:p-8">
+    <main id="main-content" className="flex flex-1 flex-col gap-6 px-page-mobile py-6 sm:px-page-tablet lg:p-8">
       <PageHeader
         title="Team"
         subtitle="Who can edit, review and publish content."

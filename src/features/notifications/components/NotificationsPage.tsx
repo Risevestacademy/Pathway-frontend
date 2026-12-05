@@ -199,7 +199,7 @@ export function NotificationsPage({
           </Tabs.Trigger>
         </Tabs.List>
 
-        <Tabs.Content value="all" className="flex flex-col gap-4 outline-none">
+        <Tabs.Content value="all" className="focus-ring flex flex-col gap-4 rounded-lg">
           {notifications.length > 0 ? (
             <GroupedList notifications={notifications} now={now} onMarkRead={onMarkRead} />
           ) : (
@@ -207,7 +207,7 @@ export function NotificationsPage({
           )}
           {loadMore}
         </Tabs.Content>
-        <Tabs.Content value="unread" className="flex flex-col gap-4 outline-none">
+        <Tabs.Content value="unread" className="focus-ring flex flex-col gap-4 rounded-lg">
           {unread.length > 0 ? (
             <FlatList notifications={unread} now={now} onMarkRead={onMarkRead} />
           ) : (

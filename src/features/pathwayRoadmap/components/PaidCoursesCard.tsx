@@ -70,7 +70,7 @@ export function PaidCoursesCard({
         <h2 id={headingId} className="font-display text-xl font-medium text-ink">
           Optional: paid courses to go further
         </h2>
-        <span className="rounded-lg bg-grey-100 px-2.5 py-1 text-sm text-ink-muted">
+        <span className="rounded-lg bg-grey-100 px-2.5 py-1 text-sm text-grey-600">
           Not part of your steps
         </span>
       </div>

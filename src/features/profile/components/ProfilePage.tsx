@@ -12,6 +12,7 @@ import { ExperienceCard } from "./ExperienceCard";
 import { LevelCard } from "./LevelCard";
 import { NameCard } from "./NameCard";
 import { SkillsCard } from "./SkillsCard";
+import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 function Dimmable({
   dimmed,
@@ -57,6 +58,7 @@ function ProfileSkeleton() {
 }
 
 export function ProfilePage() {
+  usePageTitle("Profile");
   const profile = useProfile();
   const [editingName, setEditingName] = useState(false);
 

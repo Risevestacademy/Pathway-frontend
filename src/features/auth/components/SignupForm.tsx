@@ -23,11 +23,17 @@ export default function SignupForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [emailTaken, setEmailTaken] = useState(false);
+  const [nameMissing, setNameMissing] = useState(false);
+  const errorFor = (invalid: boolean) =>
+    invalid && errorMessage
+      ? { "aria-invalid": true, "aria-describedby": "signup-error" }
+      : {};
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrorMessage(null);
     setEmailTaken(false);
+    setNameMissing(false);
 
     const form = event.currentTarget;
     const formData = new FormData(form);
@@ -35,6 +41,7 @@ export default function SignupForm({
     const fullName = String(formData.get("fullName") ?? "").trim();
     if (!fullName) {
       setErrorMessage("Enter your name.");
+      setNameMissing(true);
       form.querySelector<HTMLInputElement>("#fullName")?.focus();
       return;
     }
@@ -84,6 +91,7 @@ export default function SignupForm({
           placeholder="Full name"
           className="auth-input"
           autoComplete="name"
+          {...errorFor(nameMissing)}
         />
         <label htmlFor="signup-email" className="sr-only">
           Email address
@@ -96,6 +104,7 @@ export default function SignupForm({
           placeholder="Email address"
           className="auth-input"
           autoComplete="email"
+          {...errorFor(emailTaken)}
         />
         <div className="relative">
           <label htmlFor="signup-password" className="sr-only">
@@ -110,6 +119,7 @@ export default function SignupForm({
             placeholder="Password"
             className="auth-input pr-11"
             autoComplete="new-password"
+            aria-describedby="signup-password-hint"
           />
           <button
             type="button"
@@ -124,8 +134,12 @@ export default function SignupForm({
             )}
           </button>
         </div>
+        {/* Shown before submitting, so the rule isn't a surprise (WCAG 3.3.2). */}
+        <p id="signup-password-hint" className="-mt-1 text-xs text-grey-500">
+          At least 8 characters.
+        </p>
         {errorMessage && (
-          <p role="alert" className="text-sm text-red-600">
+          <p id="signup-error" role="alert" className="text-sm text-red-600">
             {errorMessage}
             {emailTaken && (
               <>

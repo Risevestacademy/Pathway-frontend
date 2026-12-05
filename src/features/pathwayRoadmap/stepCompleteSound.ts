@@ -1,3 +1,5 @@
+import { getSoundsEnabled } from "@/lib/preferences/sounds";
+
 // C, E and G: a bright rising chime.
 const NOTES = [523.25, 659.25, 783.99];
 const GAP_SECONDS = 0.11;
@@ -17,6 +19,8 @@ function audioContextClass(): AudioContextConstructor | undefined {
  * just doesn't. Returns whether it started playing.
  */
 export function playStepCompleteSound(): boolean {
+  // Turned off in Settings, e.g. so it doesn't talk over a screen reader.
+  if (!getSoundsEnabled()) return false;
   try {
     const AudioContextClass = audioContextClass();
     if (!AudioContextClass) return false;

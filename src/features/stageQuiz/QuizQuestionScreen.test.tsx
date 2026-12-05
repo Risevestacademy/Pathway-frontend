@@ -175,6 +175,16 @@ describe("QuizQuestionScreen", () => {
     expect((screen.getByRole("radio", { name: "q1 option A" }) as HTMLInputElement).disabled).toBe(true);
   });
 
+  it("moves focus to the new question's heading, so it isn't lost when Next is disabled", async () => {
+    renderScreen();
+
+    await choose("q1 option A");
+    await next();
+
+    expect(document.activeElement).toBe(heading("Question 2 of 3"));
+    expect(screen.getByRole("button", { name: "Next question" }).hasAttribute("disabled")).toBe(true);
+  });
+
   it("shows why the quiz couldn't be sent", () => {
     renderScreen({ errorMessage: "We couldn't send your answers." });
 

@@ -50,7 +50,7 @@ export default function FaqSection() {
                 </h3>
               </Accordion.Header>
               <Accordion.Content className="overflow-hidden data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down motion-reduce:animate-none">
-                <p className="mt-3 rounded-xl bg-white px-5 py-4 font-landing-body text-base leading-6 text-[#919191]">
+                <p className="mt-3 rounded-xl bg-white px-5 py-4 font-landing-body text-base leading-6 text-grey-500">
                   {faq.answer}
                 </p>
               </Accordion.Content>

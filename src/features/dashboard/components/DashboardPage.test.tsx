@@ -75,7 +75,7 @@ describe("DashboardPage", () => {
     state = ready();
     await renderWithRouter(() => <DashboardPage />);
 
-    expect(screen.getByRole("img", { name: "3 activities in the last year" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "3 activities on 1 day in the last year" })).toBeTruthy();
   });
 
   it("shows the badges the person has earned", async () => {

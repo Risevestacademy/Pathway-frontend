@@ -81,7 +81,7 @@ export function CareerEditorPage({
 
   if (loading) {
     return (
-      <main aria-busy className="flex flex-1 flex-col gap-6 px-page-mobile py-6 sm:px-page-tablet lg:p-8">
+      <main id="main-content" aria-busy className="flex flex-1 flex-col gap-6 px-page-mobile py-6 sm:px-page-tablet lg:p-8">
         <Skeleton className="h-10 w-24" />
         <Skeleton className="h-16 w-1/2" />
         <Skeleton className="h-64 w-full" />
@@ -91,7 +91,7 @@ export function CareerEditorPage({
 
   if (!row || (!isLocal && !started)) {
     return (
-      <main className="flex flex-1 flex-col gap-6 px-page-mobile py-6 sm:px-page-tablet lg:p-8">
+      <main id="main-content" className="flex flex-1 flex-col gap-6 px-page-mobile py-6 sm:px-page-tablet lg:p-8">
         <BackButton />
         <StateMessage
           kind={row ? "error" : "no-match"}
@@ -278,7 +278,7 @@ function CareerEditor({
   const updated = formatDate(lastSavedAt ?? row.updatedAt);
 
   return (
-    <main className="flex flex-1 flex-col gap-6 px-page-mobile py-6 sm:px-page-tablet lg:p-8">
+    <main id="main-content" className="flex flex-1 flex-col gap-6 px-page-mobile py-6 sm:px-page-tablet lg:p-8">
       <BackButton />
 
       <div className="flex flex-wrap items-start justify-between gap-4">

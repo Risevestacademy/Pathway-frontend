@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { PathwaySummary } from "@/features/explore/hooks/useCareerPathway";
 import type { Career } from "@/types/career.types";
@@ -80,22 +80,23 @@ export default function CompareTable({
           ))}
         </Row>
 
-        <Row label={R.rows.pay}>
+        <Row label={R.rows.pay} note={payNote}>
           {careers.map((career) => (
             <Cell key={career.id} career={career}>
               <PayCell careerId={career.id} comparison={comparison} />
             </Cell>
           ))}
-          {payNote && <RowNote>{payNote}</RowNote>}
         </Row>
 
-        <Row label={R.rows.outlook}>
+        <Row
+          label={R.rows.outlook}
+          note={demandNote && `Hiring demand: ${demandNote.charAt(0).toLowerCase()}${demandNote.slice(1)}`}
+        >
           {careers.map((career) => (
             <Cell key={career.id} career={career}>
               <OutlookCell career={career} comparison={comparison} />
             </Cell>
           ))}
-          {demandNote && <RowNote>{`Hiring demand: ${demandNote.charAt(0).toLowerCase()}${demandNote.slice(1)}`}</RowNote>}
         </Row>
 
         <Row label={R.rows.skills}>
@@ -107,7 +108,7 @@ export default function CompareTable({
         </Row>
 
         <Row label={R.rows.common}>
-          <div role="cell" className="col-span-2 min-w-0">
+          <div role="cell" aria-colspan={2} className="col-span-2 min-w-0">
             <SkillChips skills={shared} tone="shared" emptyText={R.noCommonSkills} />
           </div>
         </Row>
@@ -144,12 +145,16 @@ export default function CompareTable({
 function Row({
   label,
   hideLabel = false,
+  note,
   children,
 }: {
   label: string;
   hideLabel?: boolean;
+  /** A warning across both cells. Read with the row's label, not as a third column. */
+  note?: string | null | false;
   children: ReactNode;
 }) {
+  const noteId = useId();
   return (
     <div
       role="row"
@@ -161,6 +166,7 @@ function Row({
     >
       <div
         role="rowheader"
+        aria-describedby={note ? noteId : undefined}
         className={clsx(
           "col-span-2 text-base leading-6 font-medium text-ink md:col-span-1",
           hideLabel && "sr-only",
@@ -170,15 +176,16 @@ function Row({
       </div>
       {hideLabel && <div aria-hidden className="hidden md:block" />}
       {children}
+      {note && <RowNote id={noteId}>{note}</RowNote>}
     </div>
   );
 }
 
 /** A warning across both careers' cells, e.g. that their figures can't be compared (PRD FR-11). */
-function RowNote({ children }: { children: ReactNode }) {
+function RowNote({ id, children }: { id: string; children: ReactNode }) {
   return (
     <div
-      role="cell"
+      id={id}
       className="col-span-2 rounded-[10px] bg-warning-50 px-3 py-2 text-sm leading-5 text-warning-700 md:col-start-2"
     >
       {children}
