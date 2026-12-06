@@ -67,13 +67,16 @@ export interface Opportunity {
 /** As the backend derives it from the deadline. */
 export type OpportunityStatus = "OPEN" | "CLOSING_SOON" | "CLOSED" | "ROLLING";
 
-export type OpportunityType =
-  | "INTERNSHIP"
-  | "JOB"
-  | "FELLOWSHIP"
-  | "HACKATHON"
-  | "SCHOLARSHIP"
-  | "PROGRAMME";
+export const OpportunityTypeConst = [
+  "INTERNSHIP",
+  "JOB",
+  "FELLOWSHIP",
+  "HACKATHON",
+  "SCHOLARSHIP",
+  "PROGRAMME",
+];
+
+export type OpportunityType = (typeof OpportunityTypeConst)[number];
 
 export interface FetchOpportunitiesParams {
   type?: OpportunityType;
@@ -82,6 +85,7 @@ export interface FetchOpportunitiesParams {
   search?: string;
   page?: number;
   limit?: number;
+  saved?: boolean;
 }
 
 export interface OpportunitySummary {

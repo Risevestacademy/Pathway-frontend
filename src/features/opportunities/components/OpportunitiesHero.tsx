@@ -34,7 +34,7 @@ export default function OpportunitiesHero({
     <section
       aria-labelledby="opportunities-hero"
       className={cn(
-        "relative overflow-hidden bg-cover md:bg-contain bg-no-repeat bg-right flex flex-col md:flex-row items-end gap-8 rounded-2xl border border-grey-100 bg-surface bg-linear-to-r from-surface via-surface to-[rgba(230,250,240,1)] p-6 sm:p-10 lg:min-h-55 lg:justify-between",
+        "relative overflow-hidden bg-cover md:bg-contain bg-no-repeat bg-right flex flex-col md:flex-row md:items-end gap-8 rounded-2xl border border-grey-100 bg-surface bg-linear-to-r from-surface via-surface to-[rgba(230,250,240,1)] p-6 sm:p-10 lg:min-h-55 lg:justify-between",
       )}
       style={{
         backgroundImage: `url(${briefcasePng}), linear-gradient(to right, #ffffff, #ffffff, rgba(230, 250, 240, 1))`,
@@ -47,7 +47,10 @@ export default function OpportunitiesHero({
         </Tag>
 
         <div className="mt-4 flex flex-col gap-1">
-          <h1 id="opportunities-hero" className="font-display text-4xl leading-11 font-semibold text-ink lg:text-[2.5rem]">
+          <h1
+            id="opportunities-hero"
+            className="font-display text-4xl leading-11 font-semibold text-ink lg:text-[2.5rem]"
+          >
             Opportunities
           </h1>
           <p className="max-w-[65ch] text-base leading-5 text-grey-600">
@@ -58,8 +61,15 @@ export default function OpportunitiesHero({
 
       <div className="max-w-162.5 w-full flex gap-3 items-center">
         <div className="w-full px-6 rounded-[14px] border border-grey-100 bg-surface shadow-sm transition-colors has-[:focus-visible]:border-brand-500 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-brand-500/15 motion-reduce:transition-none">
-          <form role="search" className="flex gap-2 items-center" onSubmit={(e) => e.preventDefault()}>
-            <Search aria-hidden className="w-6 h-6 stroke-grey-400 stroke-grey-500" />
+          <form
+            role="search"
+            className="flex gap-2 items-center"
+            onSubmit={(e) => e.preventDefault()}
+          >
+            <Search
+              aria-hidden
+              className="w-6 h-6 stroke-grey-400 stroke-grey-500"
+            />
             <label htmlFor={searchId} className="sr-only">
               Search openings
             </label>
@@ -81,7 +91,7 @@ export default function OpportunitiesHero({
           }}
           disabled
           aria-label="Filter"
-          className="flex gap-2 items-center text-base leading-6 py-4.5 px-6 rounded-[14px]"
+          className="hidden! min-[425px]:flex! gap-2 items-center text-base leading-6 py-4.5 px-6 rounded-[14px]"
         >
           {" "}
           <ListFilter className="w-4 h-4" />{" "}

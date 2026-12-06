@@ -17,6 +17,7 @@ export default function ApplicationOpen({
 }) {
   const [saved, setSaved] = useState<boolean>(!!opportunity.isSaved); // isSaved can be undefined in the response data
   let daysLeft;
+  console.log("opportunity", opportunity, " Saved is: ", saved);
 
   if (opportunity.deadline) daysLeft = getDaysLeft(opportunity.deadline);
 
@@ -123,7 +124,10 @@ export default function ApplicationOpen({
           <p className="text-grey-600 text-center">
             {deadlineLabel(opportunity.deadline)}
             {daysLeft !== undefined && daysLeft > 0 && (
-              <> · {daysLeft} {daysLeft > 1 ? "days" : "day"} left</>
+              <>
+                {" "}
+                · {daysLeft} {daysLeft > 1 ? "days" : "day"} left
+              </>
             )}
           </p>
         </Card>
