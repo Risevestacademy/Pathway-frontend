@@ -87,5 +87,10 @@ export function toAdminCareerView(raw: AdminCareerDetailResponse): AdminCareerVi
     skills: raw.skills.map(({ id, importance }) => ({ skillId: id, importance })),
   };
 
-  return { detail, pathway, version: raw.version, snapshot };
+  // Several figures can share one source.
+  const sources = new Map(
+    raw.outlook.flatMap(({ source }) => (source ? [[source.id, source] as const] : [])),
+  );
+
+  return { detail, pathway, version: raw.version, snapshot, sources: [...sources.values()] };
 }

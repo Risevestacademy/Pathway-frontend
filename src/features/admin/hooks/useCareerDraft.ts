@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { SessionChange } from "../adminSessions.types";
 import type { CareerSnapshot } from "../careerBasics";
 import {
   useOpenDraftSession,
@@ -31,14 +32,10 @@ export function useCareerDraft(careerId: string | undefined) {
     /** The live content has changed since the draft was started. */
     stale: diff.data?.stale ?? false,
     snapshot: saved?.snapshot as unknown as CareerSnapshot | undefined,
+    /** Everything saved in the draft, including sources. */
+    changes: snapshots.data ?? [],
   };
 }
-
-const careerChange = (careerId: string, snapshot: CareerSnapshot) => ({
-  contentType: "CAREER" as const,
-  contentId: careerId,
-  snapshot: snapshot as unknown as Record<string, unknown>,
-});
 
 /** Saves and submits a career draft, opening the session on the first save. */
 export function useCareerDraftActions(careerId: string, openSessionId: string | undefined) {
@@ -58,12 +55,10 @@ export function useCareerDraftActions(careerId: string, openSessionId: string | 
     return session.id;
   };
 
-  const save = async (snapshot: CareerSnapshot) => {
+  /** `drop` takes back saved changes, e.g. ones returned to their live values. */
+  const save = async (changes: SessionChange[], drop: SessionChange[] = []) => {
     const id = await open();
-    const { validation } = await saveDraft.mutateAsync({
-      sessionId: id,
-      changes: [careerChange(careerId, snapshot)],
-    });
+    const { validation } = await saveDraft.mutateAsync({ sessionId: id, changes, drop });
     return { sessionId: id, problems: validation.flatMap((v) => v.problems) };
   };
 

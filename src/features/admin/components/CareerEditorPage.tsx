@@ -16,7 +16,6 @@ import {
   type EditableCareer,
   type ResourceItem,
   type RoadmapStage,
-  type SourceItem,
 } from "../admin.editor";
 import { STATUS_LABEL, formatDate, type AdminCareerRow } from "../admin.utils";
 import { LOCAL_ID_PREFIX, useAdminStore } from "../adminStore";
@@ -28,6 +27,12 @@ import {
   type CareerBasicsForm,
   type CareerSnapshot,
 } from "../careerBasics";
+import {
+  sameSource,
+  toSourceChange,
+  withDraftedSources,
+  type CareerSource,
+} from "../careerSources";
 import { useSkillsCatalogue } from "../../skillCheck/hooks/useSkillCheck";
 import { useCareerDraft, useCareerDraftActions } from "../hooks/useCareerDraft";
 import { Banner } from "./Banner";
@@ -69,10 +74,18 @@ export function CareerEditorPage({
   const row = rows.find((r) => r.id === careerId);
 
   // Fixed once loaded: saving changes the queries, which must not reset the form.
-  const [start, setStart] = useState<{ careerId: string; snapshot: CareerSnapshot }>();
+  const [start, setStart] = useState<{
+    careerId: string;
+    snapshot: CareerSnapshot;
+    sources: CareerSource[];
+  }>();
   const started = start?.careerId === careerId ? start : undefined;
   if (!started && career.data && draft.ready && !draft.isError) {
-    setStart({ careerId, snapshot: draft.snapshot ?? career.data.snapshot });
+    setStart({
+      careerId,
+      snapshot: draft.snapshot ?? career.data.snapshot,
+      sources: withDraftedSources(career.data.sources, draft.changes),
+    });
   }
 
   const draftFailed = !started && draft.isError;
@@ -113,14 +126,16 @@ export function CareerEditorPage({
       key={careerId}
       row={row}
       snapshot={started?.snapshot}
+      initialSources={started?.sources ?? []}
+      liveSources={career.data?.sources ?? []}
       draftSessionId={draft.sessionId}
       createdCareer={draft.createdCareer}
       stale={draft.stale}
       reloadLive={async () => {
         const { data } = await career.refetch();
         if (!data) return undefined;
-        setStart({ careerId, snapshot: data.snapshot });
-        return data.snapshot;
+        setStart({ careerId, snapshot: data.snapshot, sources: data.sources });
+        return data;
       }}
       initial={initial}
       initialTab={TABS.find((t) => t === initialTab) ?? "Details"}
@@ -144,6 +159,8 @@ function CareerEditor({
   initialTab,
   savedAt,
   snapshot,
+  initialSources,
+  liveSources,
   draftSessionId,
   createdCareer,
   stale,
@@ -152,11 +169,13 @@ function CareerEditor({
   row: AdminCareerRow;
   /** Missing for careers that only exist in this browser. */
   snapshot: CareerSnapshot | undefined;
+  initialSources: CareerSource[];
+  liveSources: CareerSource[];
   draftSessionId: string | undefined;
   createdCareer: boolean;
   stale: boolean;
   /** Starts the form over from the live career, e.g. once its draft is gone. */
-  reloadLive: () => Promise<CareerSnapshot | undefined>;
+  reloadLive: () => Promise<{ snapshot: CareerSnapshot; sources: CareerSource[] } | undefined>;
   initial: EditableCareer;
   initialTab: Tab;
   savedAt: string | null;
@@ -167,6 +186,8 @@ function CareerEditor({
   const [skills, setSkills] = useState(snapshot?.skills ?? []);
   // What the server has: the details and skills share one CAREER snapshot.
   const [savedCareer, setSavedCareer] = useState(() => JSON.stringify({ basics, skills }));
+  const [sources, setSources] = useState(initialSources);
+  const [savedSources, setSavedSources] = useState(() => JSON.stringify(initialSources));
   const catalogue = useSkillsCatalogue();
   const [saveError, setSaveError] = useState<string>();
   const [problems, setProblems] = useState<string[]>([]);
@@ -180,7 +201,9 @@ function CareerEditor({
 
   const careerDirty = JSON.stringify({ basics, skills }) !== savedCareer;
   const localDirty = JSON.stringify(form) !== baseline;
-  const dirty = careerDirty || localDirty;
+  const sourcesDirty = JSON.stringify(sources) !== savedSources;
+  const serverDirty = careerDirty || sourcesDirty;
+  const dirty = serverDirty || localDirty;
   const errors = basics ? validateBasics(basics) : {};
   const topics = listTopics(form.stages);
   const shownErrors = attempted ? errors : {};
@@ -213,7 +236,10 @@ function CareerEditor({
   };
   const editStages = (stages: RoadmapStage[]) => edit({ ...form, stages });
   const editResources = (resources: ResourceItem[]) => edit({ ...form, resources });
-  const editSources = (sources: SourceItem[]) => edit({ ...form, sources });
+  const editSources = (next: CareerSource[]) => {
+    setSources(next);
+    touched();
+  };
 
   const saveLocal = () => {
     const now = new Date().toISOString();
@@ -236,11 +262,26 @@ function CareerEditor({
       }
 
       let sessionId = actions.sessionId;
-      if (careerDirty) {
-        const result = await actions.save(toCareerSnapshot(basics, skills));
+      if (serverDirty) {
+        const changed = (source: CareerSource) =>
+          !liveSources.some((live) => live.id === source.id && sameSource(live, source));
+        const careerChanges = careerDirty
+          ? [
+              {
+                contentType: "CAREER" as const,
+                contentId: row.id,
+                snapshot: toCareerSnapshot(basics, skills) as unknown as Record<string, unknown>,
+              },
+            ]
+          : [];
+        const result = await actions.save(
+          [...careerChanges, ...sources.filter(changed).map(toSourceChange)],
+          sources.filter((source) => !changed(source)).map(toSourceChange),
+        );
         sessionId = result.sessionId;
         setProblems(result.problems);
         setSavedCareer(JSON.stringify({ basics, skills }));
+        setSavedSources(JSON.stringify(sources));
         setLastSavedAt(new Date().toISOString());
       }
       if (submit && sessionId) {
@@ -255,7 +296,11 @@ function CareerEditor({
 
   const discarded = async () => {
     actions.forget();
-    const live = (await reloadLive()) ?? snapshot;
+    const reloaded = await reloadLive();
+    const live = reloaded?.snapshot ?? snapshot;
+    const nextSources = reloaded?.sources ?? liveSources;
+    setSources(nextSources);
+    setSavedSources(JSON.stringify(nextSources));
     const next = { basics: live && toBasicsForm(live.career), skills: live?.skills ?? [] };
     setBasics(next.basics);
     setSkills(next.skills);
@@ -267,7 +312,7 @@ function CareerEditor({
 
   const copyChanges = async () => {
     try {
-      await navigator.clipboard.writeText(JSON.stringify({ ...form, details: basics, skills }, null, 2));
+      await navigator.clipboard.writeText(JSON.stringify({ ...form, details: basics, skills, sources }, null, 2));
       setCopied(true);
     } catch {
       setCopied(false);
@@ -333,7 +378,7 @@ function CareerEditor({
           )}
           <Button
             aria-describedby="submit-scope"
-            disabled={actions.isPending || !basics || (!careerDirty && !actions.sessionId)}
+            disabled={actions.isPending || !basics || (!serverDirty && !actions.sessionId)}
             onClick={() => void save({ submit: true })}
           >
             Submit changes for review
@@ -342,7 +387,7 @@ function CareerEditor({
       </div>
 
       <p id="submit-scope" className="text-sm text-ink-muted sm:text-right">
-        Roadmap, resources and sources aren’t included when you submit changes for review.
+        Roadmap and resources aren’t included when you submit changes for review.
       </p>
 
       <div role="tablist" aria-label="Career sections" className="flex flex-wrap gap-x-6 border-b border-line">
@@ -407,7 +452,7 @@ function CareerEditor({
             </p>
           ))}
 
-        {tab !== "Details" && tab !== "Skills" && tab !== "History" && (
+        {(tab === "Roadmap" || tab === "Resources") && (
           <Banner tone="info" title="Not sent for review yet">
             Changes on this tab are saved in this browser only.
           </Banner>
@@ -446,7 +491,7 @@ function CareerEditor({
           />
         )}
 
-        {tab === "Sources" && <SourcesTab sources={form.sources} onChange={editSources} />}
+        {tab === "Sources" && <SourcesTab sources={sources} onChange={editSources} />}
 
         {tab === "History" && <HistoryTab />}
       </div>

@@ -92,7 +92,10 @@ function reviewIntervalMonths(type: string) {
   return type === "Community guide" ? 1 : 12;
 }
 
-export function getSourceStatus(source: SourceItem, now = new Date()): SourceStatus {
+export function getSourceStatus(
+  source: Pick<SourceItem, "link" | "type" | "lastChecked">,
+  now = new Date(),
+): SourceStatus {
   if (!source.link.trim()) return { kind: "missing", label: "Missing link" };
   if (!source.lastChecked) return { kind: "unchecked", label: "Not checked" };
   const due = new Date(source.lastChecked);

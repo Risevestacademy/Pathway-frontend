@@ -101,22 +101,6 @@ export const LINK_STATUS_LABEL: Record<LinkStatus, string> = {
   "not-checked": "Not checked",
 };
 
-export const SOURCE_USED_FOR = [
-  "Salary range",
-  "Skills and topics",
-  "Skills and demand outlook",
-  "Roadmap order",
-  "Demand outlook",
-];
-
-export const SOURCE_TYPES = [
-  "Salary survey",
-  "Documentation",
-  "Job posts",
-  "Community guide",
-  "Report",
-];
-
 export function newId(prefix: string) {
   return `${prefix}-${crypto.randomUUID()}`;
 }

@@ -357,3 +357,92 @@ describe("CareerEditorPage skills", () => {
     expect(await screen.findByText("Testing")).toBeTruthy();
   });
 });
+
+const source = {
+  id: "source-1",
+  name: "Salary Survey",
+  url: "https://example.com/survey",
+  lastCheckedAt: "2026-11-01T00:00:00.000Z",
+};
+
+/** The career with one source behind two of its figures. */
+function serveSources(draftName?: string) {
+  serve({ draft: draftName ? "QA Engineer" : undefined });
+  const outlook = ["o1", "o2"].map((id) => ({ id, type: "SALARY", source }));
+  server.use(
+    http.get("*/admin/careers/career-1", () => HttpResponse.json({ ...career, outlook })),
+  );
+  if (!draftName) return;
+  server.use(
+    http.get("*/admin/sessions/ses-1/snapshots", () =>
+      HttpResponse.json({
+        snapshots: [
+          {
+            contentType: "SOURCE",
+            contentId: "source-1",
+            snapshot: { schemaVersion: 1, ...source, id: undefined, name: draftName },
+          },
+        ],
+      }),
+    ),
+  );
+}
+
+const openSources = async () => {
+  await title();
+  await userEvent.click(screen.getByRole("tab", { name: "Sources" }));
+};
+
+const rename = async (name: string) => {
+  await click("Edit");
+  const field = screen.getByLabelText("Source name");
+  await userEvent.clear(field);
+  await userEvent.type(field, name);
+  await click("Save source");
+};
+
+describe("CareerEditorPage sources", () => {
+  it("lists each of the career’s sources once", async () => {
+    serveSources();
+    renderPage();
+    await openSources();
+
+    expect(screen.getAllByText("Salary Survey")).toHaveLength(1);
+  });
+
+  it("submits an edited source with the career’s session", async () => {
+    serveSources();
+    renderPage();
+    await openSources();
+
+    await rename("Pay Report");
+    await click("Submit changes for review");
+
+    await waitFor(() => expect(calls).toEqual(["open", "save", "submit"]));
+    expect(saved!.changes).toEqual([
+      {
+        contentType: "SOURCE",
+        contentId: "source-1",
+        snapshot: {
+          schemaVersion: 1,
+          name: "Pay Report",
+          url: "https://example.com/survey",
+          lastCheckedAt: "2026-11-01T00:00:00.000Z",
+        },
+      },
+    ]);
+  });
+
+  it("resumes a drafted source, and takes it out once back to the live values", async () => {
+    serveSources("Pay Report");
+    renderPage();
+    await openSources();
+    expect(await screen.findByText("Pay Report")).toBeTruthy();
+
+    await rename("Salary Survey");
+    await click("Save draft");
+
+    await waitFor(() => expect(calls).toEqual(["save"]));
+    expect(saved!.changes).toEqual([]);
+  });
+});
