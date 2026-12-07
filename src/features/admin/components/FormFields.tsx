@@ -13,16 +13,18 @@ import type { TopicOption } from "../admin.editor";
 const labelClass = "flex flex-col gap-2 font-medium text-ink";
 const inputClass = "field-control font-normal placeholder:text-ink-placeholder";
 
-function FieldMessage({ error, hint }: { error?: string; hint?: ReactNode }) {
+function FieldMessage({ id, error, hint }: { id: string; error?: string; hint?: ReactNode }) {
   if (error) {
     return (
-      <span role="alert" className="text-sm font-normal text-danger-700">
+      <span id={id} role="alert" className="text-sm font-normal text-danger-700">
         {error}
       </span>
     );
   }
   return hint ? (
-    <span className="text-sm font-normal text-ink-muted">{hint}</span>
+    <span id={id} className="text-sm font-normal text-ink-muted">
+      {hint}
+    </span>
   ) : null;
 }
 
@@ -37,6 +39,10 @@ interface TextFieldProps {
   type?: string;
   /** Suggestions for a "search or add" field. */
   suggestions?: string[];
+  /** For a date field, the latest date allowed. */
+  max?: string;
+  inputMode?: "numeric" | "decimal" | "text";
+  autoCapitalize?: string;
 }
 
 export function TextField({
@@ -49,19 +55,29 @@ export function TextField({
   required,
   type = "text",
   suggestions,
+  max,
+  inputMode,
+  autoCapitalize,
 }: TextFieldProps) {
-  const listId = useId();
+  const id = useId();
+  const listId = `${id}-list`;
+  const messageId = `${id}-message`;
   return (
-    <label className={labelClass}>
-      {label}
+    <div className={labelClass}>
+      <label htmlFor={id}>{label}</label>
       <input
+        id={id}
         type={type}
         required={required}
         value={value}
         placeholder={placeholder}
+        max={max}
+        inputMode={inputMode}
+        autoCapitalize={autoCapitalize}
         list={suggestions ? listId : undefined}
         onChange={(e) => onChange(e.target.value)}
         aria-invalid={error ? true : undefined}
+        aria-describedby={error || hint ? messageId : undefined}
         className={clsx(inputClass, error && "!border-danger-600")}
       />
       {suggestions && (
@@ -71,8 +87,8 @@ export function TextField({
           ))}
         </datalist>
       )}
-      <FieldMessage error={error} hint={hint} />
-    </label>
+      <FieldMessage id={messageId} error={error} hint={hint} />
+    </div>
   );
 }
 
@@ -82,20 +98,28 @@ export function TextAreaField({
   onChange,
   placeholder,
   error,
-}: Pick<TextFieldProps, "label" | "value" | "onChange" | "placeholder" | "error">) {
+  hint,
+  rows = 3,
+}: Pick<TextFieldProps, "label" | "value" | "onChange" | "placeholder" | "error" | "hint"> & {
+  rows?: number;
+}) {
+  const id = useId();
+  const messageId = `${id}-message`;
   return (
-    <label className={labelClass}>
-      {label}
+    <div className={labelClass}>
+      <label htmlFor={id}>{label}</label>
       <textarea
+        id={id}
         value={value}
         placeholder={placeholder}
-        rows={3}
+        rows={rows}
         onChange={(e) => onChange(e.target.value)}
         aria-invalid={error ? true : undefined}
+        aria-describedby={error || hint ? messageId : undefined}
         className={clsx(inputClass, "resize-none", error && "!border-danger-600")}
       />
-      <FieldMessage error={error} />
-    </label>
+      <FieldMessage id={messageId} error={error} hint={hint} />
+    </div>
   );
 }
 
@@ -143,7 +167,7 @@ export function SelectField<T extends string>({
           ))}
         </SelectContent>
       </Select>
-      <FieldMessage error={error} />
+      <FieldMessage id={`${id}-message`} error={error} />
     </div>
   );
 }

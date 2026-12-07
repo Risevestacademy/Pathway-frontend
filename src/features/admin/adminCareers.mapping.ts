@@ -1,6 +1,7 @@
 import type { ApiCareerDetail } from "../careerDetail/career.types";
 import type { CareerPathwayDto, PathwayStepDto } from "../../lib/api/pathways.api";
 import type { AdminCareerDetailResponse, AdminCareerView } from "./adminCareers.types";
+import { listCareerResources, listCareerSources } from "./careerContent";
 
 /**
  * GET /admin/careers/{id} works for a career in any status, but its shape
@@ -87,5 +88,12 @@ export function toAdminCareerView(raw: AdminCareerDetailResponse): AdminCareerVi
     skills: raw.skills.map(({ id, importance }) => ({ skillId: id, importance })),
   };
 
-  return { detail, pathway, version: raw.version, snapshot };
+  return {
+    detail,
+    pathway,
+    version: raw.version,
+    snapshot,
+    resources: listCareerResources(raw),
+    sources: listCareerSources(raw),
+  };
 }

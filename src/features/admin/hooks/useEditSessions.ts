@@ -248,7 +248,14 @@ export function useSaveSessionDraft() {
     mutationFn: ({ sessionId, changes, drop }: DraftEdits) =>
       withDraftLock(sessionId, async () => {
         const saved = await fetchSessionSnapshots(sessionId);
-        return saveSessionDraft(sessionId, mergeChanges(saved, changes, drop));
+        const merged = mergeChanges(saved, changes, drop);
+        // The server refuses an empty draft; discarding is the way to empty one.
+        if (merged.length === 0) {
+          throw new EditSessionError(
+            "Nothing would be left in your draft. Use Discard draft to drop it instead.",
+          );
+        }
+        return saveSessionDraft(sessionId, merged);
       }),
     onSettled: refresh,
   });
