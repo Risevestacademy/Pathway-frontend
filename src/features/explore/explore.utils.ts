@@ -14,6 +14,8 @@ export const CAREER_ICONS: Readonly<Record<string, TrackIconKey>> = {
   "frontend-engineer": "frontend-developer",
   "backend-engineer": "backend-developer",
   "data-analyst": "data-analyst",
+  // TODO: drop the stand-in once design supplies a Mobile Engineer icon.
+  "mobile-engineer": "software-developer",
   "ui-ux-designer": "ux-designer",
   // TODO: drop the stand-in once design supplies a QA Engineer icon.
   "qa-engineer": "ux-researcher",

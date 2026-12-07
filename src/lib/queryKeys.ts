@@ -56,6 +56,7 @@ export const queryKeys = {
     all: ["progress"] as const,
     active: (userId: string) => ["progress", userId, "active"] as const,
     saved: (userId: string) => ["progress", userId, "saved"] as const,
+    savedCareers: (userId: string) => ["progress", userId, "careers"] as const,
     dashboard: (userId: string) => ["progress", userId, "dashboard"] as const,
     /** One pathway's progress read, including the step the server suggests next. */
     pathway: (userId: string, pathwayId: string) => ["progress", userId, "pathway", pathwayId] as const,

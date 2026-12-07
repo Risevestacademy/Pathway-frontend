@@ -25,6 +25,8 @@ configure({ asyncUtilTimeout: 60_000 });
 
 export function apiHandlers() {
   return [
+    // Before /careers, which would otherwise take it.
+    http.get("*/me/careers", () => HttpResponse.json([])),
     http.get("*/careers", () => HttpResponse.json({ items: list })),
     // Before /careers/:id, which would otherwise take "compare" as an id.
     http.get("*/careers/compare", ({ request }) => {
@@ -58,6 +60,7 @@ export function apiHandlers() {
     http.get("*/me/notification-preferences", () =>
       HttpResponse.json(notificationPreferences),
     ),
+    http.get("*/me/dashboard", () => new HttpResponse(null, { status: 404 })),
     http.post("*/auth/refresh", () => new HttpResponse(null, { status: 401 })),
   ];
 }
