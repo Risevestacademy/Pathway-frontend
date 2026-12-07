@@ -221,4 +221,27 @@ describe("AppTopNav", () => {
     await userEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
     expect(screen.getByRole("dialog", { name: /sign out of pathway/i })).toBeTruthy();
   });
+
+  it("gives staff a way into the admin from the account menu", async () => {
+    await renderNav();
+    act(() => {
+      useAuthStore.getState().setAuth({ id: "u2", email: "editor@example.com", role: "EDITOR" }, "token");
+      useAuthStore.getState().finishHydrating();
+    });
+
+    await userEvent.click(screen.getByRole("button", { name: "Account menu" }));
+    expect(screen.getByRole("menuitem", { name: "Admin" }).getAttribute("href")).toBe("/admin");
+  });
+
+  it("doesn't show learners the Admin link", async () => {
+    await renderNav();
+    act(() => {
+      useAuthStore.getState().setAuth({ id: "u1", email: "ada@example.com", role: "USER" }, "token");
+      useAuthStore.getState().finishHydrating();
+    });
+
+    await userEvent.click(screen.getByRole("button", { name: "Account menu" }));
+    expect(screen.getByRole("menuitem", { name: "Profile" })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: "Admin" })).toBeNull();
+  });
 });
