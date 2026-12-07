@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
@@ -42,8 +42,89 @@ const career = {
   updatedAt: "2026-12-01T10:00:00.000Z",
   field: { id: "field-1", name: "Technology", slug: "technology" },
   skills: [{ id: "skill-1", name: "Testing", importance: "NICE_TO_HAVE" }],
-  outlook: [],
-  pathway: null,
+  outlook: [
+    {
+      id: "out-1",
+      type: "SALARY",
+      geography: "Nigeria",
+      period: "2025",
+      median: "500000",
+      percentile25: null,
+      percentile75: null,
+      currency: "NGN",
+      payPeriod: "MONTH",
+      grossOrNet: null,
+      experienceLevel: null,
+      baseYear: null,
+      baseValue: null,
+      projectedYear: null,
+      projectedValue: null,
+      growthPercent: null,
+      demandLevel: null,
+      updatedAt: "2026-01-01T00:00:00.000Z",
+      source: {
+        id: "src-1",
+        name: "NBS salary survey",
+        url: "https://nbs.example/salaries",
+        lastCheckedAt: "2025-02-01T00:00:00.000Z",
+      },
+    },
+  ],
+  pathway: {
+    id: "path-1",
+    title: "QA roadmap",
+    description: "From zero to tester.",
+    steps: [
+      {
+        id: "step-1",
+        order: 1,
+        title: "Testing basics",
+        description: null,
+        learningObjective: "Know the basics.",
+        prerequisites: null,
+        expectedActivity: "Read.",
+        skills: [],
+        resources: [
+          {
+            id: "res-1",
+            title: "Intro to testing",
+            url: "https://example.com/testing",
+            type: "COURSE",
+            provider: "Example",
+            costStatus: "FREE",
+            status: "ACTIVE",
+            lastCheckedDate: "2025-01-10T09:30:00.000Z",
+          },
+        ],
+      },
+    ],
+  },
+};
+
+/** The public pathway: it adds a resource's reason, description and certification cost. */
+const publicPathway = {
+  pathway: {
+    id: "path-1",
+    careerId: "career-1",
+    title: "QA roadmap",
+    description: "From zero to tester.",
+    steps: [
+      {
+        ...career.pathway.steps[0],
+        description: "",
+        resources: [
+          {
+            ...career.pathway.steps[0].resources[0],
+            description: "A first course.",
+            certificationCost: null,
+            certificationCurrency: null,
+            curationRationale: "Covers the basics.",
+            skills: [],
+          },
+        ],
+      },
+    ],
+  },
 };
 
 const session = (status = "DRAFT", createdCareer = false) => ({
@@ -100,6 +181,7 @@ function serve({
       HttpResponse.json({ items: [career], total: 1, page: 1, limit: 100 }),
     ),
     http.get("*/admin/careers/career-1", () => HttpResponse.json(career)),
+    http.get("*/careers/career-1/pathway", () => HttpResponse.json(publicPathway)),
     http.get("*/admin/sessions", () =>
       HttpResponse.json({ data: open ? session("DRAFT", createdCareer) : null }),
     ),
@@ -355,5 +437,238 @@ describe("CareerEditorPage skills", () => {
     await click("Discard");
 
     expect(await screen.findByText("Testing")).toBeTruthy();
+  });
+});
+
+interface SentChange {
+  contentType: string;
+  contentId: string;
+  snapshot: Record<string, unknown>;
+}
+const sent = () => (saved as unknown as { changes: SentChange[] } | null)?.changes ?? [];
+const sentOf = (contentType: string) => sent().find((c) => c.contentType === contentType);
+
+const openResource = async () => {
+  await title();
+  await userEvent.click(screen.getByRole("tab", { name: "Resources" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Edit Intro to testing" }));
+  return screen.findByRole("dialog");
+};
+
+describe("CareerEditorPage resources", () => {
+  it("submits resources and sources for review; only the roadmap stays out", async () => {
+    serve();
+    renderPage();
+    await title();
+
+    expect(
+      screen.getByText("The roadmap isn’t included when you submit changes for review."),
+    ).toBeTruthy();
+    expect(screen.queryByText(/resources and sources aren’t included/)).toBeNull();
+    await userEvent.click(screen.getByRole("tab", { name: "Resources" }));
+    expect(screen.queryByText("Not sent for review yet")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Add resource/ })).toBeNull();
+  });
+
+  it("saves an edited resource as a RESOURCE change, keeping its reason", async () => {
+    serve();
+    renderPage();
+    const dialog = await openResource();
+
+    expect((within(dialog).getByLabelText("Why this resource") as HTMLTextAreaElement).value).toBe(
+      "Covers the basics.",
+    );
+    await userEvent.type(within(dialog).getByLabelText("Title"), " II");
+    await click("Apply changes");
+    expect(await screen.findByText("Changed")).toBeTruthy();
+    await click("Save draft");
+
+    await waitFor(() => expect(calls).toEqual(["open", "save"]));
+    expect(sentOf("CAREER")).toBeUndefined();
+    expect(sentOf("RESOURCE")).toEqual({
+      contentType: "RESOURCE",
+      contentId: "res-1",
+      snapshot: {
+        schemaVersion: 1,
+        title: "Intro to testing II",
+        url: "https://example.com/testing",
+        type: "COURSE",
+        provider: "Example",
+        costStatus: "FREE",
+        status: "ACTIVE",
+        lastCheckedDate: "2025-01-10T09:30:00.000Z",
+        curationRationale: "Covers the basics.",
+        description: "A first course.",
+        certificationCost: null,
+        certificationCurrency: null,
+      },
+    });
+  });
+
+  it("withdraws a resource", async () => {
+    serve();
+    renderPage();
+    const dialog = await openResource();
+
+    await userEvent.click(within(dialog).getByRole("radio", { name: /Withdrawn/ }));
+    await click("Apply changes");
+    await click("Save draft");
+
+    await waitFor(() => expect(sentOf("RESOURCE")?.snapshot.status).toBe("WITHDRAWN"));
+  });
+
+  it("needs a currency with a certification cost", async () => {
+    serve();
+    renderPage();
+    const dialog = await openResource();
+
+    await userEvent.type(within(dialog).getByLabelText("Certification cost"), "150");
+    await click("Apply changes");
+
+    const currency = within(dialog).getByLabelText("Currency");
+    expect(currency.getAttribute("aria-invalid")).toBe("true");
+    expect(
+      document.getElementById(currency.getAttribute("aria-describedby") ?? "")?.textContent,
+    ).toMatch(/Add the currency/);
+    expect(screen.getByRole("dialog")).toBeTruthy();
+
+    await userEvent.type(currency, "usd");
+    await click("Apply changes");
+    await click("Save draft");
+
+    await waitFor(() =>
+      expect(sentOf("RESOURCE")?.snapshot).toMatchObject({
+        certificationCost: "150",
+        certificationCurrency: "USD",
+      }),
+    );
+  });
+
+  it("asks for a new checked date when the link is replaced", async () => {
+    serve();
+    renderPage();
+    const dialog = await openResource();
+
+    const link = within(dialog).getByLabelText("Link");
+    await userEvent.clear(link);
+    await userEvent.type(link, "https://example.com/testing-v2");
+    await click("Apply changes");
+    expect(within(dialog).getByText(/You changed the link/)).toBeTruthy();
+
+    fireEvent.change(within(dialog).getByLabelText("Link last checked"), {
+      target: { value: "2025-06-01" },
+    });
+    await click("Apply changes");
+    await click("Save draft");
+
+    await waitFor(() =>
+      expect(sentOf("RESOURCE")?.snapshot).toMatchObject({
+        url: "https://example.com/testing-v2",
+        lastCheckedDate: "2025-06-01T00:00:00.000Z",
+      }),
+    );
+  });
+
+  it("names the resource when the server refuses to submit it", async () => {
+    serve();
+    server.use(
+      http.post("*/admin/sessions/ses-1/submit", () =>
+        HttpResponse.json(
+          {
+            code: "VALIDATION_FAILED",
+            details: {
+              problems: [
+                {
+                  contentType: "RESOURCE",
+                  contentId: "res-1",
+                  problems: ["certificationCurrency: must be a three-letter ISO 4217 code"],
+                },
+              ],
+            },
+          },
+          { status: 400 },
+        ),
+      ),
+    );
+    renderPage();
+    const dialog = await openResource();
+
+    await userEvent.type(within(dialog).getByLabelText("Title"), " II");
+    await click("Apply changes");
+    await click("Submit changes for review");
+
+    expect(await screen.findByText(/Some changes are incomplete/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Intro to testing II: Certification currency must be a three-letter ISO 4217 code.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("resumes a saved resource change and can take it back", async () => {
+    serve({ draft: "QA Engineer" });
+    server.use(
+      http.get("*/admin/sessions/ses-1/snapshots", () =>
+        HttpResponse.json({
+          snapshots: [
+            {
+              contentType: "CAREER",
+              contentId: "career-1",
+              snapshot: { schemaVersion: 1, career: { ...career, fieldId: "field-1" }, skills: [] },
+            },
+            {
+              contentType: "RESOURCE",
+              contentId: "res-1",
+              snapshot: { ...publicPathway.pathway.steps[0].resources[0], schemaVersion: 1, status: "WITHDRAWN" },
+            },
+          ],
+        }),
+      ),
+    );
+    renderPage();
+    await title();
+    await userEvent.click(screen.getByRole("tab", { name: "Resources" }));
+
+    expect(await screen.findByText("Withdrawn", { selector: "span" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Edit Intro to testing" }));
+    await click("Undo my changes");
+    await click("Save draft");
+
+    await waitFor(() => expect(calls).toContain("save"));
+    expect(sentOf("RESOURCE")).toBeUndefined();
+    expect(sentOf("CAREER")).toBeTruthy();
+  });
+});
+
+describe("CareerEditorPage sources", () => {
+  it("saves an edited source as a SOURCE change", async () => {
+    serve();
+    renderPage();
+    await title();
+    await userEvent.click(screen.getByRole("tab", { name: "Sources" }));
+    expect(screen.queryByText("Not sent for review yet")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Add source/ })).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Edit NBS salary survey" }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(within(dialog).getByLabelText("Source name"), " 2025");
+    fireEvent.change(within(dialog).getByLabelText("Link last checked"), {
+      target: { value: "2025-06-01" },
+    });
+    await click("Apply changes");
+    await click("Save draft");
+
+    await waitFor(() =>
+      expect(sentOf("SOURCE")).toEqual({
+        contentType: "SOURCE",
+        contentId: "src-1",
+        snapshot: {
+          schemaVersion: 1,
+          name: "NBS salary survey 2025",
+          url: "https://nbs.example/salaries",
+          lastCheckedAt: "2025-06-01T00:00:00.000Z",
+        },
+      }),
+    );
   });
 });

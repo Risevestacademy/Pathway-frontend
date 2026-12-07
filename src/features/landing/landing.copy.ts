@@ -97,34 +97,38 @@ export const CAREERS_SECTION = {
   cta: "Explore careers",
 } as const;
 
+/**
+ * Careers that are in the catalogue, with their key skills from it. The ids only
+ * pick each folder's illustration. Keep this in step with the published careers.
+ */
 export const CAREERS: readonly CareerFolder[] = [
   {
     id: "fullstack",
     tone: "peach",
-    title: "Full Stack Developer",
-    description: "Build complete web applications, front to back.",
-    chips: ["Frontend", "Backend", "Databases"],
+    title: "Frontend Engineer",
+    description: "Build the parts of web applications that people see and use.",
+    chips: ["HTML & CSS", "JavaScript", "React"],
   },
   {
     id: "data",
     tone: "white",
     title: "Data Analyst",
-    description: "Turn data into insights that guide decisions.",
-    chips: ["SQL", "Visualisation", "Statistics"],
+    description: "Turn raw data into answers that help teams make decisions.",
+    chips: ["SQL", "Python", "Data visualisation"],
   },
   {
     id: "ux",
     tone: "green",
-    title: "UX Researcher",
-    description: "Understand users and uncover what they really need.",
-    chips: ["Interviews", "Usability", "Analysis"],
+    title: "UI/UX Designer",
+    description: "Design digital products that are easy and pleasant to use.",
+    chips: ["User research", "Figma", "Prototyping"],
   },
   {
     id: "pm",
     tone: "lavender",
-    title: "Product Manager",
-    description: "Guide products from idea to launch and beyond.",
-    chips: ["Product Strategy", "Prioritisation", "Stakeholder Management"],
+    title: "Backend Engineer",
+    description: "Build the servers and APIs that applications run on.",
+    chips: ["TypeScript", "NestJS", "Prisma"],
   },
 ];
 
@@ -174,11 +178,14 @@ export const DOWNLOAD_CTA = {
   android: "Download Android",
 } as const;
 
-export const FOOTER_LINKS: readonly NavLink[] = [
+/** The footer also links to pages that aren’t in the top nav. */
+export type FooterLink = NavLink | { label: string; to: "/privacy" };
+
+export const FOOTER_LINKS: readonly FooterLink[] = [
   { label: "How it works", to: "/", hash: "how-it-works" },
   { label: "Careers", to: "/explore" },
   { label: "Help", comingSoon: true },
-  { label: "Privacy", comingSoon: true },
+  { label: "Privacy", to: "/privacy" },
 ];
 
 // TODO: link these once the accounts exist.

@@ -28,14 +28,43 @@ afterEach(() => {
   useAuthStore.setState({ user: null, accessToken: null, isHydrating: true });
 });
 
-async function renderNav() {
+async function renderNav(path = "/") {
   const router = createRouter({
     routeTree: createRootRoute({ component: LandingNav }),
-    history: createMemoryHistory({ initialEntries: ["/"] }),
+    history: createMemoryHistory({ initialEntries: [path] }),
   });
   render(<RouterProvider router={router} />);
   await screen.findByRole("link", { name: "Pathway home" });
 }
+
+describe("LandingNav current section", () => {
+  const exploreLinks = () => screen.getAllByRole("link", { name: "Explore" });
+
+  it("leaves Explore grey on the home page, which isn't in any section", async () => {
+    await renderNav("/");
+    for (const link of exploreLinks()) {
+      expect(link.getAttribute("aria-current")).toBeNull();
+      expect(link.className).toContain("text-grey-500");
+    }
+  });
+
+  it("marks Explore as the current page inside Explore", async () => {
+    await renderNav("/explore");
+    for (const link of exploreLinks()) {
+      expect(link.getAttribute("aria-current")).toBe("page");
+      expect(link.className).toContain("text-ink");
+    }
+  });
+
+  it("leaves Explore grey on a page outside it, such as the privacy page", async () => {
+    await renderNav("/privacy");
+    for (const link of exploreLinks()) {
+      expect(link.getAttribute("aria-current")).toBeNull();
+      expect(link.className).toContain("text-grey-500");
+      expect(link.className).not.toMatch(/(^|\s)text-ink(\s|$)/);
+    }
+  });
+});
 
 describe("LandingNav account link", () => {
   it("shows neither Log in nor Open app while the session is being restored", async () => {

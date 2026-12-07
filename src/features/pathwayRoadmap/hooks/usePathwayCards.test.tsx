@@ -116,7 +116,8 @@ describe("usePathwayCards", () => {
           title: "Frontend Developer",
           isActive: true,
           currentStep: { title: "HTML", description: "Structure pages." },
-          xp: 0,
+          xp: null,
+          retired: false,
         },
       ],
     });

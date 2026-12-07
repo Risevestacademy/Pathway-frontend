@@ -12,7 +12,7 @@ export function StartingPointAside({
 }) {
   return (
     <aside
-      aria-label="Your starting point"
+      aria-label="Suggested starting point"
       className="flex min-w-0 flex-col gap-4 rounded-[20px] border border-brand-100 bg-brand-50 p-6 lg:sticky lg:top-32"
     >
       {startStep ? (

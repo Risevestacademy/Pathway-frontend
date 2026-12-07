@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { AnalyticsNotice } from "./AnalyticsNotice";
 import { useAuthStore } from "../lib/stores/authStore";
+import { setAnalyticsConsent } from "../lib/monitoring/analyticsConsent";
 
 const { initAnalytics } = vi.hoisted(() => ({
   initAnalytics: vi.fn(() => Promise.resolve()),
@@ -39,6 +40,17 @@ beforeEach(() => {
   initAnalytics.mockClear();
   updateAnalyticsEnabled.mockClear();
   useAuthStore.getState().clearAuth();
+});
+
+describe("AnalyticsNotice and a choice made elsewhere", () => {
+  it("hides as soon as the choice is made in Settings", () => {
+    render(<AnalyticsNotice />);
+    expect(screen.getByRole("dialog", { name: "Help us improve Pathway" })).toBeTruthy();
+
+    act(() => setAnalyticsConsent("accepted"));
+
+    expect(screen.queryByRole("dialog", { name: "Help us improve Pathway" })).toBeNull();
+  });
 });
 
 describe("AnalyticsNotice with blocked storage", () => {

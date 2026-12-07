@@ -6,6 +6,7 @@ import { BackLinkTo } from "../../skillCheck/components/BackLink";
 import { usePathwayResources } from "../hooks/usePathwayResources";
 import { ResourcesScreen } from "./ResourcesScreen";
 import { usePageTitle } from "@/lib/a11y/usePageTitle";
+import { PathwayUnavailable } from "./PathwayUnavailable";
 
 /** A career's pathway resources, with their own loading, error and empty states. */
 export function ResourcesPage({
@@ -66,13 +67,7 @@ export function ResourcesPage({
           }
         />
       )}
-      {state.kind === "unavailable" && (
-        <StateMessage
-          kind="empty"
-          title="Roadmap coming soon"
-          body="We’re still putting together the roadmap for this career."
-        />
-      )}
+      {state.kind === "unavailable" && <PathwayUnavailable careerId={careerId} />}
     </div>
   );
 }

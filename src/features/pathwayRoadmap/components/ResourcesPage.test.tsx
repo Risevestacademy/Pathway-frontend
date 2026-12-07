@@ -6,6 +6,10 @@ import { ResourcesPage } from "./ResourcesPage";
 const usePathwayResources = vi.fn();
 const usePathwayStages = vi.fn();
 
+// Reads the saved pathways to spot a retired career; tested in PathwayUnavailable.test.tsx.
+vi.mock("./PathwayUnavailable", () => ({
+  PathwayUnavailable: () => <p>Roadmap coming soon</p>,
+}));
 vi.mock("../../stageQuiz/usePathwayStages", () => ({
   usePathwayStages: (careerId: string) => usePathwayStages(careerId),
 }));

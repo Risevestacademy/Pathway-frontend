@@ -6,6 +6,10 @@ import { ProgressPage } from "./ProgressPage";
 const usePathwayProgress = vi.fn();
 const useEarlierPathways = vi.fn();
 
+// Reads the saved pathways to spot a retired career; tested in PathwayUnavailable.test.tsx.
+vi.mock("./PathwayUnavailable", () => ({
+  PathwayUnavailable: () => <p>Roadmap coming soon</p>,
+}));
 vi.mock("../hooks/usePathwayProgress", () => ({
   usePathwayProgress: (careerId: string) => usePathwayProgress(careerId),
 }));
