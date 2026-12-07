@@ -9,12 +9,11 @@ import {
   COST_LABEL,
   TYPE_LABEL,
   emptyResource,
-  isNewResource,
-  nextResourceId,
   type CareerResource,
   type ResourceEdits,
   type ResourceSnapshot,
 } from "../careerResources";
+import { isTempId, type RoadmapStep } from "../careerRoadmap";
 import { Banner } from "./Banner";
 import { Pagination } from "./Pagination";
 import { ResourceDialog } from "./ResourceDialog";
@@ -28,6 +27,10 @@ interface ResourcesTabProps {
   pathwayId: string | undefined;
   resources: CareerResource[];
   edits: ResourceEdits;
+  /** The drafted roadmap's steps, when known, for the usage count. */
+  steps: RoadmapStep[] | undefined;
+  /** The temp id the next new resource gets. */
+  nextId: string;
   onChange: (edits: ResourceEdits) => void;
 }
 
@@ -38,6 +41,8 @@ export function ResourcesTab({
   pathwayId,
   resources,
   edits,
+  steps,
+  nextId,
   onChange,
 }: ResourcesTabProps) {
   const [query, setQuery] = useState("");
@@ -61,12 +66,12 @@ export function ResourcesTab({
 
   const add = () => {
     load.reset();
-    setEditing({ id: nextResourceId(edits), value: emptyResource() });
+    setEditing({ id: nextId, value: emptyResource() });
   };
 
   const remove = (id: string) => {
     const next = { ...edits };
-    if (isNewResource(id)) delete next[id];
+    if (isTempId(id)) delete next[id];
     else if (editing) next[id] = { ...editing.value, status: "WITHDRAWN" };
     onChange(next);
     setEditing(null);
@@ -75,9 +80,11 @@ export function ResourcesTab({
   const shown = [
     ...resources.map((r) => ({ ...r, ...edits[r.id] })),
     ...Object.entries(edits)
-      .filter(([id]) => isNewResource(id))
+      .filter(([id]) => isTempId(id))
       .map(([id, value]) => ({ ...value, id, stepIds: [] as string[] })),
   ].filter((r) => r.status !== "WITHDRAWN");
+  const usage = (r: { id: string; stepIds: string[] }) =>
+    steps ? steps.filter((s) => s.resourceIds.includes(r.id)).length : r.stepIds.length;
   const needle = query.trim().toLowerCase();
   const filtered = shown.filter((r) => r.title.toLowerCase().includes(needle));
   const current = paginate(filtered, page, PAGE_SIZE);
@@ -91,7 +98,7 @@ export function ResourcesTab({
           </h2>
           <p className="mt-1 text-sm text-ink-muted">
             Learning links shown on roadmap steps. A change shows wherever the resource is used.
-            New resources can’t be attached to a step yet.
+            Attach new resources to steps on the Roadmap tab.
           </p>
         </div>
         <div className="flex gap-3">
@@ -157,7 +164,7 @@ export function ResourcesTab({
                       <td className="px-6 py-4">
                         <p className="font-medium text-ink">{r.title}</p>
                         <p className="text-ink-muted">
-                          Used in {r.stepIds.length} step{r.stepIds.length === 1 ? "" : "s"}
+                          Used in {usage(r)} step{usage(r) === 1 ? "" : "s"}
                         </p>
                       </td>
                       <td className="px-6 py-4 text-ink">{TYPE_LABEL[r.type]}</td>
@@ -199,7 +206,7 @@ export function ResourcesTab({
 
       <ResourceDialog
         resource={editing?.value ?? null}
-        isNew={Boolean(editing && isNewResource(editing.id) && !edits[editing.id])}
+        isNew={Boolean(editing && isTempId(editing.id) && !edits[editing.id])}
         onDelete={() => editing && remove(editing.id)}
         onSave={(value) => {
           if (editing) onChange({ ...edits, [editing.id]: value });

@@ -1,4 +1,5 @@
 import type { SessionChange } from "./adminSessions.types";
+import { isTempId } from "./careerRoadmap";
 
 export type ApiResourceType = "COURSE" | "CERTIFICATION" | "ARTICLE" | "VIDEO" | "BOOK";
 export type ApiCostStatus = "FREE" | "PAID" | "UNKNOWN";
@@ -71,21 +72,15 @@ export function emptyResource(): ResourceSnapshot {
   };
 }
 
-/** A resource made in this draft; the server swaps the id for a real one on publish. */
-export const isNewResource = (id: string) => id.startsWith("new-");
-
-export function nextResourceId(edits: ResourceEdits): string {
-  const used = Object.keys(edits)
-    .filter(isNewResource)
-    .map((id) => Number(id.slice(4)));
-  return `new-${Math.max(0, ...used) + 1}`;
-}
-
 export function toResourceChanges(edits: ResourceEdits): SessionChange[] {
   return Object.entries(edits).map(([contentId, snapshot]) => ({
     contentType: "RESOURCE",
     contentId,
-    snapshot: snapshot as unknown as Record<string, unknown>,
+    // A new row's snapshot must carry the same temp id as the change.
+    snapshot: {
+      ...(snapshot as unknown as Record<string, unknown>),
+      ...(isTempId(contentId) && { id: contentId }),
+    },
   }));
 }
 

@@ -123,6 +123,8 @@ export interface AdminCareerView {
   sources: import("./careerSources").CareerSource[];
   /** The resources the roadmap steps use, each once. */
   resources: import("./careerResources").CareerResource[];
+  /** The pathway and its steps; stages come from the pathway read. */
+  roadmap: import("./careerRoadmap").Roadmap;
   /** The live career as an edit session snapshots it. */
   snapshot: import("./careerBasics").CareerSnapshot;
 }

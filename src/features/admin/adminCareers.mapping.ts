@@ -111,5 +111,30 @@ export function toAdminCareerView(raw: AdminCareerDetailResponse): AdminCareerVi
     snapshot,
     sources: [...sources.values()],
     resources: [...resources.values()],
+    roadmap: {
+      pathway: raw.pathway
+        ? {
+            id: raw.pathway.id,
+            title: raw.pathway.title,
+            description: raw.pathway.description ?? null,
+          }
+        : null,
+      stages: [],
+      steps: [...(raw.pathway?.steps ?? [])]
+        .sort((a, b) => a.order - b.order)
+        .map((step) => ({
+          id: step.id,
+          stageId: null,
+          order: step.order,
+          title: step.title,
+          description: step.description ?? null,
+          learningObjective: step.learningObjective,
+          prerequisites: step.prerequisites ?? null,
+          expectedActivity: step.expectedActivity,
+          skillIds: step.skills.map((s) => s.id),
+          // Withdrawn ones too: leaving one out of a change would unlink it.
+          resourceIds: step.resources.map((r) => r.id),
+        })),
+    },
   };
 }

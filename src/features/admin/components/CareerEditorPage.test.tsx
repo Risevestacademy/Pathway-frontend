@@ -607,3 +607,104 @@ describe("CareerEditorPage adding and deleting resources", () => {
     expect(screen.getByText(/Checking links isn’t connected yet/)).toBeTruthy();
   });
 });
+
+/** A published career with one stage holding both steps. */
+function serveRoadmap() {
+  serveResources();
+  server.use(
+    http.get("*/pathways/path-1", () =>
+      HttpResponse.json({
+        id: "path-1",
+        stages: [
+          {
+            id: "stage-1",
+            title: "Foundations",
+            description: "",
+            order: 1,
+            steps: [{ id: "step-1" }, { id: "step-2" }],
+          },
+        ],
+      }),
+    ),
+  );
+}
+
+const openRoadmap = async () => {
+  await title();
+  await userEvent.click(screen.getByRole("tab", { name: "Roadmap" }));
+};
+
+const paste = async (label: string, value: string) => {
+  await userEvent.click(screen.getByLabelText(label));
+  await userEvent.paste(value);
+};
+
+describe("CareerEditorPage roadmap", () => {
+  it("submits a new step in its stage, linked to a new resource", async () => {
+    serveRoadmap();
+    renderPage();
+    await title();
+    await userEvent.click(screen.getByRole("tab", { name: "Resources" }));
+    await click("Add resource");
+    await paste("Title", "Test Book");
+    await paste("Link", "https://example.com/book");
+    await paste("Provider", "Example Press");
+    await paste("Why this resource", "Thorough.");
+    await click("Save resource");
+
+    await userEvent.click(screen.getByRole("tab", { name: "Roadmap" }));
+    await click("Add step");
+    await paste("Step title", "Automate");
+    await paste("Learning objective", "Write a script.");
+    await paste("Expected activity", "Automate one test.");
+    await userEvent.click(screen.getByLabelText("Test Book"));
+    // The dialog's button, not the one that opened it.
+    await userEvent.click(screen.getAllByRole("button", { name: "Add step" }).at(-1)!);
+    await click("Submit changes for review");
+
+    await waitFor(() => expect(calls).toEqual(["open", "save", "submit"]));
+    expect(saved!.changes).toMatchObject([
+      { contentType: "RESOURCE", contentId: "new-1", snapshot: { id: "new-1" } },
+      {
+        contentType: "PATHWAY_STEP",
+        contentId: "new-2",
+        snapshot: {
+          id: "new-2",
+          pathwayId: "path-1",
+          stageId: "stage-1",
+          resourceIds: ["new-1"],
+        },
+      },
+    ]);
+  });
+
+  it("won’t delete a stage that still has steps", async () => {
+    serveRoadmap();
+    renderPage();
+    await openRoadmap();
+
+    await click("Edit stage");
+
+    const remove = screen.getByRole<HTMLButtonElement>("button", { name: "Delete stage" });
+    expect(remove.disabled).toBe(true);
+  });
+
+  it("deletes a step", async () => {
+    serveRoadmap();
+    renderPage();
+    await openRoadmap();
+
+    await click("Edit step-2");
+    await click("Delete step");
+    await click("Save draft");
+
+    await waitFor(() => expect(calls).toEqual(["open", "save"]));
+    expect(saved!.changes).toEqual([
+      {
+        contentType: "PATHWAY_STEP",
+        contentId: "step-2",
+        snapshot: { schemaVersion: 1, id: "step-2", deleted: true },
+      },
+    ]);
+  });
+});
