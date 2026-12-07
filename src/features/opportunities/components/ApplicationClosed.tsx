@@ -6,14 +6,25 @@ import { formatDate } from "../opportunities.util";
 import { ListingFacts } from "./ListingFacts";
 import { ReportListingLink } from "./ReportListingLink";
 import { cn } from "cn";
+import { useGetNotified } from "../hooks/useNotify";
+import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 
-export default function ApplicationClosed({ opportunity }: { opportunity: Opportunity }) {
+export default function ApplicationClosed({
+  opportunity,
+}: {
+  opportunity: Opportunity;
+}) {
   const requirement = opportunity.responsibilities;
   const deadline = formatDate(opportunity.deadline);
+  const getNotified = useGetNotified();
+
   return (
     <div className="flex flex-col gap-6">
-      <div className="min-h-38.25 rounded-2xl p-6 flex gap-3.5 bg-[rgba(245,235,235,1)]">
-        <span aria-hidden className="w-7 h-7 flex items-center justify-center rounded-full bg-danger-700 font-semibold leading-5 text-white">
+      <div className="min-h-38.25 rounded-2xl p-6 flex flex-wrap gap-3.5 bg-[rgba(245,235,235,1)]">
+        <span
+          aria-hidden
+          className="w-7 h-7 flex items-center justify-center rounded-full bg-danger-700 font-semibold leading-5 text-white"
+        >
           !
         </span>
         <div className="flex flex-col gap-3">
@@ -37,11 +48,30 @@ export default function ApplicationClosed({ opportunity }: { opportunity: Opport
               <span className="sr-only"> (opens in a new tab)</span>
             </a>
           </div>
-          <div className="flex gap-3">
-            <Button disabled>See similar roles</Button>
-            <Button isPrimary={false} disabled>
-              Get notified of new roles
-            </Button>
+          <div className="flex flex-col gap-1">
+            <div className="flex gap-3 flex-wrap">
+              <Button disabled>See similar roles</Button>
+              <Button
+                isPrimary={false}
+                onClick={() => getNotified.mutate()}
+                disabled={getNotified.isPending || getNotified.isSuccess}
+              >
+                {getNotified.isPending ? (
+                  <>
+                    Updating preference... <LoadingSpinner className="size-4" />
+                  </>
+                ) : getNotified.isSuccess ? (
+                  "Preference updated successfully!"
+                ) : (
+                  "Get notified of new roles"
+                )}
+              </Button>
+            </div>
+            {getNotified.isError && (
+              <p role="alert" className="text-danger-600 text-sm mt-2">
+                Something went wrong. Please try again.
+              </p>
+            )}
           </div>
         </div>
       </div>
