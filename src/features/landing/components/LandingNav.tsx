@@ -1,8 +1,8 @@
 import clsx from "clsx";
 import { useEffect, useId, useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { ArrowRightRegular, CloseRegular, MenuRegular } from "@mingcute/react/core-regular";
-import { NAV_CTA, NAV_LINKS, type NavLink } from "../landing.copy";
+import { COMING_SOON, NAV_CTA, NAV_LINKS, type NavLink } from "../landing.copy";
 import { hashScrollOptions } from "../landing.utils";
 import { LandingLinkButton } from "./LandingButton";
 import logo from "@/assets/landing/logo-nav.svg";
@@ -15,12 +15,36 @@ import {
 const linkBase =
   "font-landing-body text-base font-medium leading-none transition-colors duration-150 motion-reduce:transition-none";
 
-function NavItem({ link, onNavigate, className }: { link: NavLink; onNavigate?: () => void; className?: string }) {
+function NavItem({
+  link,
+  onNavigate,
+  className,
+  tagClassName,
+}: {
+  link: NavLink;
+  onNavigate?: () => void;
+  className?: string;
+  /** Where the "Coming soon" pill shows; the desktop row only has room for it from lg. */
+  tagClassName?: string;
+}) {
   if ("comingSoon" in link) {
     return (
-      <span aria-disabled="true" title="Coming soon" className={clsx(linkBase, "cursor-not-allowed text-grey-500", className)}>
+      <span aria-disabled="true" title={COMING_SOON} className={clsx(linkBase, "cursor-not-allowed text-grey-500", className)}>
         {link.label}
         <span className="sr-only"> (coming soon)</span>
+        {link.tag && (
+          // Tag's info colours, at the smaller size the nav design uses. Hidden from screen readers,
+          // which already hear "(coming soon)" above, at every width.
+          <span
+            aria-hidden
+            className={clsx(
+              "ml-1.5 rounded bg-[#dff0ff] px-1.5 py-1 align-middle text-[0.6875rem] leading-none font-normal whitespace-nowrap text-[#1a5a96]",
+              tagClassName ?? "inline-block",
+            )}
+          >
+            {COMING_SOON}
+          </span>
+        )}
       </span>
     );
   }
@@ -37,9 +61,39 @@ function NavItem({ link, onNavigate, className }: { link: NavLink; onNavigate?: 
       </Link>
     );
   }
+  return <PageLink to={link.to} label={link.label} onNavigate={onNavigate} className={className} />;
+}
+
+/** The section you're in shows dark, the rest grey. Outside every section, e.g. the home page, all are grey. */
+function PageLink({
+  to,
+  label,
+  onNavigate,
+  className,
+}: {
+  to: "/explore" | "/openings";
+  label: string;
+  onNavigate?: () => void;
+  className?: string;
+}) {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const inSection = (path: string) => pathname === path || pathname.startsWith(`${path}/`);
+  const current = inSection(to);
+
+
   return (
-    <Link to={link.to} onClick={onNavigate} className={clsx(linkBase, "focus-ring rounded text-ink hover:text-brand-600", className)}>
-      {link.label}
+    <Link
+      to={to}
+      onClick={onNavigate}
+      aria-current={current ? "page" : undefined}
+      className={clsx(
+        linkBase,
+        "focus-ring rounded",
+        current ? "text-ink hover:text-brand-600" : "text-grey-500 hover:text-ink",
+        className,
+      )}
+    >
+      {label}
     </Link>
   );
 }
@@ -136,7 +190,7 @@ export default function LandingNav() {
             <ul className="flex items-center gap-6">
               {NAV_LINKS.map((link) => (
                 <li key={link.label}>
-                  <NavItem link={link} />
+                  <NavItem link={link} tagClassName="hidden lg:inline-block" />
                 </li>
               ))}
             </ul>

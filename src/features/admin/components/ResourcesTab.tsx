@@ -1,154 +1,153 @@
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import clsx from "clsx";
 import { Badge } from "../../../components/ui/Badge";
 import { Button } from "../../../components/ui/Button";
+import { Skeleton } from "../../../components/ui/Skeleton";
 import { StateMessage } from "../../../components/ui/StateMessage";
-import { fetchResourceSnapshot } from "../../../lib/api/adminResources.api";
-import { formatDate, paginate } from "../admin.utils";
 import {
-  COST_LABEL,
-  TYPE_LABEL,
-  emptyResource,
+  COST_STATUS_LABEL,
+  RESOURCE_KIND_LABEL,
+  RESOURCE_STATUS_LABEL,
   type CareerResource,
-  type ResourceEdits,
   type ResourceSnapshot,
-} from "../careerResources";
-import { isTempId, type RoadmapStep } from "../careerRoadmap";
-import { Banner } from "./Banner";
+} from "../careerContent";
+import { formatDate, paginate } from "../admin.utils";
 import { Pagination } from "./Pagination";
 import { ResourceDialog } from "./ResourceDialog";
 
 const PAGE_SIZE = 6;
 
+type Filter = "all" | "active" | "withdrawn" | "changed";
+
+const FILTERS: { id: Filter; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "active", label: "Active" },
+  { id: "withdrawn", label: "Withdrawn" },
+  { id: "changed", label: "Changed" },
+];
+
+const pill = (active: boolean) =>
+  clsx(
+    "rounded-lg px-3 py-1.5 text-sm font-medium focus-ring",
+    active ? "bg-brand-100 text-brand-800" : "bg-surface-muted text-ink-muted hover:bg-grey-100",
+  );
+
 interface ResourcesTabProps {
-  careerId: string;
   careerName: string;
-  /** Missing when the career has no roadmap, so it has no resources either. */
-  pathwayId: string | undefined;
+  /** The live resources. */
   resources: CareerResource[];
-  edits: ResourceEdits;
-  /** The drafted roadmap's steps, when known, for the usage count. */
-  steps: RoadmapStep[] | undefined;
-  /** The temp id the next new resource gets. */
-  nextId: string;
-  onChange: (edits: ResourceEdits) => void;
+  /** This draft's changes, by resource id. */
+  edits: Record<string, ResourceSnapshot>;
+  /** True while the current descriptions and reasons are still loading. */
+  loading: boolean;
+  onEdit: (id: string, snapshot: ResourceSnapshot) => void;
+  onUndo: (id: string) => void;
 }
 
-/** Adds, edits and deletes resources in the draft. Deleting withdraws a live one. */
 export function ResourcesTab({
-  careerId,
   careerName,
-  pathwayId,
   resources,
   edits,
-  steps,
-  nextId,
-  onChange,
+  loading,
+  onEdit,
+  onUndo,
 }: ResourcesTabProps) {
+  const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
-  const [editing, setEditing] = useState<{ id: string; value: ResourceSnapshot } | null>(null);
-  const [checked, setChecked] = useState(false);
+  const [openId, setOpenId] = useState<string>();
 
-  // The rest of a resource is only loaded once someone wants to edit it.
-  const load = useMutation({
-    mutationFn: (resource: CareerResource) =>
-      fetchResourceSnapshot(careerId, pathwayId ?? "", resource),
-    onSuccess: (value, { id }) => setEditing({ id, value }),
-  });
-
-  const edit = (resource: CareerResource) => {
-    load.reset();
-    const drafted = edits[resource.id];
-    if (drafted) setEditing({ id: resource.id, value: drafted });
-    else load.mutate(resource);
-  };
-
-  const add = () => {
-    load.reset();
-    setEditing({ id: nextId, value: emptyResource() });
-  };
-
-  const remove = (id: string) => {
-    const next = { ...edits };
-    if (isTempId(id)) delete next[id];
-    else if (editing) next[id] = { ...editing.value, status: "WITHDRAWN" };
-    onChange(next);
-    setEditing(null);
-  };
-
-  const shown = [
-    ...resources.map((r) => ({ ...r, ...edits[r.id] })),
-    ...Object.entries(edits)
-      .filter(([id]) => isTempId(id))
-      .map(([id, value]) => ({ ...value, id, stepIds: [] as string[] })),
-  ].filter((r) => r.status !== "WITHDRAWN");
-  const usage = (r: { id: string; stepIds: string[] }) =>
-    steps ? steps.filter((s) => s.resourceIds.includes(r.id)).length : r.stepIds.length;
-  const needle = query.trim().toLowerCase();
-  const filtered = shown.filter((r) => r.title.toLowerCase().includes(needle));
+  const rows = resources.map((resource) => ({
+    resource,
+    current: edits[resource.id] ?? resource.live,
+    edited: resource.id in edits,
+  }));
+  const matches = (row: (typeof rows)[number], f: Filter) =>
+    f === "all" ||
+    (f === "changed" ? row.edited : row.current.status === (f === "active" ? "ACTIVE" : "WITHDRAWN"));
+  const q = query.trim().toLowerCase();
+  const filtered = rows.filter(
+    (row) => matches(row, filter) && (!q || row.current.title.toLowerCase().includes(q)),
+  );
   const current = paginate(filtered, page, PAGE_SIZE);
+  const target = rows.find((row) => row.resource.id === openId) ?? null;
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h2 className="font-display text-2xl font-semibold text-ink">
-            Resources for {careerName}
-          </h2>
-          <p className="mt-1 text-sm text-ink-muted">
-            Learning links shown on roadmap steps. A change shows wherever the resource is used.
-            Attach new resources to steps on the Roadmap tab.
-          </p>
-        </div>
-        <div className="flex gap-3">
-          <Button isPrimary={false} disabled={shown.length === 0} onClick={() => setChecked(true)}>
-            Check links now
-          </Button>
-          <Button onClick={add}>Add resource</Button>
+      <div>
+        <h2 className="font-display text-2xl font-semibold text-ink">
+          Resources for {careerName}
+        </h2>
+        <p className="mt-1 text-sm text-ink-muted">
+          The learning links on this career’s roadmap steps. Record why each one belongs and when
+          you last checked its link; learners see both. Withdraw one that’s broken, or replace its
+          link.
+        </p>
+        <p className="mt-1 text-sm text-ink-muted">
+          New resources can’t be added here yet: the server can only change resources that
+          already exist.
+        </p>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setPage(1);
+          }}
+          placeholder="Search resources"
+          aria-label="Search resources"
+          className="w-full rounded-xl border border-line px-4 py-2.5 text-sm placeholder:text-ink-placeholder focus-ring sm:w-72"
+        />
+        <div role="group" aria-label="Filter resources" className="flex flex-wrap gap-2">
+          {FILTERS.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              aria-pressed={filter === f.id}
+              onClick={() => {
+                setFilter(f.id);
+                setPage(1);
+              }}
+              className={pill(filter === f.id)}
+            >
+              {f.label} {rows.filter((row) => matches(row, f.id)).length}
+            </button>
+          ))}
         </div>
       </div>
 
-      {checked && (
-        <Banner tone="info" title="Not connected yet">
-          Checking links isn’t connected yet, so nothing was checked.
-        </Banner>
-      )}
-
-      <input
-        type="search"
-        value={query}
-        onChange={(e) => {
-          setQuery(e.target.value);
-          setPage(1);
-        }}
-        placeholder="Search resources"
-        aria-label="Search resources"
-        className="w-full rounded-xl border border-line px-4 py-2.5 text-sm placeholder:text-ink-placeholder focus-ring sm:w-72"
-      />
-
-      {load.isError && (
-        <Banner tone="danger" title="Can’t edit this resource">
-          {load.error.message}
-        </Banner>
-      )}
-
-      <section className="overflow-hidden rounded-3xl border border-line-strong">
-        {shown.length === 0 ? (
+      <section
+        aria-label="Resources"
+        aria-busy={loading || undefined}
+        className="overflow-hidden rounded-3xl border border-line-strong"
+      >
+        {loading ? (
+          <div className="flex flex-col gap-3 p-6">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+          </div>
+        ) : resources.length === 0 ? (
           <StateMessage
             kind="empty"
             title="No resources yet"
-            body="Add learning links for learners to use on roadmap steps."
+            body="Resources show here once the roadmap’s steps link to them."
           />
         ) : filtered.length === 0 ? (
-          <StateMessage kind="no-match" title="No resources match" body="Try a different search." />
+          <StateMessage
+            kind="no-match"
+            title="No resources match"
+            body="Try a different search or filter."
+          />
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px] text-left text-sm">
+              <table className="w-full min-w-[820px] text-left text-sm">
                 <thead className="bg-surface-muted text-ink-muted">
                   <tr>
-                    {["Resource", "Type", "Cost", "Last checked"].map((h) => (
+                    {["Resource", "Type", "Cost", "Status", "Link last checked"].map((h) => (
                       <th key={h} scope="col" className="px-6 py-4 font-medium">
                         {h}
                       </th>
@@ -159,36 +158,43 @@ export function ResourcesTab({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
-                  {current.items.map((r) => (
-                    <tr key={r.id}>
-                      <td className="px-6 py-4">
-                        <p className="font-medium text-ink">{r.title}</p>
-                        <p className="text-ink-muted">
-                          Used in {usage(r)} step{usage(r) === 1 ? "" : "s"}
-                        </p>
-                      </td>
-                      <td className="px-6 py-4 text-ink">{TYPE_LABEL[r.type]}</td>
-                      <td className="px-6 py-4">
-                        <Badge tone={r.costStatus === "PAID" ? "info" : "neutral"}>
-                          {COST_LABEL[r.costStatus]}
-                        </Badge>
-                      </td>
-                      <td className="px-6 py-4 text-ink">{formatDate(r.lastCheckedDate)}</td>
-                      <td className="px-6 py-4 text-right">
-                        <Button
-                          isPrimary={false}
-                          disabled={load.isPending}
-                          onClick={() => {
-                            const live = resources.find((x) => x.id === r.id);
-                            if (live) edit(live);
-                            else setEditing({ id: r.id, value: edits[r.id] });
-                          }}
-                        >
-                          Edit
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
+                  {current.items.map(({ resource, current: r, edited }) => {
+                    const used = resource.stepTitles.length;
+                    return (
+                      <tr key={resource.id}>
+                        <td className="px-6 py-4">
+                          <p className="font-medium text-ink">{r.title}</p>
+                          <p className="text-ink-muted">
+                            {r.provider} · used in {used} step{used === 1 ? "" : "s"}
+                          </p>
+                        </td>
+                        <td className="px-6 py-4 text-ink">{RESOURCE_KIND_LABEL[r.type] ?? r.type}</td>
+                        <td className="px-6 py-4">
+                          <Badge tone={r.costStatus === "PAID" ? "info" : "neutral"}>
+                            {COST_STATUS_LABEL[r.costStatus] ?? r.costStatus}
+                          </Badge>
+                        </td>
+                        <td className="px-6 py-4">
+                          <span className="flex flex-wrap gap-2">
+                            <Badge tone={r.status === "WITHDRAWN" ? "danger" : "success"}>
+                              {RESOURCE_STATUS_LABEL[r.status]}
+                            </Badge>
+                            {edited && <Badge tone="warning">Changed</Badge>}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 text-ink">{formatDate(r.lastCheckedDate)}</td>
+                        <td className="px-6 py-4 text-right">
+                          <Button
+                            isPrimary={false}
+                            aria-label={`Edit ${r.title}`}
+                            onClick={() => setOpenId(resource.id)}
+                          >
+                            Edit
+                          </Button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -205,14 +211,16 @@ export function ResourcesTab({
       </section>
 
       <ResourceDialog
-        resource={editing?.value ?? null}
-        isNew={Boolean(editing && isTempId(editing.id) && !edits[editing.id])}
-        onDelete={() => editing && remove(editing.id)}
-        onSave={(value) => {
-          if (editing) onChange({ ...edits, [editing.id]: value });
-          setEditing(null);
+        target={target}
+        onSave={(snapshot) => {
+          if (target) onEdit(target.resource.id, snapshot);
+          setOpenId(undefined);
         }}
-        onClose={() => setEditing(null)}
+        onUndo={() => {
+          if (target) onUndo(target.resource.id);
+          setOpenId(undefined);
+        }}
+        onClose={() => setOpenId(undefined)}
       />
     </div>
   );

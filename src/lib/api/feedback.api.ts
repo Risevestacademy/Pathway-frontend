@@ -19,6 +19,7 @@ export type FeedbackTargetType =
   | "TASK"
   | "OUTLOOK"
   | "CERTIFICATION"
+  | "OPPORTUNITY"
   | "OTHER";
 
 export interface SubmitFeedbackInput {

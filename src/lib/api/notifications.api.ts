@@ -16,6 +16,8 @@ export interface NotificationItemDto {
   readAt: string | null;
   targetType: string | null;
   targetId: string | null;
+  /** Extra routing data. ROADMAP_UPDATED carries the careerId; other types have null. */
+  metadata?: { careerId?: string } | null;
   createdAt: string;
 }
 

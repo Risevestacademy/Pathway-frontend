@@ -1,7 +1,7 @@
 import type { ApiCareerDetail } from "../careerDetail/career.types";
 import type { CareerPathwayDto, PathwayStepDto } from "../../lib/api/pathways.api";
 import type { AdminCareerDetailResponse, AdminCareerView } from "./adminCareers.types";
-import type { CareerResource } from "./careerResources";
+import { listCareerResources, listCareerSources } from "./careerContent";
 import type { OutlookRow } from "./careerOutlook";
 
 /**
@@ -89,29 +89,13 @@ export function toAdminCareerView(raw: AdminCareerDetailResponse): AdminCareerVi
     skills: raw.skills.map(({ id, importance }) => ({ skillId: id, importance })),
   };
 
-  // Several figures can share one source.
-  const sources = new Map(
-    raw.outlook.flatMap(({ source }) => (source ? [[source.id, source] as const] : [])),
-  );
-
-  // Steps can share a resource.
-  const resources = new Map<string, CareerResource>();
-  for (const step of raw.pathway?.steps ?? []) {
-    for (const r of step.resources) {
-      if (r.status === "WITHDRAWN") continue;
-      const known = resources.get(r.id);
-      if (known) known.stepIds.push(step.id);
-      else resources.set(r.id, { ...(r as Omit<CareerResource, "stepIds">), stepIds: [step.id] });
-    }
-  }
-
   return {
     detail,
     pathway,
     version: raw.version,
     snapshot,
-    sources: [...sources.values()],
-    resources: [...resources.values()],
+    resources: listCareerResources(raw),
+    sources: listCareerSources(raw),
     outlook: raw.outlook.map((row) => ({
       id: row.id,
       type: row.type as OutlookRow["type"],

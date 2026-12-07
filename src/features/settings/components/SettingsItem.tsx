@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { cn } from "cn";
 
 export default function SettingsItem({
@@ -6,12 +7,15 @@ export default function SettingsItem({
   desc,
   children,
   border = true,
+  note,
 }: {
   isHeader?: boolean;
   heading: string;
   desc?: string;
-  children?: React.ReactNode;
+  children?: ReactNode;
   border?: boolean;
+  /** Under the row, e.g. a status or error about its action. */
+  note?: ReactNode;
 }) {
   return (
     <div className={cn(border && "border-b border-border")}>
@@ -27,6 +31,7 @@ export default function SettingsItem({
         </div>
         <div className="shrink-0">{children}</div>
       </div>
+      {note}
     </div>
   );
 }

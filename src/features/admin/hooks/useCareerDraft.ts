@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { EditSessionError, fetchSessionDiff } from "../../../lib/api/adminSessions.api";
-import type { DiffNotice, SessionChange } from "../adminSessions.types";
+import type { DiffNotice, SessionChange, SessionContentType } from "../adminSessions.types";
 import type { CareerSnapshot } from "../careerBasics";
+import type { ResourceSnapshot, SourceSnapshot } from "../careerContent";
 import {
   useOpenDraftSession,
   useSessionDiff,
@@ -23,6 +24,12 @@ export function useCareerDraft(careerId: string | undefined) {
 
   const ready = draft.isFetchedAfterMount && (!draft.data || snapshots.isFetchedAfterMount);
   const saved = snapshots.data?.find((s) => s.contentType === "CAREER");
+  const savedOf = <T>(contentType: SessionContentType): Record<string, T> =>
+    Object.fromEntries(
+      (snapshots.data ?? [])
+        .filter((s) => s.contentType === contentType)
+        .map((s) => [s.contentId, s.snapshot as unknown as T]),
+    );
 
   return {
     ready,
@@ -33,8 +40,12 @@ export function useCareerDraft(careerId: string | undefined) {
     /** The live content has changed since the draft was started. */
     stale: diff.data?.stale ?? false,
     snapshot: saved?.snapshot as unknown as CareerSnapshot | undefined,
-    /** Everything saved in the draft, including sources. */
+    /** Everything saved in the draft. */
     changes: snapshots.data ?? [],
+    /** Saved resource changes, by resource id. */
+    resources: savedOf<ResourceSnapshot>("RESOURCE"),
+    /** Saved source changes, by source id. */
+    sources: savedOf<SourceSnapshot>("SOURCE"),
   };
 }
 
@@ -42,6 +53,21 @@ export function useCareerDraft(careerId: string | undefined) {
 function blockersOf(error: unknown): DiffNotice[] {
   if (!(error instanceof EditSessionError) || error.code !== "PLAN_BLOCKED") return [];
   return (error.details as { blockers?: DiffNotice[] } | undefined)?.blockers ?? [];
+}
+
+const careerChange = (careerId: string, snapshot: CareerSnapshot): SessionChange => ({
+  contentType: "CAREER" as const,
+  contentId: careerId,
+  snapshot: snapshot as unknown as Record<string, unknown>,
+});
+
+interface CareerDraftEdits {
+  /** Left out when the details and skills haven't changed. */
+  career?: CareerSnapshot;
+  /** Other changed models, such as resources and sources. */
+  changes?: SessionChange[];
+  /** Saved changes to take back. */
+  drop?: Pick<SessionChange, "contentType" | "contentId">[];
 }
 
 /** Saves and submits a career draft, opening the session on the first save. */
@@ -63,11 +89,14 @@ export function useCareerDraftActions(careerId: string, openSessionId: string | 
     return session.id;
   };
 
-  /** `drop` takes back saved changes, e.g. ones returned to their live values. */
-  const save = async (changes: SessionChange[], drop: SessionChange[] = []) => {
+  const save = async ({ career, changes = [], drop }: CareerDraftEdits) => {
     const id = await open();
-    const { validation } = await saveDraft.mutateAsync({ sessionId: id, changes, drop });
-    return { sessionId: id, problems: validation.flatMap((v) => v.problems) };
+    const { validation } = await saveDraft.mutateAsync({
+      sessionId: id,
+      changes: career ? [careerChange(careerId, career), ...changes] : changes,
+      drop,
+    });
+    return { sessionId: id, validation };
   };
 
   /** Submits unless something blocks it, and answers with what does. */

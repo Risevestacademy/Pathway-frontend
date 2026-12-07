@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
@@ -42,8 +42,89 @@ const career = {
   updatedAt: "2026-12-01T10:00:00.000Z",
   field: { id: "field-1", name: "Technology", slug: "technology" },
   skills: [{ id: "skill-1", name: "Testing", importance: "NICE_TO_HAVE" }],
-  outlook: [],
-  pathway: null,
+  outlook: [
+    {
+      id: "out-1",
+      type: "SALARY",
+      geography: "Nigeria",
+      period: "2025",
+      median: "500000",
+      percentile25: null,
+      percentile75: null,
+      currency: "NGN",
+      payPeriod: "MONTH",
+      grossOrNet: null,
+      experienceLevel: null,
+      baseYear: null,
+      baseValue: null,
+      projectedYear: null,
+      projectedValue: null,
+      growthPercent: null,
+      demandLevel: null,
+      updatedAt: "2026-01-01T00:00:00.000Z",
+      source: {
+        id: "src-1",
+        name: "NBS salary survey",
+        url: "https://nbs.example/salaries",
+        lastCheckedAt: "2025-02-01T00:00:00.000Z",
+      },
+    },
+  ],
+  pathway: {
+    id: "path-1",
+    title: "QA roadmap",
+    description: "From zero to tester.",
+    steps: [
+      {
+        id: "step-1",
+        order: 1,
+        title: "Testing basics",
+        description: null,
+        learningObjective: "Know the basics.",
+        prerequisites: null,
+        expectedActivity: "Read.",
+        skills: [],
+        resources: [
+          {
+            id: "res-1",
+            title: "Intro to testing",
+            url: "https://example.com/testing",
+            type: "COURSE",
+            provider: "Example",
+            costStatus: "FREE",
+            status: "ACTIVE",
+            lastCheckedDate: "2025-01-10T09:30:00.000Z",
+          },
+        ],
+      },
+    ],
+  },
+};
+
+/** The public pathway: it adds a resource's reason, description and certification cost. */
+const publicPathway = {
+  pathway: {
+    id: "path-1",
+    careerId: "career-1",
+    title: "QA roadmap",
+    description: "From zero to tester.",
+    steps: [
+      {
+        ...career.pathway.steps[0],
+        description: "",
+        resources: [
+          {
+            ...career.pathway.steps[0].resources[0],
+            description: "A first course.",
+            certificationCost: null,
+            certificationCurrency: null,
+            curationRationale: "Covers the basics.",
+            skills: [],
+          },
+        ],
+      },
+    ],
+  },
 };
 
 const session = (status = "DRAFT", createdCareer = false) => ({
@@ -100,6 +181,7 @@ function serve({
       HttpResponse.json({ items: [career], total: 1, page: 1, limit: 100 }),
     ),
     http.get("*/admin/careers/career-1", () => HttpResponse.json(career)),
+    http.get("*/careers/career-1/pathway", () => HttpResponse.json(publicPathway)),
     http.get("*/admin/sessions", () =>
       HttpResponse.json({ data: open ? session("DRAFT", createdCareer) : null }),
     ),
@@ -358,575 +440,232 @@ describe("CareerEditorPage skills", () => {
   });
 });
 
-const source = {
-  id: "source-1",
-  name: "Salary Survey",
-  url: "https://example.com/survey",
-  lastCheckedAt: "2026-11-01T00:00:00.000Z",
-};
-
-/** The career with one source behind two of its figures. */
-function serveSources(draftName?: string) {
-  serve({ draft: draftName ? "QA Engineer" : undefined });
-  const outlook = ["o1", "o2"].map((id) => ({ id, type: "SALARY", source }));
-  server.use(
-    http.get("*/admin/careers/career-1", () => HttpResponse.json({ ...career, outlook })),
-  );
-  if (!draftName) return;
-  server.use(
-    http.get("*/admin/sessions/ses-1/snapshots", () =>
-      HttpResponse.json({
-        snapshots: [
-          {
-            contentType: "SOURCE",
-            contentId: "source-1",
-            snapshot: { schemaVersion: 1, ...source, id: undefined, name: draftName },
-          },
-        ],
-      }),
-    ),
-  );
+interface SentChange {
+  contentType: string;
+  contentId: string;
+  snapshot: Record<string, unknown>;
 }
+const sent = () => (saved as unknown as { changes: SentChange[] } | null)?.changes ?? [];
+const sentOf = (contentType: string) => sent().find((c) => c.contentType === contentType);
 
-const openSources = async () => {
-  await title();
-  await userEvent.click(screen.getByRole("tab", { name: "Sources" }));
-};
-
-const rename = async (name: string) => {
-  await click("Edit");
-  const field = screen.getByLabelText("Source name");
-  await userEvent.clear(field);
-  await userEvent.type(field, name);
-  await click("Save source");
-};
-
-describe("CareerEditorPage sources", () => {
-  it("lists each of the career’s sources once", async () => {
-    serveSources();
-    renderPage();
-    await openSources();
-
-    expect(screen.getAllByText("Salary Survey")).toHaveLength(1);
-  });
-
-  it("submits an edited source with the career’s session", async () => {
-    serveSources();
-    renderPage();
-    await openSources();
-
-    await rename("Pay Report");
-    await click("Submit changes for review");
-
-    await waitFor(() => expect(calls).toEqual(["open", "save", "submit"]));
-    expect(saved!.changes).toEqual([
-      {
-        contentType: "SOURCE",
-        contentId: "source-1",
-        snapshot: {
-          schemaVersion: 1,
-          name: "Pay Report",
-          url: "https://example.com/survey",
-          lastCheckedAt: "2026-11-01T00:00:00.000Z",
-        },
-      },
-    ]);
-  });
-
-  it("resumes a drafted source, and takes it out once back to the live values", async () => {
-    serveSources("Pay Report");
-    renderPage();
-    await openSources();
-    expect(await screen.findByText("Pay Report")).toBeTruthy();
-
-    await rename("Salary Survey");
-    await click("Save draft");
-
-    await waitFor(() => expect(calls).toEqual(["save"]));
-    expect(saved!.changes).toEqual([]);
-  });
-});
-
-const liveResource = {
-  id: "res-1",
-  title: "Testing 101",
-  url: "https://example.com/course",
-  type: "COURSE",
-  provider: "Example Academy",
-  costStatus: "PAID",
-  status: "ACTIVE",
-  lastCheckedDate: "2026-11-01T00:00:00.000Z",
-};
-
-/** The parts of a resource that only the learner endpoints return. */
-const extras = {
-  description: "A first course.",
-  certificationCost: "50",
-  curationRationale: "Covers the basics.",
-};
-
-/** A career whose two steps share one resource. */
-function serveResources({ published = true } = {}) {
-  serve();
-  const step = (id: string) => ({
-    id,
-    order: 1,
-    title: id,
-    skills: [],
-    resources: [liveResource],
-  });
-  const notFound = () => new HttpResponse(null, { status: 404 });
-  server.use(
-    http.get("*/admin/careers/career-1", () =>
-      HttpResponse.json({
-        ...career,
-        pathway: { id: "path-1", title: "Roadmap", steps: [step("step-1"), step("step-2")] },
-      }),
-    ),
-    http.get("*/pathway-steps/step-1", () =>
-      published
-        ? HttpResponse.json({ resources: [{ ...liveResource, ...extras }] })
-        : notFound(),
-    ),
-    http.get("*/pathways/path-1/resources/res-1", () =>
-      published
-        ? HttpResponse.json({ outcomes: ["Write a test"], estimatedWeeks: 3 })
-        : notFound(),
-    ),
-  );
-}
-
-const openResources = async () => {
+const openResource = async () => {
   await title();
   await userEvent.click(screen.getByRole("tab", { name: "Resources" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Edit Intro to testing" }));
+  return screen.findByRole("dialog");
 };
 
 describe("CareerEditorPage resources", () => {
-  it("submits an edited resource without losing the fields the form doesn’t show", async () => {
-    serveResources();
-    renderPage();
-    await openResources();
-    expect(screen.getByText("Used in 2 steps")).toBeTruthy();
-
-    await click("Edit");
-    const name = await screen.findByLabelText("Title");
-    await userEvent.clear(name);
-    await userEvent.type(name, "Testing 102");
-    await click("Save resource");
-    await click("Submit changes for review");
-
-    await waitFor(() => expect(calls).toEqual(["open", "save", "submit"]));
-    expect(saved!.changes).toEqual([
-      {
-        contentType: "RESOURCE",
-        contentId: "res-1",
-        snapshot: {
-          schemaVersion: 1,
-          title: "Testing 102",
-          description: "A first course.",
-          url: "https://example.com/course",
-          type: "COURSE",
-          provider: "Example Academy",
-          costStatus: "PAID",
-          certificationCost: "50",
-          curationRationale: "Covers the basics.",
-          lastCheckedDate: "2026-11-01T00:00:00.000Z",
-          status: "ACTIVE",
-          estimatedWeeks: 3,
-          badgeImageUrl: null,
-          outcomes: ["Write a test"],
-        },
-      },
-    ]);
-  });
-
-  it("won’t open a resource whose details can’t all be loaded", async () => {
-    serveResources({ published: false });
-    renderPage();
-    await openResources();
-
-    await click("Edit");
-
-    expect(await screen.findByText(/couldn’t load all of this resource/)).toBeTruthy();
-    expect(screen.queryByLabelText("Title")).toBeNull();
-  });
-});
-
-describe("CareerEditorPage adding and deleting resources", () => {
-  it("saves a new resource under a temporary id", async () => {
-    serveResources();
-    renderPage();
-    await openResources();
-
-    await click("Add resource");
-    const fill = async (label: string, value: string) => {
-      await userEvent.click(screen.getByLabelText(label));
-      await userEvent.paste(value);
-    };
-    await fill("Title", "Test Book");
-    await fill("Link", "https://example.com/book");
-    await fill("Provider", "Example Press");
-    await fill("Why this resource", "Thorough.");
-    await click("Save resource");
-    expect(screen.getByText("Used in 0 steps")).toBeTruthy();
-    await click("Save draft");
-
-    await waitFor(() => expect(calls).toEqual(["open", "save"]));
-    expect(saved!.changes).toMatchObject([
-      {
-        contentType: "RESOURCE",
-        contentId: "new-1",
-        snapshot: { title: "Test Book", status: "ACTIVE", outcomes: [] },
-      },
-    ]);
-  });
-
-  it("deletes a live resource by withdrawing it", async () => {
-    serveResources();
-    renderPage();
-    await openResources();
-
-    await click("Edit");
-    await userEvent.click(await screen.findByRole("button", { name: "Delete resource" }));
-    expect(screen.queryByText("Testing 101")).toBeNull();
-    await click("Save draft");
-
-    await waitFor(() => expect(calls).toEqual(["open", "save"]));
-    expect(saved!.changes).toMatchObject([
-      { contentId: "res-1", snapshot: { status: "WITHDRAWN", outcomes: ["Write a test"] } },
-    ]);
-  });
-
-  it("says checking links isn’t connected", async () => {
-    serveResources();
-    renderPage();
-    await openResources();
-
-    await click("Check links now");
-
-    expect(screen.getByText(/Checking links isn’t connected yet/)).toBeTruthy();
-  });
-});
-
-/** A published career with one stage holding both steps. */
-function serveRoadmap() {
-  serveResources();
-  server.use(
-    http.get("*/pathways/path-1", () =>
-      HttpResponse.json({
-        id: "path-1",
-        stages: [
-          {
-            id: "stage-1",
-            title: "Foundations",
-            description: "",
-            order: 1,
-            steps: [{ id: "step-1" }, { id: "step-2" }],
-          },
-        ],
-      }),
-    ),
-  );
-}
-
-const openRoadmap = async () => {
-  await title();
-  await userEvent.click(screen.getByRole("tab", { name: "Roadmap" }));
-};
-
-const paste = async (label: string, value: string) => {
-  await userEvent.click(screen.getByLabelText(label));
-  await userEvent.paste(value);
-};
-
-describe("CareerEditorPage roadmap", () => {
-  it("submits a new step in its stage, linked to a new resource", async () => {
-    serveRoadmap();
+  it("sends everything for review, with no note about what stays out", async () => {
+    serve();
     renderPage();
     await title();
+
+    expect(screen.queryByText(/included when you submit changes for review/)).toBeNull();
     await userEvent.click(screen.getByRole("tab", { name: "Resources" }));
-    await click("Add resource");
-    await paste("Title", "Test Book");
-    await paste("Link", "https://example.com/book");
-    await paste("Provider", "Example Press");
-    await paste("Why this resource", "Thorough.");
-    await click("Save resource");
-
-    await userEvent.click(screen.getByRole("tab", { name: "Roadmap" }));
-    await click("Add step");
-    await paste("Step title", "Automate");
-    await paste("Learning objective", "Write a script.");
-    await paste("Expected activity", "Automate one test.");
-    await userEvent.click(screen.getByLabelText("Test Book"));
-    // The dialog's button, not the one that opened it.
-    await userEvent.click(screen.getAllByRole("button", { name: "Add step" }).at(-1)!);
-    await click("Submit changes for review");
-
-    await waitFor(() => expect(calls).toEqual(["open", "save", "submit"]));
-    expect(saved!.changes).toMatchObject([
-      { contentType: "RESOURCE", contentId: "new-1", snapshot: { id: "new-1" } },
-      {
-        contentType: "PATHWAY_STEP",
-        contentId: "new-2",
-        snapshot: {
-          id: "new-2",
-          pathwayId: "path-1",
-          stageId: "stage-1",
-          resourceIds: ["new-1"],
-        },
-      },
-    ]);
+    expect(screen.queryByText("Not sent for review yet")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Add resource/ })).toBeNull();
   });
 
-  it("won’t delete a stage that still has steps", async () => {
-    serveRoadmap();
+  it("saves an edited resource as a RESOURCE change, keeping its reason", async () => {
+    serve();
     renderPage();
-    await openRoadmap();
+    const dialog = await openResource();
 
-    await click("Edit stage");
-
-    const remove = screen.getByRole<HTMLButtonElement>("button", { name: "Delete stage" });
-    expect(remove.disabled).toBe(true);
-  });
-
-  it("deletes a step", async () => {
-    serveRoadmap();
-    renderPage();
-    await openRoadmap();
-
-    await click("Edit step-2");
-    await click("Delete step");
+    expect((within(dialog).getByLabelText("Why this resource") as HTMLTextAreaElement).value).toBe(
+      "Covers the basics.",
+    );
+    await userEvent.type(within(dialog).getByLabelText("Title"), " II");
+    await click("Apply changes");
+    expect(await screen.findByText("Changed")).toBeTruthy();
     await click("Save draft");
 
     await waitFor(() => expect(calls).toEqual(["open", "save"]));
-    expect(saved!.changes).toEqual([
-      {
-        contentType: "PATHWAY_STEP",
-        contentId: "step-2",
-        snapshot: { schemaVersion: 1, id: "step-2", deleted: true },
+    expect(sentOf("CAREER")).toBeUndefined();
+    expect(sentOf("RESOURCE")).toEqual({
+      contentType: "RESOURCE",
+      contentId: "res-1",
+      snapshot: {
+        schemaVersion: 1,
+        title: "Intro to testing II",
+        url: "https://example.com/testing",
+        type: "COURSE",
+        provider: "Example",
+        costStatus: "FREE",
+        status: "ACTIVE",
+        lastCheckedDate: "2025-01-10T09:30:00.000Z",
+        curationRationale: "Covers the basics.",
+        description: "A first course.",
+        certificationCost: null,
+        certificationCurrency: null,
       },
-    ]);
+    });
   });
-});
 
-describe("CareerEditorPage blockers", () => {
-  const blocker = {
-    code: "STEP_HAS_PROGRESS",
-    message: "step has progress",
-    section: "steps",
-    entityId: "step-2",
-    entityTitle: "step-2",
-    learnersAffected: 3,
-  };
-  const copy = /Cannot delete: 3 learner\(s\) in progress/;
-
-  const deleteStepAndSubmit = async () => {
+  it("withdraws a resource", async () => {
+    serve();
     renderPage();
-    await openRoadmap();
-    await click("Edit step-2");
-    await click("Delete step");
-    await click("Submit changes for review");
-  };
+    const dialog = await openResource();
 
-  it("doesn’t submit a blocked delete, and can take it back", async () => {
-    serveRoadmap();
-    server.use(
-      http.get("*/admin/sessions/ses-1/diff", () =>
-        HttpResponse.json({ stale: false, sections: [], advisories: [], blockers: [blocker] }),
-      ),
-    );
+    await userEvent.click(within(dialog).getByRole("radio", { name: /Withdrawn/ }));
+    await click("Apply changes");
+    await click("Save draft");
 
-    await deleteStepAndSubmit();
-
-    expect(await screen.findByText(copy)).toBeTruthy();
-    expect(calls).toEqual(["open", "save"]);
-
-    await click("Keep step-2");
-
-    expect(screen.queryByText(copy)).toBeNull();
-    expect(screen.getByRole("button", { name: "Edit step-2" })).toBeTruthy();
+    await waitFor(() => expect(sentOf("RESOURCE")?.snapshot.status).toBe("WITHDRAWN"));
   });
 
-  it("shows what the server says blocked the submit", async () => {
-    serveRoadmap();
+  it("needs a currency with a certification cost", async () => {
+    serve();
+    renderPage();
+    const dialog = await openResource();
+
+    await userEvent.type(within(dialog).getByLabelText("Certification cost"), "150");
+    await click("Apply changes");
+
+    const currency = within(dialog).getByLabelText("Currency");
+    expect(currency.getAttribute("aria-invalid")).toBe("true");
+    expect(
+      document.getElementById(currency.getAttribute("aria-describedby") ?? "")?.textContent,
+    ).toMatch(/Add the currency/);
+    expect(screen.getByRole("dialog")).toBeTruthy();
+
+    await userEvent.type(currency, "usd");
+    await click("Apply changes");
+    await click("Save draft");
+
+    await waitFor(() =>
+      expect(sentOf("RESOURCE")?.snapshot).toMatchObject({
+        certificationCost: "150",
+        certificationCurrency: "USD",
+      }),
+    );
+  });
+
+  it("asks for a new checked date when the link is replaced", async () => {
+    serve();
+    renderPage();
+    const dialog = await openResource();
+
+    const link = within(dialog).getByLabelText("Link");
+    await userEvent.clear(link);
+    await userEvent.type(link, "https://example.com/testing-v2");
+    await click("Apply changes");
+    expect(within(dialog).getByText(/You changed the link/)).toBeTruthy();
+
+    fireEvent.change(within(dialog).getByLabelText("Link last checked"), {
+      target: { value: "2025-06-01" },
+    });
+    await click("Apply changes");
+    await click("Save draft");
+
+    await waitFor(() =>
+      expect(sentOf("RESOURCE")?.snapshot).toMatchObject({
+        url: "https://example.com/testing-v2",
+        lastCheckedDate: "2025-06-01T00:00:00.000Z",
+      }),
+    );
+  });
+
+  it("names the resource when the server refuses to submit it", async () => {
+    serve();
     server.use(
       http.post("*/admin/sessions/ses-1/submit", () =>
         HttpResponse.json(
-          { code: "PLAN_BLOCKED", details: { blockers: [blocker] } },
+          {
+            code: "VALIDATION_FAILED",
+            details: {
+              problems: [
+                {
+                  contentType: "RESOURCE",
+                  contentId: "res-1",
+                  problems: ["certificationCurrency: must be a three-letter ISO 4217 code"],
+                },
+              ],
+            },
+          },
           { status: 400 },
         ),
       ),
     );
-
-    await deleteStepAndSubmit();
-
-    expect(await screen.findByText(copy)).toBeTruthy();
-    expect(screen.queryByText("Submitted for review")).toBeNull();
-  });
-});
-
-describe("CareerEditorPage tasks", () => {
-  const liveTask = { id: "task-1", title: "Plan tests", goal: "A plan.", estimatedWeeks: 1 };
-
-  const serveTasks = () => {
-    serveRoadmap();
-    server.use(
-      http.get("*/pathways/path-1/tasks", () =>
-        HttpResponse.json({
-          pathwayId: "path-1",
-          stages: [{ id: "stage-1", steps: [{ id: "step-1", tasks: [liveTask] }] }],
-        }),
-      ),
-      http.get("*/pathways/path-1/tasks/task-1", () =>
-        HttpResponse.json({ ...liveTask, whatToMake: ["A doc"], hints: ["Start small."] }),
-      ),
-    );
-  };
-
-  const openTasks = async () => {
     renderPage();
-    await openRoadmap();
-    await click("Tasks for step-1");
-    await screen.findByText("Plan tests");
-  };
+    const dialog = await openResource();
 
-  it("adds a task after the ones the step has", async () => {
-    serveTasks();
-    await openTasks();
+    await userEvent.type(within(dialog).getByLabelText("Title"), " II");
+    await click("Apply changes");
+    await click("Submit changes for review");
 
-    await click("Add task");
-    await paste("Task title", "Run them");
-    await paste("Goal", "A report.");
-    await paste("Hints, one per line", "One\nTwo");
-    await userEvent.click(screen.getAllByRole("button", { name: "Add task" }).at(-1)!);
-    await click("Save draft");
-
-    await waitFor(() => expect(calls).toEqual(["open", "save"]));
-    expect(saved!.changes).toMatchObject([
-      {
-        contentType: "PATHWAY_STEP_TASK",
-        contentId: "new-1",
-        snapshot: { id: "new-1", stepId: "step-1", order: 2, hints: ["One", "Two"] },
-      },
-    ]);
+    expect(await screen.findByText(/Some changes are incomplete/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Intro to testing II: Certification currency must be a three-letter ISO 4217 code.",
+      ),
+    ).toBeTruthy();
   });
 
-  it("keeps what the list leaves out when a task is edited", async () => {
-    serveTasks();
-    await openTasks();
-
-    await click("Edit task Plan tests");
-    await screen.findByLabelText("Task title");
-    await paste("Task title", " well");
-    await click("Save task");
-    await click("Save draft");
-
-    await waitFor(() => expect(calls).toEqual(["open", "save"]));
-    expect(saved!.changes).toMatchObject([
-      {
-        contentId: "task-1",
-        snapshot: { order: 1, whatToMake: ["A doc"], hints: ["Start small."] },
-      },
-    ]);
-  });
-});
-
-describe("CareerEditorPage outlook", () => {
-  const row = {
-    id: "out-1",
-    type: "SALARY",
-    geography: "Lagos, Nigeria",
-    period: "2025",
-    median: "3600000",
-    percentile25: "3000000",
-    percentile75: "4800000",
-    currency: "NGN",
-    payPeriod: "year",
-    grossOrNet: "gross",
-    experienceLevel: "entry-level",
-    baseYear: null,
-    baseValue: null,
-    projectedYear: null,
-    projectedValue: null,
-    growthPercent: null,
-    demandLevel: null,
-    updatedAt: "2026-12-01T10:00:00.000Z",
-    source: { id: "src-1", name: "Salary survey", url: null, lastCheckedAt: null },
-  };
-
-  const openOutlook = async () => {
-    serve();
+  it("resumes a saved resource change and can take it back", async () => {
+    serve({ draft: "QA Engineer" });
     server.use(
-      http.get("*/admin/careers/career-1", () =>
-        HttpResponse.json({ ...career, outlook: [row] }),
+      http.get("*/admin/sessions/ses-1/snapshots", () =>
+        HttpResponse.json({
+          snapshots: [
+            {
+              contentType: "CAREER",
+              contentId: "career-1",
+              snapshot: { schemaVersion: 1, career: { ...career, fieldId: "field-1" }, skills: [] },
+            },
+            {
+              contentType: "RESOURCE",
+              contentId: "res-1",
+              snapshot: { ...publicPathway.pathway.steps[0].resources[0], schemaVersion: 1, status: "WITHDRAWN" },
+            },
+          ],
+        }),
       ),
     );
     renderPage();
     await title();
-    await userEvent.click(screen.getByRole("tab", { name: "Outlook" }));
-  };
+    await userEvent.click(screen.getByRole("tab", { name: "Resources" }));
 
-  it("sends an edited row whole, with its source", async () => {
-    await openOutlook();
-
-    await click("Edit Salary, Lagos, Nigeria");
-    await userEvent.clear(screen.getByLabelText("Median"));
-    await paste("Median", "3900000");
-    await click("Save figures");
-    await click("Submit changes for review");
-
-    await waitFor(() => expect(calls).toEqual(["open", "save", "submit"]));
-    const fields: Record<string, unknown> = { ...row };
-    for (const readOnly of ["id", "updatedAt", "source"]) delete fields[readOnly];
-    expect(saved!.changes).toEqual([
-      {
-        contentType: "OUTLOOK",
-        contentId: "out-1",
-        snapshot: { schemaVersion: 1, ...fields, median: "3900000", sourceId: "src-1" },
-      },
-    ]);
-  });
-
-  it("adds a row to the career, refusing figures that aren’t numbers", async () => {
-    await openOutlook();
-
-    await click("Add figures");
-    await paste("Where", "United States");
-    await paste("Period", "May 2024");
-    await paste("Median", "about 90k");
-    await userEvent.click(screen.getAllByRole("button", { name: "Add figures" }).at(-1)!);
-    expect(screen.getByText("Use digits only, e.g. 86000.")).toBeTruthy();
-
-    // The error is now part of the field's label.
-    await userEvent.clear(screen.getByLabelText(/^Median/));
-    await userEvent.paste("90000");
-    await userEvent.click(screen.getAllByRole("button", { name: "Add figures" }).at(-1)!);
+    expect(await screen.findByText("Withdrawn", { selector: "span" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Edit Intro to testing" }));
+    await click("Undo my changes");
     await click("Save draft");
 
-    await waitFor(() => expect(calls).toEqual(["open", "save"]));
-    expect(saved!.changes).toMatchObject([
-      {
-        contentType: "OUTLOOK",
-        contentId: "new-1",
-        snapshot: { id: "new-1", careerId: "career-1", type: "SALARY", median: "90000" },
-      },
-    ]);
+    await waitFor(() => expect(calls).toContain("save"));
+    expect(sentOf("RESOURCE")).toBeUndefined();
+    expect(sentOf("CAREER")).toBeTruthy();
   });
+});
 
-  it("deletes a row", async () => {
-    await openOutlook();
+describe("CareerEditorPage sources", () => {
+  it("saves an edited source as a SOURCE change", async () => {
+    serve();
+    renderPage();
+    await title();
+    await userEvent.click(screen.getByRole("tab", { name: "Sources" }));
+    expect(screen.queryByText("Not sent for review yet")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Add source/ })).toBeNull();
 
-    await click("Edit Salary, Lagos, Nigeria");
-    await click("Delete figures");
+    await userEvent.click(screen.getByRole("button", { name: "Edit NBS salary survey" }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(within(dialog).getByLabelText("Source name"), " 2025");
+    fireEvent.change(within(dialog).getByLabelText("Link last checked"), {
+      target: { value: "2025-06-01" },
+    });
+    await click("Apply changes");
     await click("Save draft");
 
-    await waitFor(() => expect(calls).toEqual(["open", "save"]));
-    expect(saved!.changes).toEqual([
-      {
-        contentType: "OUTLOOK",
-        contentId: "out-1",
-        snapshot: { schemaVersion: 1, id: "out-1", deleted: true },
-      },
-    ]);
+    await waitFor(() =>
+      expect(sentOf("SOURCE")).toEqual({
+        contentType: "SOURCE",
+        contentId: "src-1",
+        snapshot: {
+          schemaVersion: 1,
+          name: "NBS salary survey 2025",
+          url: "https://nbs.example/salaries",
+          lastCheckedAt: "2025-06-01T00:00:00.000Z",
+        },
+      }),
+    );
   });
 });

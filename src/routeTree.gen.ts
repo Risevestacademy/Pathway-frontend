@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ProtectedRouteImport } from './routes/_protected'
 import { Route as AcceptInviteRouteImport } from './routes/accept-invite'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as authAdminLoginRouteImport } from './routes/(auth)/admin-login'
 import { Route as authLoginRouteImport } from './routes/(auth)/login'
 import { Route as authResetPasswordRouteImport } from './routes/(auth)/reset-password'
@@ -28,6 +29,8 @@ import { Route as CareersIndexRouteImport } from './routes/careers/index'
 import { Route as CareersSavedRouteImport } from './routes/careers/saved'
 import { Route as ExploreIndexRouteImport } from './routes/explore/index'
 import { Route as ExploreCareerIdRouteImport } from './routes/explore/$careerId'
+import { Route as OpeningsIndexRouteImport } from './routes/openings/index'
+import { Route as OpeningsOpeningIdRouteImport } from './routes/openings/$openingId'
 import { Route as SkillCheckIndexRouteImport } from './routes/skill-check/index'
 import { Route as SkillCheckSplatRouteImport } from './routes/skill-check/$'
 import { Route as ProtectedAdminIndexRouteImport } from './routes/_protected/admin/index'
@@ -42,6 +45,9 @@ import { Route as CareersOnboardingAboutRouteImport } from './routes/careers/onb
 import { Route as CareersOnboardingGoalsRouteImport } from './routes/careers/onboarding/goals'
 import { Route as ProtectedAdminCareersIndexRouteImport } from './routes/_protected/admin/careers/index'
 import { Route as ProtectedAdminCareersCareerIdRouteImport } from './routes/_protected/admin/careers/$careerId'
+import { Route as ProtectedAdminOpportunitiesIndexRouteImport } from './routes/_protected/admin/opportunities/index'
+import { Route as ProtectedAdminOpportunitiesOpportunityIdRouteImport } from './routes/_protected/admin/opportunities/$opportunityId'
+import { Route as ProtectedAdminOpportunitiesNewRouteImport } from './routes/_protected/admin/opportunities/new'
 import { Route as ProtectedAdminReportsIndexRouteImport } from './routes/_protected/admin/reports/index'
 import { Route as ProtectedAdminReportsReportIdRouteImport } from './routes/_protected/admin/reports/$reportId'
 import { Route as ProtectedAdminReviewsIndexRouteImport } from './routes/_protected/admin/reviews/index'
@@ -76,6 +82,11 @@ const ProtectedRoute = ProtectedRouteImport.update({
 const AcceptInviteRoute = AcceptInviteRouteImport.update({
   id: '/accept-invite',
   path: '/accept-invite',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const authAdminLoginRoute = authAdminLoginRouteImport.update({
@@ -158,6 +169,16 @@ const ExploreCareerIdRoute = ExploreCareerIdRouteImport.update({
   path: '/explore/$careerId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OpeningsIndexRoute = OpeningsIndexRouteImport.update({
+  id: '/openings/',
+  path: '/openings/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OpeningsOpeningIdRoute = OpeningsOpeningIdRouteImport.update({
+  id: '/openings/$openingId',
+  path: '/openings/$openingId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SkillCheckIndexRoute = SkillCheckIndexRouteImport.update({
   id: '/skill-check/',
   path: '/skill-check/',
@@ -229,6 +250,24 @@ const ProtectedAdminCareersCareerIdRoute =
   ProtectedAdminCareersCareerIdRouteImport.update({
     id: '/careers/$careerId',
     path: '/careers/$careerId',
+    getParentRoute: () => ProtectedAdminRoute,
+  } as any)
+const ProtectedAdminOpportunitiesIndexRoute =
+  ProtectedAdminOpportunitiesIndexRouteImport.update({
+    id: '/opportunities/',
+    path: '/opportunities/',
+    getParentRoute: () => ProtectedAdminRoute,
+  } as any)
+const ProtectedAdminOpportunitiesOpportunityIdRoute =
+  ProtectedAdminOpportunitiesOpportunityIdRouteImport.update({
+    id: '/opportunities/$opportunityId',
+    path: '/opportunities/$opportunityId',
+    getParentRoute: () => ProtectedAdminRoute,
+  } as any)
+const ProtectedAdminOpportunitiesNewRoute =
+  ProtectedAdminOpportunitiesNewRouteImport.update({
+    id: '/opportunities/new',
+    path: '/opportunities/new',
     getParentRoute: () => ProtectedAdminRoute,
   } as any)
 const ProtectedAdminReportsIndexRoute =
@@ -360,6 +399,7 @@ const ProtectedMyPathwayCareerIdQuizStageIdResultRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/accept-invite': typeof AcceptInviteRoute
+  '/privacy': typeof PrivacyRoute
   '/admin-login': typeof authAdminLoginRoute
   '/login': typeof authLoginRoute
   '/reset-password': typeof authResetPasswordRoute
@@ -374,9 +414,11 @@ export interface FileRoutesByFullPath {
   '/settings': typeof ProtectedSettingsRoute
   '/careers/saved': typeof CareersSavedRoute
   '/explore/$careerId': typeof ExploreCareerIdRoute
+  '/openings/$openingId': typeof OpeningsOpeningIdRoute
   '/skill-check/$': typeof SkillCheckSplatRoute
   '/careers/': typeof CareersIndexRoute
   '/explore/': typeof ExploreIndexRoute
+  '/openings/': typeof OpeningsIndexRoute
   '/skill-check/': typeof SkillCheckIndexRoute
   '/careers/$careerId/details': typeof CareersCareerIdDetailsRoute
   '/careers/compare/result': typeof CareersCompareResultRoute
@@ -389,6 +431,8 @@ export interface FileRoutesByFullPath {
   '/careers/compare/': typeof CareersCompareIndexRoute
   '/careers/onboarding/': typeof CareersOnboardingIndexRoute
   '/admin/careers/$careerId': typeof ProtectedAdminCareersCareerIdRoute
+  '/admin/opportunities/$opportunityId': typeof ProtectedAdminOpportunitiesOpportunityIdRoute
+  '/admin/opportunities/new': typeof ProtectedAdminOpportunitiesNewRoute
   '/admin/reports/$reportId': typeof ProtectedAdminReportsReportIdRoute
   '/admin/reviews/$reviewId': typeof ProtectedAdminReviewsReviewIdRoute
   '/admin/team/$memberId': typeof ProtectedAdminTeamMemberIdRoute
@@ -396,6 +440,7 @@ export interface FileRoutesByFullPath {
   '/my-pathway/$careerId/progress': typeof ProtectedMyPathwayCareerIdProgressRoute
   '/careers/$careerId/roadmap/$stepId': typeof CareersCareerIdRoadmapStepIdRouteWithChildren
   '/admin/careers/': typeof ProtectedAdminCareersIndexRoute
+  '/admin/opportunities/': typeof ProtectedAdminOpportunitiesIndexRoute
   '/admin/reports/': typeof ProtectedAdminReportsIndexRoute
   '/admin/reviews/': typeof ProtectedAdminReviewsIndexRoute
   '/admin/team/': typeof ProtectedAdminTeamIndexRoute
@@ -415,6 +460,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/accept-invite': typeof AcceptInviteRoute
+  '/privacy': typeof PrivacyRoute
   '/admin-login': typeof authAdminLoginRoute
   '/login': typeof authLoginRoute
   '/reset-password': typeof authResetPasswordRoute
@@ -427,9 +473,11 @@ export interface FileRoutesByTo {
   '/settings': typeof ProtectedSettingsRoute
   '/careers/saved': typeof CareersSavedRoute
   '/explore/$careerId': typeof ExploreCareerIdRoute
+  '/openings/$openingId': typeof OpeningsOpeningIdRoute
   '/skill-check/$': typeof SkillCheckSplatRoute
   '/careers': typeof CareersIndexRoute
   '/explore': typeof ExploreIndexRoute
+  '/openings': typeof OpeningsIndexRoute
   '/skill-check': typeof SkillCheckIndexRoute
   '/careers/$careerId/details': typeof CareersCareerIdDetailsRoute
   '/careers/compare/result': typeof CareersCompareResultRoute
@@ -442,6 +490,8 @@ export interface FileRoutesByTo {
   '/careers/compare': typeof CareersCompareIndexRoute
   '/careers/onboarding': typeof CareersOnboardingIndexRoute
   '/admin/careers/$careerId': typeof ProtectedAdminCareersCareerIdRoute
+  '/admin/opportunities/$opportunityId': typeof ProtectedAdminOpportunitiesOpportunityIdRoute
+  '/admin/opportunities/new': typeof ProtectedAdminOpportunitiesNewRoute
   '/admin/reports/$reportId': typeof ProtectedAdminReportsReportIdRoute
   '/admin/reviews/$reviewId': typeof ProtectedAdminReviewsReviewIdRoute
   '/admin/team/$memberId': typeof ProtectedAdminTeamMemberIdRoute
@@ -449,6 +499,7 @@ export interface FileRoutesByTo {
   '/my-pathway/$careerId/progress': typeof ProtectedMyPathwayCareerIdProgressRoute
   '/careers/$careerId/roadmap/$stepId': typeof CareersCareerIdRoadmapStepIdRouteWithChildren
   '/admin/careers': typeof ProtectedAdminCareersIndexRoute
+  '/admin/opportunities': typeof ProtectedAdminOpportunitiesIndexRoute
   '/admin/reports': typeof ProtectedAdminReportsIndexRoute
   '/admin/reviews': typeof ProtectedAdminReviewsIndexRoute
   '/admin/team': typeof ProtectedAdminTeamIndexRoute
@@ -470,6 +521,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_protected': typeof ProtectedRouteWithChildren
   '/accept-invite': typeof AcceptInviteRoute
+  '/privacy': typeof PrivacyRoute
   '/(auth)/admin-login': typeof authAdminLoginRoute
   '/(auth)/login': typeof authLoginRoute
   '/(auth)/reset-password': typeof authResetPasswordRoute
@@ -484,9 +536,11 @@ export interface FileRoutesById {
   '/_protected/settings': typeof ProtectedSettingsRoute
   '/careers/saved': typeof CareersSavedRoute
   '/explore/$careerId': typeof ExploreCareerIdRoute
+  '/openings/$openingId': typeof OpeningsOpeningIdRoute
   '/skill-check/$': typeof SkillCheckSplatRoute
   '/careers/': typeof CareersIndexRoute
   '/explore/': typeof ExploreIndexRoute
+  '/openings/': typeof OpeningsIndexRoute
   '/skill-check/': typeof SkillCheckIndexRoute
   '/careers/$careerId/details': typeof CareersCareerIdDetailsRoute
   '/careers/compare/result': typeof CareersCompareResultRoute
@@ -499,6 +553,8 @@ export interface FileRoutesById {
   '/careers/compare/': typeof CareersCompareIndexRoute
   '/careers/onboarding/': typeof CareersOnboardingIndexRoute
   '/_protected/admin/careers/$careerId': typeof ProtectedAdminCareersCareerIdRoute
+  '/_protected/admin/opportunities/$opportunityId': typeof ProtectedAdminOpportunitiesOpportunityIdRoute
+  '/_protected/admin/opportunities/new': typeof ProtectedAdminOpportunitiesNewRoute
   '/_protected/admin/reports/$reportId': typeof ProtectedAdminReportsReportIdRoute
   '/_protected/admin/reviews/$reviewId': typeof ProtectedAdminReviewsReviewIdRoute
   '/_protected/admin/team/$memberId': typeof ProtectedAdminTeamMemberIdRoute
@@ -506,6 +562,7 @@ export interface FileRoutesById {
   '/_protected/my-pathway/$careerId/progress': typeof ProtectedMyPathwayCareerIdProgressRoute
   '/careers/$careerId/roadmap/$stepId': typeof CareersCareerIdRoadmapStepIdRouteWithChildren
   '/_protected/admin/careers/': typeof ProtectedAdminCareersIndexRoute
+  '/_protected/admin/opportunities/': typeof ProtectedAdminOpportunitiesIndexRoute
   '/_protected/admin/reports/': typeof ProtectedAdminReportsIndexRoute
   '/_protected/admin/reviews/': typeof ProtectedAdminReviewsIndexRoute
   '/_protected/admin/team/': typeof ProtectedAdminTeamIndexRoute
@@ -527,6 +584,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/accept-invite'
+    | '/privacy'
     | '/admin-login'
     | '/login'
     | '/reset-password'
@@ -541,9 +599,11 @@ export interface FileRouteTypes {
     | '/settings'
     | '/careers/saved'
     | '/explore/$careerId'
+    | '/openings/$openingId'
     | '/skill-check/$'
     | '/careers/'
     | '/explore/'
+    | '/openings/'
     | '/skill-check/'
     | '/careers/$careerId/details'
     | '/careers/compare/result'
@@ -556,6 +616,8 @@ export interface FileRouteTypes {
     | '/careers/compare/'
     | '/careers/onboarding/'
     | '/admin/careers/$careerId'
+    | '/admin/opportunities/$opportunityId'
+    | '/admin/opportunities/new'
     | '/admin/reports/$reportId'
     | '/admin/reviews/$reviewId'
     | '/admin/team/$memberId'
@@ -563,6 +625,7 @@ export interface FileRouteTypes {
     | '/my-pathway/$careerId/progress'
     | '/careers/$careerId/roadmap/$stepId'
     | '/admin/careers/'
+    | '/admin/opportunities/'
     | '/admin/reports/'
     | '/admin/reviews/'
     | '/admin/team/'
@@ -582,6 +645,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/accept-invite'
+    | '/privacy'
     | '/admin-login'
     | '/login'
     | '/reset-password'
@@ -594,9 +658,11 @@ export interface FileRouteTypes {
     | '/settings'
     | '/careers/saved'
     | '/explore/$careerId'
+    | '/openings/$openingId'
     | '/skill-check/$'
     | '/careers'
     | '/explore'
+    | '/openings'
     | '/skill-check'
     | '/careers/$careerId/details'
     | '/careers/compare/result'
@@ -609,6 +675,8 @@ export interface FileRouteTypes {
     | '/careers/compare'
     | '/careers/onboarding'
     | '/admin/careers/$careerId'
+    | '/admin/opportunities/$opportunityId'
+    | '/admin/opportunities/new'
     | '/admin/reports/$reportId'
     | '/admin/reviews/$reviewId'
     | '/admin/team/$memberId'
@@ -616,6 +684,7 @@ export interface FileRouteTypes {
     | '/my-pathway/$careerId/progress'
     | '/careers/$careerId/roadmap/$stepId'
     | '/admin/careers'
+    | '/admin/opportunities'
     | '/admin/reports'
     | '/admin/reviews'
     | '/admin/team'
@@ -636,6 +705,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_protected'
     | '/accept-invite'
+    | '/privacy'
     | '/(auth)/admin-login'
     | '/(auth)/login'
     | '/(auth)/reset-password'
@@ -650,9 +720,11 @@ export interface FileRouteTypes {
     | '/_protected/settings'
     | '/careers/saved'
     | '/explore/$careerId'
+    | '/openings/$openingId'
     | '/skill-check/$'
     | '/careers/'
     | '/explore/'
+    | '/openings/'
     | '/skill-check/'
     | '/careers/$careerId/details'
     | '/careers/compare/result'
@@ -665,6 +737,8 @@ export interface FileRouteTypes {
     | '/careers/compare/'
     | '/careers/onboarding/'
     | '/_protected/admin/careers/$careerId'
+    | '/_protected/admin/opportunities/$opportunityId'
+    | '/_protected/admin/opportunities/new'
     | '/_protected/admin/reports/$reportId'
     | '/_protected/admin/reviews/$reviewId'
     | '/_protected/admin/team/$memberId'
@@ -672,6 +746,7 @@ export interface FileRouteTypes {
     | '/_protected/my-pathway/$careerId/progress'
     | '/careers/$careerId/roadmap/$stepId'
     | '/_protected/admin/careers/'
+    | '/_protected/admin/opportunities/'
     | '/_protected/admin/reports/'
     | '/_protected/admin/reviews/'
     | '/_protected/admin/team/'
@@ -693,6 +768,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ProtectedRoute: typeof ProtectedRouteWithChildren
   AcceptInviteRoute: typeof AcceptInviteRoute
+  PrivacyRoute: typeof PrivacyRoute
   authAdminLoginRoute: typeof authAdminLoginRoute
   authLoginRoute: typeof authLoginRoute
   authResetPasswordRoute: typeof authResetPasswordRoute
@@ -700,9 +776,11 @@ export interface RootRouteChildren {
   authVerifyEmailRoute: typeof authVerifyEmailRoute
   CareersSavedRoute: typeof CareersSavedRoute
   ExploreCareerIdRoute: typeof ExploreCareerIdRoute
+  OpeningsOpeningIdRoute: typeof OpeningsOpeningIdRoute
   SkillCheckSplatRoute: typeof SkillCheckSplatRoute
   CareersIndexRoute: typeof CareersIndexRoute
   ExploreIndexRoute: typeof ExploreIndexRoute
+  OpeningsIndexRoute: typeof OpeningsIndexRoute
   SkillCheckIndexRoute: typeof SkillCheckIndexRoute
   CareersCareerIdDetailsRoute: typeof CareersCareerIdDetailsRoute
   CareersCompareResultRoute: typeof CareersCompareResultRoute
@@ -736,6 +814,13 @@ declare module '@tanstack/react-router' {
       path: '/accept-invite'
       fullPath: '/accept-invite'
       preLoaderRoute: typeof AcceptInviteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/(auth)/admin-login': {
@@ -850,6 +935,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ExploreCareerIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/openings/': {
+      id: '/openings/'
+      path: '/openings'
+      fullPath: '/openings/'
+      preLoaderRoute: typeof OpeningsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/openings/$openingId': {
+      id: '/openings/$openingId'
+      path: '/openings/$openingId'
+      fullPath: '/openings/$openingId'
+      preLoaderRoute: typeof OpeningsOpeningIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/skill-check/': {
       id: '/skill-check/'
       path: '/skill-check'
@@ -946,6 +1045,27 @@ declare module '@tanstack/react-router' {
       path: '/careers/$careerId'
       fullPath: '/admin/careers/$careerId'
       preLoaderRoute: typeof ProtectedAdminCareersCareerIdRouteImport
+      parentRoute: typeof ProtectedAdminRoute
+    }
+    '/_protected/admin/opportunities/': {
+      id: '/_protected/admin/opportunities/'
+      path: '/opportunities'
+      fullPath: '/admin/opportunities/'
+      preLoaderRoute: typeof ProtectedAdminOpportunitiesIndexRouteImport
+      parentRoute: typeof ProtectedAdminRoute
+    }
+    '/_protected/admin/opportunities/$opportunityId': {
+      id: '/_protected/admin/opportunities/$opportunityId'
+      path: '/opportunities/$opportunityId'
+      fullPath: '/admin/opportunities/$opportunityId'
+      preLoaderRoute: typeof ProtectedAdminOpportunitiesOpportunityIdRouteImport
+      parentRoute: typeof ProtectedAdminRoute
+    }
+    '/_protected/admin/opportunities/new': {
+      id: '/_protected/admin/opportunities/new'
+      path: '/opportunities/new'
+      fullPath: '/admin/opportunities/new'
+      preLoaderRoute: typeof ProtectedAdminOpportunitiesNewRouteImport
       parentRoute: typeof ProtectedAdminRoute
     }
     '/_protected/admin/reports/': {
@@ -1101,10 +1221,13 @@ declare module '@tanstack/react-router' {
 interface ProtectedAdminRouteChildren {
   ProtectedAdminIndexRoute: typeof ProtectedAdminIndexRoute
   ProtectedAdminCareersCareerIdRoute: typeof ProtectedAdminCareersCareerIdRoute
+  ProtectedAdminOpportunitiesOpportunityIdRoute: typeof ProtectedAdminOpportunitiesOpportunityIdRoute
+  ProtectedAdminOpportunitiesNewRoute: typeof ProtectedAdminOpportunitiesNewRoute
   ProtectedAdminReportsReportIdRoute: typeof ProtectedAdminReportsReportIdRoute
   ProtectedAdminReviewsReviewIdRoute: typeof ProtectedAdminReviewsReviewIdRoute
   ProtectedAdminTeamMemberIdRoute: typeof ProtectedAdminTeamMemberIdRoute
   ProtectedAdminCareersIndexRoute: typeof ProtectedAdminCareersIndexRoute
+  ProtectedAdminOpportunitiesIndexRoute: typeof ProtectedAdminOpportunitiesIndexRoute
   ProtectedAdminReportsIndexRoute: typeof ProtectedAdminReportsIndexRoute
   ProtectedAdminReviewsIndexRoute: typeof ProtectedAdminReviewsIndexRoute
   ProtectedAdminTeamIndexRoute: typeof ProtectedAdminTeamIndexRoute
@@ -1113,10 +1236,14 @@ interface ProtectedAdminRouteChildren {
 const ProtectedAdminRouteChildren: ProtectedAdminRouteChildren = {
   ProtectedAdminIndexRoute: ProtectedAdminIndexRoute,
   ProtectedAdminCareersCareerIdRoute: ProtectedAdminCareersCareerIdRoute,
+  ProtectedAdminOpportunitiesOpportunityIdRoute:
+    ProtectedAdminOpportunitiesOpportunityIdRoute,
+  ProtectedAdminOpportunitiesNewRoute: ProtectedAdminOpportunitiesNewRoute,
   ProtectedAdminReportsReportIdRoute: ProtectedAdminReportsReportIdRoute,
   ProtectedAdminReviewsReviewIdRoute: ProtectedAdminReviewsReviewIdRoute,
   ProtectedAdminTeamMemberIdRoute: ProtectedAdminTeamMemberIdRoute,
   ProtectedAdminCareersIndexRoute: ProtectedAdminCareersIndexRoute,
+  ProtectedAdminOpportunitiesIndexRoute: ProtectedAdminOpportunitiesIndexRoute,
   ProtectedAdminReportsIndexRoute: ProtectedAdminReportsIndexRoute,
   ProtectedAdminReviewsIndexRoute: ProtectedAdminReviewsIndexRoute,
   ProtectedAdminTeamIndexRoute: ProtectedAdminTeamIndexRoute,
@@ -1218,6 +1345,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ProtectedRoute: ProtectedRouteWithChildren,
   AcceptInviteRoute: AcceptInviteRoute,
+  PrivacyRoute: PrivacyRoute,
   authAdminLoginRoute: authAdminLoginRoute,
   authLoginRoute: authLoginRoute,
   authResetPasswordRoute: authResetPasswordRoute,
@@ -1225,9 +1353,11 @@ const rootRouteChildren: RootRouteChildren = {
   authVerifyEmailRoute: authVerifyEmailRoute,
   CareersSavedRoute: CareersSavedRoute,
   ExploreCareerIdRoute: ExploreCareerIdRoute,
+  OpeningsOpeningIdRoute: OpeningsOpeningIdRoute,
   SkillCheckSplatRoute: SkillCheckSplatRoute,
   CareersIndexRoute: CareersIndexRoute,
   ExploreIndexRoute: ExploreIndexRoute,
+  OpeningsIndexRoute: OpeningsIndexRoute,
   SkillCheckIndexRoute: SkillCheckIndexRoute,
   CareersCareerIdDetailsRoute: CareersCareerIdDetailsRoute,
   CareersCompareResultRoute: CareersCompareResultRoute,

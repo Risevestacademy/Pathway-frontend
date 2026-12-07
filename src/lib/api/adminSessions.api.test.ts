@@ -576,6 +576,32 @@ describe("saveSessionDraft", () => {
     expect(received).toEqual({ changes });
   });
 
+  it("sends resource and source changes next to the career's, as they are", async () => {
+    let received: unknown;
+    server.use(
+      http.post("*/admin/sessions/ses-1/draft", async ({ request }) => {
+        received = await request.json();
+        return HttpResponse.json(session);
+      }),
+    );
+    const contentChanges = [
+      {
+        contentType: "RESOURCE" as const,
+        contentId: "res-1",
+        snapshot: { schemaVersion: 1, title: "Intro to SQL", status: "WITHDRAWN" },
+      },
+      {
+        contentType: "SOURCE" as const,
+        contentId: "src-1",
+        snapshot: { schemaVersion: 1, name: "NBS", url: null, lastCheckedAt: null },
+      },
+    ];
+
+    await saveSessionDraft("ses-1", contentChanges);
+
+    expect(received).toEqual({ changes: contentChanges });
+  });
+
   it("reports no warnings when the server sends none", async () => {
     server.use(post("draft", session));
 

@@ -228,7 +228,7 @@ export function StepDialog({
           options={resources}
           value={form.resourceIds}
           onChange={(resourceIds) => set({ resourceIds })}
-          empty="Add resources on the Resources tab first."
+          empty="This career has no resources to attach yet."
         />
         <Actions
           submitLabel={isNew ? "Add step" : "Save step"}

@@ -125,7 +125,10 @@ describe("Compare result", () => {
     const outlook = within(await row("Growth and demand"));
     expect(await outlook.findByText("High")).toBeTruthy();
     expect(outlook.getByText("Medium")).toBeTruthy();
-    expect(outlook.getAllByText("Local Tech Ecosystem Report · 2025")).toHaveLength(2);
+    // The source line is split into parts (name, period, checked date), so match the whole line.
+    const sourceLine = (_: string, el: Element | null) =>
+      el?.tagName === "P" && el.textContent === "Local Tech Ecosystem Report · 2025";
+    expect(outlook.getAllByText(sourceLine)).toHaveLength(2);
     expect(outlook.getByText("Hiring demand: not directly comparable: different region.")).toBeTruthy();
   });
 

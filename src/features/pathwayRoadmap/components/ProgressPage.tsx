@@ -6,6 +6,7 @@ import { useEarlierPathways } from "../hooks/useEarlierPathways";
 import { usePathwayProgress } from "../hooks/usePathwayProgress";
 import { ProgressScreen } from "./ProgressScreen";
 import { usePageTitle } from "@/lib/a11y/usePageTitle";
+import { PathwayUnavailable } from "./PathwayUnavailable";
 
 /** A career's progress, with its own loading, error and empty states. */
 export function ProgressPage({ careerId }: { careerId: string }) {
@@ -48,13 +49,7 @@ export function ProgressPage({ careerId }: { careerId: string }) {
           }
         />
       )}
-      {state.kind === "unavailable" && (
-        <StateMessage
-          kind="empty"
-          title="Roadmap coming soon"
-          body="We’re still putting together the roadmap for this career."
-        />
-      )}
+      {state.kind === "unavailable" && <PathwayUnavailable careerId={careerId} />}
     </div>
   );
 }
