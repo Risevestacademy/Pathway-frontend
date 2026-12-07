@@ -84,10 +84,12 @@ describe("LandingNav coming-soon links", () => {
     }
   });
 
-  it("gives Opportunities no pill yet", async () => {
+  it("links Opportunities to the public listings, with no pill", async () => {
     await renderNav();
 
-    const opportunities = screen.getAllByTitle("Coming soon").filter((el) => el.textContent?.startsWith("Opportunities"));
-    for (const item of opportunities) expect(item.querySelector("[aria-hidden]")).toBeNull();
+    // Desktop nav and the (hidden) phone menu.
+    const links = screen.getAllByRole("link", { name: "Opportunities", hidden: true });
+    expect(links).toHaveLength(2);
+    for (const link of links) expect(link.getAttribute("href")).toBe("/openings");
   });
 });
