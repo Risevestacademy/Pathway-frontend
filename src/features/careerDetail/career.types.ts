@@ -45,12 +45,22 @@ export interface ApiCareerDetail {
   pathway: { id: string; title: string; stepCount: number } | null;
 }
 
-/** One outlook figure as GET /careers/{id} returns it. Names its source by id only. */
+/** Where an outlook figure comes from. url and lastCheckedAt are null when not recorded. */
+export interface OutlookSourceDto {
+  id: string;
+  name: string;
+  url: string | null;
+  lastCheckedAt: string | null;
+}
+
+/** One outlook figure as GET /careers/{id} returns it. */
 export interface PublicCareerOutlookDto {
   id: string;
   type: "SALARY" | "EMPLOYMENT_GROWTH" | "DEMAND" | (string & {});
   geography: string;
   sourceId: string | null;
+  /** Null when the figure has no source. Older responses leave it out. */
+  source?: OutlookSourceDto | null;
   period?: string | null;
   median?: string | null;
   percentile25?: string | null;
@@ -87,6 +97,10 @@ export interface PublicCareerDetailDto {
     description: string;
     roleSummary: string | null;
     exampleActivities: string[];
+    /** How people usually get into the role. Null when the career has no note. */
+    typicalEducationNote?: string | null;
+    /** Whether certifications matter for the role. Null when the career has no note. */
+    certificationsNote?: string | null;
     imageUrl: string | null;
     skills: { id: string; name: string; importance: "REQUIRED" | "NICE_TO_HAVE" }[];
     /** Steps in the career's pathway. Zero when it has no roadmap yet. */

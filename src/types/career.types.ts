@@ -27,7 +27,12 @@ export const CAREER_LEVELS: {
 
 export interface StatMeta {
   id: string;
+  /** The source's name, or "" when the figure has none. */
   source: string;
+  /** A link to the source, when recorded. */
+  sourceUrl?: string | null;
+  /** When the source was last checked (ISO date), when recorded. */
+  sourceCheckedAt?: string | null;
   period: string;
   geography: string;
   meaning: string;
