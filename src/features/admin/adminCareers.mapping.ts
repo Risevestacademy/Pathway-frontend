@@ -71,5 +71,21 @@ export function toAdminCareerView(raw: AdminCareerDetailResponse): AdminCareerVi
       }
     : null;
 
-  return { detail, pathway, version: raw.version };
+  const snapshot: AdminCareerView["snapshot"] = {
+    schemaVersion: 1,
+    career: {
+      title: raw.title,
+      slug: raw.slug,
+      description: raw.description,
+      roleSummary: raw.roleSummary,
+      fieldId: raw.field.id,
+      targetLevels: raw.targetLevels,
+      exampleActivities: raw.exampleActivities,
+      typicalEducationNote: raw.typicalEducationNote,
+      certificationsNote: raw.certificationsNote,
+    },
+    skills: raw.skills.map(({ id, importance }) => ({ skillId: id, importance })),
+  };
+
+  return { detail, pathway, version: raw.version, snapshot };
 }

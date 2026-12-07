@@ -31,13 +31,22 @@ describe("useCurrentMember access", () => {
     expect(result.current.canReview).toBe(true);
   });
 
-  it.each(["EDITOR", "PUBLISHER", "USER", ""])("gives %j no admin or review rights", (role) => {
+  it.each(["EDITOR", "USER", ""])("gives %j no admin or review rights", (role) => {
     signInAs("someone@example.com", role);
 
     const { result } = renderHook(() => useCurrentMember());
 
     expect(result.current.isAdmin).toBe(false);
     expect(result.current.canReview).toBe(false);
+  });
+
+  it("lets publishers review, as they rank above reviewers", () => {
+    signInAs("someone@example.com", "PUBLISHER");
+
+    const { result } = renderHook(() => useCurrentMember());
+
+    expect(result.current.canReview).toBe(true);
+    expect(result.current.isAdmin).toBe(false);
   });
 
   it("ignores the case of the role", () => {
@@ -53,6 +62,21 @@ describe("useCurrentMember access", () => {
 
     expect(result.current.isAdmin).toBe(false);
     expect(result.current.canReview).toBe(false);
+  });
+});
+
+describe("useCurrentMember publishing", () => {
+  it.each([
+    ["ADMIN", true],
+    ["PUBLISHER", true],
+    ["REVIEWER", false],
+    ["EDITOR", false],
+  ])("for %s is %s", (role, expected) => {
+    signInAs("someone@example.com", role);
+
+    const { result } = renderHook(() => useCurrentMember());
+
+    expect(result.current.canPublish).toBe(expected);
   });
 });
 

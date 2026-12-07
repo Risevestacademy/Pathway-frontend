@@ -18,6 +18,9 @@ vi.mock("../hooks/useAdminFeedback", () => ({
   useUpdateFeedbackStatus: () => ({ mutate, ...updateState }),
 }));
 
+// Has its own tests, and needs a query client.
+vi.mock("./ReportNotes", () => ({ ReportNotes: () => null }));
+
 const makeReport = (status: string): FeedbackItem => ({
   id: "r1",
   category: "BROKEN_LINK",

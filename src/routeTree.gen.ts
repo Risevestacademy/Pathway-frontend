@@ -26,6 +26,8 @@ import { Route as ProtectedSettingsRouteImport } from './routes/_protected/setti
 import { Route as CareersIndexRouteImport } from './routes/careers/index'
 import { Route as ExploreIndexRouteImport } from './routes/explore/index'
 import { Route as ExploreCareerIdRouteImport } from './routes/explore/$careerId'
+import { Route as OpeningsIndexRouteImport } from './routes/openings/index'
+import { Route as OpeningsOpeningIdRouteImport } from './routes/openings/$openingId'
 import { Route as SkillCheckIndexRouteImport } from './routes/skill-check/index'
 import { Route as SkillCheckSplatRouteImport } from './routes/skill-check/$'
 import { Route as ProtectedAdminIndexRouteImport } from './routes/_protected/admin/index'
@@ -144,6 +146,16 @@ const ExploreIndexRoute = ExploreIndexRouteImport.update({
 const ExploreCareerIdRoute = ExploreCareerIdRouteImport.update({
   id: '/explore/$careerId',
   path: '/explore/$careerId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OpeningsIndexRoute = OpeningsIndexRouteImport.update({
+  id: '/openings/',
+  path: '/openings/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OpeningsOpeningIdRoute = OpeningsOpeningIdRouteImport.update({
+  id: '/openings/$openingId',
+  path: '/openings/$openingId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SkillCheckIndexRoute = SkillCheckIndexRouteImport.update({
@@ -360,9 +372,11 @@ export interface FileRoutesByFullPath {
   '/progress': typeof ProtectedProgressRoute
   '/settings': typeof ProtectedSettingsRoute
   '/explore/$careerId': typeof ExploreCareerIdRoute
+  '/openings/$openingId': typeof OpeningsOpeningIdRoute
   '/skill-check/$': typeof SkillCheckSplatRoute
   '/careers/': typeof CareersIndexRoute
   '/explore/': typeof ExploreIndexRoute
+  '/openings/': typeof OpeningsIndexRoute
   '/skill-check/': typeof SkillCheckIndexRoute
   '/careers/$careerId/details': typeof CareersCareerIdDetailsRoute
   '/careers/compare/result': typeof CareersCompareResultRoute
@@ -411,9 +425,11 @@ export interface FileRoutesByTo {
   '/progress': typeof ProtectedProgressRoute
   '/settings': typeof ProtectedSettingsRoute
   '/explore/$careerId': typeof ExploreCareerIdRoute
+  '/openings/$openingId': typeof OpeningsOpeningIdRoute
   '/skill-check/$': typeof SkillCheckSplatRoute
   '/careers': typeof CareersIndexRoute
   '/explore': typeof ExploreIndexRoute
+  '/openings': typeof OpeningsIndexRoute
   '/skill-check': typeof SkillCheckIndexRoute
   '/careers/$careerId/details': typeof CareersCareerIdDetailsRoute
   '/careers/compare/result': typeof CareersCompareResultRoute
@@ -466,9 +482,11 @@ export interface FileRoutesById {
   '/_protected/progress': typeof ProtectedProgressRoute
   '/_protected/settings': typeof ProtectedSettingsRoute
   '/explore/$careerId': typeof ExploreCareerIdRoute
+  '/openings/$openingId': typeof OpeningsOpeningIdRoute
   '/skill-check/$': typeof SkillCheckSplatRoute
   '/careers/': typeof CareersIndexRoute
   '/explore/': typeof ExploreIndexRoute
+  '/openings/': typeof OpeningsIndexRoute
   '/skill-check/': typeof SkillCheckIndexRoute
   '/careers/$careerId/details': typeof CareersCareerIdDetailsRoute
   '/careers/compare/result': typeof CareersCompareResultRoute
@@ -521,9 +539,11 @@ export interface FileRouteTypes {
     | '/progress'
     | '/settings'
     | '/explore/$careerId'
+    | '/openings/$openingId'
     | '/skill-check/$'
     | '/careers/'
     | '/explore/'
+    | '/openings/'
     | '/skill-check/'
     | '/careers/$careerId/details'
     | '/careers/compare/result'
@@ -572,9 +592,11 @@ export interface FileRouteTypes {
     | '/progress'
     | '/settings'
     | '/explore/$careerId'
+    | '/openings/$openingId'
     | '/skill-check/$'
     | '/careers'
     | '/explore'
+    | '/openings'
     | '/skill-check'
     | '/careers/$careerId/details'
     | '/careers/compare/result'
@@ -626,9 +648,11 @@ export interface FileRouteTypes {
     | '/_protected/progress'
     | '/_protected/settings'
     | '/explore/$careerId'
+    | '/openings/$openingId'
     | '/skill-check/$'
     | '/careers/'
     | '/explore/'
+    | '/openings/'
     | '/skill-check/'
     | '/careers/$careerId/details'
     | '/careers/compare/result'
@@ -674,9 +698,11 @@ export interface RootRouteChildren {
   authSignupRoute: typeof authSignupRoute
   authVerifyEmailRoute: typeof authVerifyEmailRoute
   ExploreCareerIdRoute: typeof ExploreCareerIdRoute
+  OpeningsOpeningIdRoute: typeof OpeningsOpeningIdRoute
   SkillCheckSplatRoute: typeof SkillCheckSplatRoute
   CareersIndexRoute: typeof CareersIndexRoute
   ExploreIndexRoute: typeof ExploreIndexRoute
+  OpeningsIndexRoute: typeof OpeningsIndexRoute
   SkillCheckIndexRoute: typeof SkillCheckIndexRoute
   CareersCareerIdDetailsRoute: typeof CareersCareerIdDetailsRoute
   CareersCompareResultRoute: typeof CareersCompareResultRoute
@@ -808,6 +834,20 @@ declare module '@tanstack/react-router' {
       path: '/explore/$careerId'
       fullPath: '/explore/$careerId'
       preLoaderRoute: typeof ExploreCareerIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/openings/': {
+      id: '/openings/'
+      path: '/openings'
+      fullPath: '/openings/'
+      preLoaderRoute: typeof OpeningsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/openings/$openingId': {
+      id: '/openings/$openingId'
+      path: '/openings/$openingId'
+      fullPath: '/openings/$openingId'
+      preLoaderRoute: typeof OpeningsOpeningIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/skill-check/': {
@@ -1183,9 +1223,11 @@ const rootRouteChildren: RootRouteChildren = {
   authSignupRoute: authSignupRoute,
   authVerifyEmailRoute: authVerifyEmailRoute,
   ExploreCareerIdRoute: ExploreCareerIdRoute,
+  OpeningsOpeningIdRoute: OpeningsOpeningIdRoute,
   SkillCheckSplatRoute: SkillCheckSplatRoute,
   CareersIndexRoute: CareersIndexRoute,
   ExploreIndexRoute: ExploreIndexRoute,
+  OpeningsIndexRoute: OpeningsIndexRoute,
   SkillCheckIndexRoute: SkillCheckIndexRoute,
   CareersCareerIdDetailsRoute: CareersCareerIdDetailsRoute,
   CareersCompareResultRoute: CareersCompareResultRoute,

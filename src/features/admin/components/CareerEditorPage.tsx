@@ -9,27 +9,30 @@ import { StateMessage } from "../../../components/ui/StateMessage";
 import { fetchAdminCareer } from "../../../lib/api/adminCareers.api";
 import { queryKeys } from "../../../lib/queryKeys";
 import {
-  describeFixes,
-  getOtherBlockers,
   listTopics,
   normalizeDraft,
   seedFromDetail,
   seedFromRow,
-  validateDetails,
-  type CareerDetailsForm,
   type EditableCareer,
   type ResourceItem,
   type RoadmapStage,
-  type SkillItem,
   type SourceItem,
 } from "../admin.editor";
 import { STATUS_LABEL, formatDate, type AdminCareerRow } from "../admin.utils";
 import { LOCAL_ID_PREFIX, useAdminStore } from "../adminStore";
 import { useAdminCareers } from "../hooks/useAdminCareers";
-import { useCurrentMember } from "../hooks/useCurrentMember";
-import { buildReview } from "../admin.workflow";
+import {
+  toBasicsForm,
+  toCareerSnapshot,
+  validateBasics,
+  type CareerBasicsForm,
+  type CareerSnapshot,
+} from "../careerBasics";
+import { useSkillsCatalogue } from "../../skillCheck/hooks/useSkillCheck";
+import { useCareerDraft, useCareerDraftActions } from "../hooks/useCareerDraft";
 import { Banner } from "./Banner";
 import { DetailsTab } from "./DetailsTab";
+import { DiscardDraftButton, StaleDraftBanner } from "./DraftControls";
 import { HistoryTab } from "./HistoryTab";
 import { ResourcesTab } from "./ResourcesTab";
 import { RoadmapTab } from "./RoadmapTab";
@@ -62,8 +65,19 @@ export function CareerEditorPage({
     refetchOnWindowFocus: false,
   });
 
+  const draft = useCareerDraft(isLocal ? undefined : careerId);
   const row = rows.find((r) => r.id === careerId);
-  const loading = rowsPending || (!isLocal && career.isPending);
+
+  // Fixed once loaded: saving changes the queries, which must not reset the form.
+  const [start, setStart] = useState<{ careerId: string; snapshot: CareerSnapshot }>();
+  const started = start?.careerId === careerId ? start : undefined;
+  if (!started && career.data && draft.ready && !draft.isError) {
+    setStart({ careerId, snapshot: draft.snapshot ?? career.data.snapshot });
+  }
+
+  const draftFailed = !started && draft.isError;
+  const loading =
+    rowsPending || (!isLocal && (career.isPending || (!started && !draftFailed && !career.isError)));
 
   if (loading) {
     return (
@@ -75,7 +89,7 @@ export function CareerEditorPage({
     );
   }
 
-  if (!row || (!isLocal && career.isError && !saved)) {
+  if (!row || (!isLocal && !started)) {
     return (
       <main id="main-content" className="flex flex-1 flex-col gap-6 px-page-mobile py-6 sm:px-page-tablet lg:p-8">
         <BackButton />
@@ -98,10 +112,19 @@ export function CareerEditorPage({
     <CareerEditor
       key={careerId}
       row={row}
+      snapshot={started?.snapshot}
+      draftSessionId={draft.sessionId}
+      createdCareer={draft.createdCareer}
+      stale={draft.stale}
+      reloadLive={async () => {
+        const { data } = await career.refetch();
+        if (!data) return undefined;
+        setStart({ careerId, snapshot: data.snapshot });
+        return data.snapshot;
+      }}
       initial={initial}
       initialTab={TABS.find((t) => t === initialTab) ?? "Details"}
       savedAt={saved?.savedAt ?? null}
-      checkedAt={career.data ? formatDate(career.data.detail.updatedAt) : null}
     />
   );
 }
@@ -120,83 +143,138 @@ function CareerEditor({
   initial,
   initialTab,
   savedAt,
-  checkedAt,
+  snapshot,
+  draftSessionId,
+  createdCareer,
+  stale,
+  reloadLive,
 }: {
   row: AdminCareerRow;
+  /** Missing for careers that only exist in this browser. */
+  snapshot: CareerSnapshot | undefined;
+  draftSessionId: string | undefined;
+  createdCareer: boolean;
+  stale: boolean;
+  /** Starts the form over from the live career, e.g. once its draft is gone. */
+  reloadLive: () => Promise<CareerSnapshot | undefined>;
   initial: EditableCareer;
   initialTab: Tab;
   savedAt: string | null;
-  checkedAt: string | null;
 }) {
   const saveDraft = useAdminStore((s) => s.saveDraft);
-  const addReview = useAdminStore((s) => s.addReview);
-  const { displayName } = useCurrentMember();
+  const actions = useCareerDraftActions(row.id, draftSessionId);
+  const [basics, setBasics] = useState(() => snapshot && toBasicsForm(snapshot.career));
+  const [skills, setSkills] = useState(snapshot?.skills ?? []);
+  // What the server has: the details and skills share one CAREER snapshot.
+  const [savedCareer, setSavedCareer] = useState(() => JSON.stringify({ basics, skills }));
+  const catalogue = useSkillsCatalogue();
+  const [saveError, setSaveError] = useState<string>();
+  const [problems, setProblems] = useState<string[]>([]);
   const [tab, setTab] = useState<Tab>(initialTab);
   const [form, setForm] = useState<EditableCareer>(initial);
   const [baseline, setBaseline] = useState(JSON.stringify(initial));
   const [lastSavedAt, setLastSavedAt] = useState(savedAt);
   const [attempted, setAttempted] = useState(false);
-  const [saveFailed, setSaveFailed] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const dirty = JSON.stringify(form) !== baseline;
-  const errors = validateDetails(form.details);
-  const otherBlockers = getOtherBlockers(form);
-  const errorCount = Object.keys(errors).length + otherBlockers.length;
+  const careerDirty = JSON.stringify({ basics, skills }) !== savedCareer;
+  const localDirty = JSON.stringify(form) !== baseline;
+  const dirty = careerDirty || localDirty;
+  const errors = basics ? validateBasics(basics) : {};
   const topics = listTopics(form.stages);
   const shownErrors = attempted ? errors : {};
+  // The roadmap is still local; it only needs the chosen skills’ ids and names.
+  const roadmapSkills = skills.map(({ skillId, importance }) => ({
+    id: skillId,
+    name: catalogue.data?.find((s) => s.id === skillId)?.name ?? "Unknown skill",
+    description: "",
+    importance: importance === "REQUIRED" ? ("required" as const) : ("nice" as const),
+    topicIds: [],
+    source: "",
+    updatedAt: null,
+  }));
 
+  const touched = () => {
+    setSubmitted(false);
+    setSaveError(undefined);
+  };
   const edit = (next: EditableCareer) => {
     setForm(next);
-    setSubmitted(false);
-    setSaveFailed(false);
+    touched();
   };
-  const editDetails = (patch: Partial<CareerDetailsForm>) =>
-    edit({ ...form, details: { ...form.details, ...patch } });
-  const editSkills = (skills: SkillItem[]) => edit({ ...form, skills });
+  const editBasics = (patch: Partial<CareerBasicsForm>) => {
+    setBasics((current) => current && { ...current, ...patch });
+    touched();
+  };
+  const editSkills = (next: CareerSnapshot["skills"]) => {
+    setSkills(next);
+    touched();
+  };
   const editStages = (stages: RoadmapStage[]) => edit({ ...form, stages });
   const editResources = (resources: ResourceItem[]) => edit({ ...form, resources });
   const editSources = (sources: SourceItem[]) => edit({ ...form, sources });
 
-  /** Returns whether the save worked; failures keep the edits on the page. */
-  const save = (submittedAt?: string) => {
+  const saveLocal = () => {
+    const now = new Date().toISOString();
+    saveDraft(row.id, { ...form, savedAt: now });
+    setBaseline(JSON.stringify(form));
+    setLastSavedAt(now);
+  };
+
+  /** Saves what changed, and submits it if asked. Failures keep the edits on the page. */
+  const save = async ({ submit = false } = {}) => {
+    setAttempted(true);
+    setSaveError(undefined);
+    setSubmitted(false);
     try {
-      const now = new Date().toISOString();
-      saveDraft(row.id, { ...form, savedAt: now, submittedAt });
-      setBaseline(JSON.stringify(form));
-      setLastSavedAt(now);
-      setSaveFailed(false);
-      return true;
-    } catch {
-      setSaveFailed(true);
-      return false;
+      if (localDirty) saveLocal();
+      if (!basics) return;
+      if (Object.keys(errors).length > 0) {
+        setTab("Details"); // Where the problems are shown.
+        return;
+      }
+
+      let sessionId = actions.sessionId;
+      if (careerDirty) {
+        const result = await actions.save(toCareerSnapshot(basics, skills));
+        sessionId = result.sessionId;
+        setProblems(result.problems);
+        setSavedCareer(JSON.stringify({ basics, skills }));
+        setLastSavedAt(new Date().toISOString());
+      }
+      if (submit && sessionId) {
+        await actions.submit(sessionId);
+        setProblems([]);
+        setSubmitted(true);
+      }
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : "Please try again.");
     }
   };
 
-  const submit = () => {
-    setAttempted(true);
-    // Other changes are kept as a draft even when submitting is blocked.
-    if (errorCount > 0) {
-      save();
-      return;
-    }
-    if (save(new Date().toISOString())) {
-      addReview(buildReview(row, initial, form, displayName));
-      setSubmitted(true);
-    }
+  const discarded = async () => {
+    actions.forget();
+    const live = (await reloadLive()) ?? snapshot;
+    const next = { basics: live && toBasicsForm(live.career), skills: live?.skills ?? [] };
+    setBasics(next.basics);
+    setSkills(next.skills);
+    setSavedCareer(JSON.stringify(next));
+    setAttempted(false);
+    setProblems([]);
+    touched();
   };
 
   const copyChanges = async () => {
     try {
-      await navigator.clipboard.writeText(JSON.stringify(form, null, 2));
+      await navigator.clipboard.writeText(JSON.stringify({ ...form, details: basics, skills }, null, 2));
       setCopied(true);
     } catch {
       setCopied(false);
     }
   };
 
-  const title = form.details.name.trim() || row.title;
+  const title = basics?.title.trim() || row.title;
   const updated = formatDate(lastSavedAt ?? row.updatedAt);
 
   return (
@@ -228,9 +306,17 @@ function CareerEditor({
           </div>
         </div>
 
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
+          {actions.sessionId && (
+            <DiscardDraftButton
+              sessionId={actions.sessionId}
+              createdCareer={createdCareer}
+              disabled={actions.isPending}
+              onDiscarded={() => void discarded()}
+            />
+          )}
           {dirty ? (
-            <Button isPrimary={false} onClick={() => save()}>
+            <Button isPrimary={false} disabled={actions.isPending} onClick={() => void save()}>
               Save draft
             </Button>
           ) : (
@@ -245,9 +331,19 @@ function CareerEditor({
               </LinkButton>
             )
           )}
-          <Button onClick={submit}>Submit changes for review</Button>
+          <Button
+            aria-describedby="submit-scope"
+            disabled={actions.isPending || !basics || (!careerDirty && !actions.sessionId)}
+            onClick={() => void save({ submit: true })}
+          >
+            Submit changes for review
+          </Button>
         </div>
       </div>
+
+      <p id="submit-scope" className="text-sm text-ink-muted sm:text-right">
+        Roadmap, resources and sources aren’t included when you submit changes for review.
+      </p>
 
       <div role="tablist" aria-label="Career sections" className="flex flex-wrap gap-x-6 border-b border-line">
         {TABS.map((t) => (
@@ -271,72 +367,71 @@ function CareerEditor({
         ))}
       </div>
 
-      {saveFailed && (
+      {stale && actions.sessionId && <StaleDraftBanner sessionId={actions.sessionId} />}
+
+      {saveError && (
         <Banner
           tone="danger"
           title="We could not save your changes"
           actions={
             <>
-              <Button onClick={() => (submitted ? submit() : save())}>Try again</Button>
               <Button isPrimary={false} onClick={copyChanges}>
                 {copied ? "Copied" : "Copy my changes"}
               </Button>
             </>
           }
         >
-          Your edits are still on this page. Check your connection and try again. If it keeps
-          failing, copy your changes before you leave.
+          {saveError} Your edits are still on this page.
         </Banner>
       )}
 
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="flex flex-col gap-6">
-        {tab === "Details" && (
-          <>
-            <DetailsTab
-              details={form.details}
-              errors={shownErrors}
-              checkedAt={checkedAt}
-              onChange={editDetails}
-            />
-            {submitted ? (
-              <Banner tone="info" title="Submitted for review">
-                It’s in the Reviews inbox. A second editor will review your changes before learners see them.
-              </Banner>
-            ) : errorCount > 0 && attempted ? (
-              <Banner
-                tone="danger"
-                title={`${errorCount} thing${errorCount > 1 ? "s" : ""} need${errorCount > 1 ? "" : "s"} fixing before you can submit`}
-              >
-                {[
-                  Object.keys(errors).length > 0 ? describeFixes(errors) : null,
-                  ...otherBlockers,
-                ]
-                  .filter(Boolean)
-                  .join(". ")}
-                . Your other changes are saved as a draft.
-              </Banner>
-            ) : errorCount === 0 ? (
-              <Banner tone="success" title="Ready to submit">
-                All required fields and sources are filled in. A second editor reviews changes
-                before learners see them.
-              </Banner>
-            ) : null}
-          </>
+        {submitted && (
+          <Banner tone="info" title="Submitted for review">
+            It’s in the Reviews inbox. Learners see the changes once they are approved and
+            published.
+          </Banner>
+        )}
+        {problems.length > 0 && (
+          <Banner tone="danger" title="Saved, but not ready to submit">
+            {problems.join(" ")}
+          </Banner>
         )}
 
-        {tab === "Skills" && (
-          <SkillsTab
-            skills={form.skills}
-            topics={topics}
-            sourceTitles={form.sources.map((x) => x.title)}
-            onChange={editSkills}
-          />
+        {tab === "Details" &&
+          (basics ? (
+            <DetailsTab basics={basics} errors={shownErrors} onChange={editBasics} />
+          ) : (
+            <p className="text-ink-muted">
+              This career only exists in this browser, so its details can’t be edited.
+            </p>
+          ))}
+
+        {tab !== "Details" && tab !== "Skills" && tab !== "History" && (
+          <Banner tone="info" title="Not sent for review yet">
+            Changes on this tab are saved in this browser only.
+          </Banner>
         )}
+
+        {tab === "Skills" &&
+          (basics ? (
+            <SkillsTab
+              skills={skills}
+              catalogue={catalogue.data}
+              isError={catalogue.isError}
+              onRetry={() => void catalogue.refetch()}
+              onChange={editSkills}
+            />
+          ) : (
+            <p className="text-ink-muted">
+              This career only exists in this browser, so its skills can’t be edited.
+            </p>
+          ))}
 
         {tab === "Roadmap" && (
           <RoadmapTab
             stages={form.stages}
-            skills={form.skills}
+            skills={roadmapSkills}
             resources={form.resources}
             onChange={editStages}
           />

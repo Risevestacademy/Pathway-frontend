@@ -1,4 +1,8 @@
-/** Request and response shapes for PUT /admin/revisions/{revisionId}. */
+/**
+ * The whole-career body of the retired PUT /admin/revisions/{revisionId}. Nothing
+ * uses it. Kept for reference until the backend gives the snapshot fields for
+ * edit sessions (see adminSessions.types.ts), which may not match it.
+ */
 
 export const REVISION_SCHEMA_VERSION = 1;
 

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { CreateCareerError } from "../../../lib/api/adminCareers.api";
-import type { CreatedCareer } from "../adminCareers.types";
+import type { EditSession } from "../adminSessions.types";
 import { AddCareerDialog } from "./AddCareerDialog";
 
 const mutate = vi.fn();
@@ -47,18 +47,18 @@ vi.mock("./FormFields", async (importOriginal) => ({
   ),
 }));
 
-const career: CreatedCareer = {
-  id: "career-1",
-  slug: "devops-engineer",
-  title: "DevOps Engineer",
-  description: "Automates delivery.",
-  roleSummary: "Builds pipelines.",
-  fieldId: "field-1",
-  targetLevels: ["RECENT_GRAD"],
+const session: EditSession = {
+  id: "session-1",
+  contextType: "CAREER",
+  contextId: "career-1",
   status: "DRAFT",
-  version: 1,
+  createdById: "user-1",
+  createdCareer: true,
   createdAt: "2026-10-28T10:30:00.000Z",
-  revision: { id: "rev-1", status: "DRAFT", baseVersion: 1 },
+  updatedAt: "2026-10-28T10:30:00.000Z",
+  submittedAt: null,
+  publishedAt: null,
+  revisions: [],
 };
 
 beforeEach(() => {
@@ -164,7 +164,7 @@ describe("AddCareerDialog", () => {
 
   it("closes once it is created, leaving the admin list to refresh itself", async () => {
     const onOpenChange = vi.fn();
-    mutate.mockImplementation((_input, options) => options.onSuccess(career));
+    mutate.mockImplementation((_input, options) => options.onSuccess(session));
     open(onOpenChange);
 
     await fillForm();

@@ -1,59 +1,37 @@
-import { Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { Link, Outlet } from "@tanstack/react-router";
 import clsx from "clsx";
 import type { ReactNode } from "react";
 import {
   Bell,
   BriefcaseBusiness,
   CircleAlert,
-  Info,
   LayoutGrid,
   SquareCheckBig,
   UsersRound,
 } from "lucide-react";
 import avatar from "../../../assets/images/admin-avatar.png";
-import { useAdminStore } from "../adminStore";
 import { isOpenFeedback } from "../adminFeedback.types";
 import { useAdminFeedback } from "../hooks/useAdminFeedback";
 import { useCurrentMember } from "../hooks/useCurrentMember";
+import { useReviewQueue } from "../hooks/useEditSessions";
 
 const navClass =
   "inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium focus-ring";
 
-function CountBadge({ count }: { count: number }) {
+/** `more` marks a count that is only what has been loaded so far. */
+function CountBadge({ count, more }: { count: number; more?: boolean }) {
   if (count === 0) return null;
   return (
     <span className="grid min-w-5 place-items-center rounded-pill bg-danger-600 px-1.5 text-xs font-semibold text-white">
-      {count}
+      {more ? `${count}+` : count}
       <span className="sr-only"> waiting</span>
     </span>
   );
 }
 
-/** Reports and the team (members and invites) come from the API; careers, drafts and reviews are saved in this browser only. */
-const API_BACKED_PATHS = ["/admin/reports", "/admin/team"];
-
-function LocalPreviewNotice() {
-  const onApiBackedPage = useRouterState({
-    select: (s) => API_BACKED_PATHS.some((path) => s.location.pathname.startsWith(path)),
-  });
-  if (onApiBackedPage) return null;
-  return (
-    <p
-      role="note"
-      className="flex items-center gap-2 border-b border-line bg-warning-50 px-page-mobile py-2 text-sm text-ink sm:px-page-tablet lg:px-8"
-    >
-      <Info className="size-4 shrink-0" aria-hidden />
-      <span>
-        <strong className="font-semibold">Local preview only.</strong> Careers, drafts and reviews are
-        saved in this browser, not to the server, until the backend supports them.
-      </span>
-    </p>
-  );
-}
-
 export function AdminLayout() {
-  const pendingReviews = useAdminStore((s) => s.reviews.filter((r) => r.status === "pending" && !r.careerDeletedAt).length);
-  const { fullName } = useCurrentMember();
+  const { fullName, canReview } = useCurrentMember();
+  const reviewQueue = useReviewQueue({ enabled: canReview });
   const openReports = useAdminFeedback().data?.filter(isOpenFeedback).length ?? 0;
 
   return (
@@ -87,7 +65,7 @@ export function AdminLayout() {
           >
             <SquareCheckBig className="size-5" aria-hidden />
             Reviews
-            <CountBadge count={pendingReviews} />
+            <CountBadge count={reviewQueue.data?.length ?? 0} more={reviewQueue.hasNextPage} />
           </Link>
           <Link
             to="/admin/reports"
@@ -129,7 +107,6 @@ export function AdminLayout() {
         </div>
       </header>
 
-      <LocalPreviewNotice />
       <Outlet />
     </div>
   );

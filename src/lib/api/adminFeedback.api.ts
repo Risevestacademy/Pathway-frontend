@@ -66,12 +66,18 @@ export async function fetchAdminFeedback(): Promise<FeedbackItem[]> {
   return [...all.values()];
 }
 
+/**
+ * PATCH /admin/feedback/{id}. Reviewers and above. A resolved report needs a
+ * resolution and any other status must not carry one. FIXED is the only value
+ * known so far.
+ */
 export async function updateFeedbackStatus(
   id: string,
   status: FeedbackStatus,
 ): Promise<FeedbackItem> {
-  const { data } = await api.patch<unknown>(`/admin/feedback/${id}/status`, {
-    status,
-  });
+  const { data } = await api.patch<unknown>(
+    `/admin/feedback/${id}`,
+    status === "RESOLVED" ? { status, resolution: "FIXED" } : { status },
+  );
   return unwrap<FeedbackItem>(data);
 }

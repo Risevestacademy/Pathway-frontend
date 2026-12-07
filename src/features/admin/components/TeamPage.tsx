@@ -259,6 +259,10 @@ function RolesTab() {
         </p>
       </section>
 
+      <Banner tone="info" title="Not connected yet">
+        Changing someone’s roles here isn’t saved to the server.
+      </Banner>
+
       <Banner tone="info" title="Roles are assigned per person">
         Open a person under Members and choose their roles and which careers they can edit.
       </Banner>

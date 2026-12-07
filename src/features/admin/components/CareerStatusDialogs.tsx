@@ -1,10 +1,10 @@
-import { Check, TriangleAlert } from "lucide-react";
-import clsx from "clsx";
 import { Button } from "../../../components/ui/Button";
 import { Dialog } from "../../../components/ui/Dialog";
-import { getPublishIssues, type AdminCareerRow } from "../admin.utils";
+import { formatDate, type AdminCareerRow } from "../admin.utils";
 import { useAdminStore } from "../adminStore";
 import { useDeleteCareer } from "../hooks/useDeleteCareer";
+import { useApprovedSession, usePublishEditSession } from "../hooks/useEditSessions";
+import { useRetireCareer } from "../hooks/useRetireCareer";
 
 interface StatusDialogProps {
   career: AdminCareerRow | null;
@@ -41,60 +41,64 @@ function Actions({
 }
 
 export function PublishCareerDialog({ career, onClose }: StatusDialogProps) {
-  const setStatus = useAdminStore((s) => s.setStatus);
-  const issues = career ? getPublishIssues(career) : [];
-  const passed = issues.length === 0;
+  const approved = useApprovedSession(career?.id);
+  const publish = usePublishEditSession();
+  const clearStatus = useAdminStore((s) => s.clearStatus);
+  const session = approved.data;
+
+  const close = () => {
+    publish.reset();
+    onClose();
+  };
+
+  const confirm = (sessionId: string, careerId: string) =>
+    publish.mutate(sessionId, {
+      onSuccess: () => {
+        // A status once kept in this browser would hide the server's.
+        clearStatus(careerId);
+        close();
+      },
+    });
 
   return (
     <Dialog
       open={career !== null}
-      onOpenChange={(open) => !open && onClose()}
+      onOpenChange={(open) => !open && close()}
       title={`Publish ${career?.title ?? ""}?`}
-      description="Learners will see this career in Explore straight away. You can unpublish or retire it later; saved learner progress is kept."
+      description="This makes the approved changes live. Learners see them straight away."
     >
       {career && (
         <>
-          <div
-            className={clsx(
-              "mt-5 flex gap-3 rounded-2xl p-4",
-              passed ? "bg-success-50" : "bg-warning-50",
-            )}
-          >
-            <span
-              aria-hidden
-              className={clsx(
-                "grid size-8 shrink-0 place-items-center rounded-lg text-white",
-                passed ? "bg-success-600" : "bg-warning-600",
-              )}
-            >
-              {passed ? <Check className="size-5" /> : <TriangleAlert className="size-5" />}
-            </span>
-            <div>
-              <p className="font-medium text-ink">
-                {passed ? "Checks passed" : "Fix these before publishing"}
+          <div className="mt-5 text-ink">
+            {approved.isPending ? (
+              <p>Checking for approved changes...</p>
+            ) : approved.isError ? (
+              <p role="alert" className="text-danger-700">
+                {approved.error.message}
               </p>
-              {passed ? (
-                <p className="mt-1 text-ink">
-                  Summary, salary source, outlook source and {career.stepCount} topics are
-                  all complete.
-                </p>
-              ) : (
-                <ul className="mt-1 list-disc pl-5 text-ink">
-                  {issues.map((issue) => (
-                    <li key={issue}>{issue}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
+            ) : !session ? (
+              <p>No approved changes to publish. Changes must be submitted and approved first.</p>
+            ) : session.stale ? (
+              <p role="alert" className="text-danger-700">
+                The live content has changed since approval, so this can’t be published.
+              </p>
+            ) : (
+              <p>
+                Approved by {session.approvedBy ?? "a reviewer"} on{" "}
+                {formatDate(session.approvedAt)}.
+              </p>
+            )}
           </div>
+          {publish.isError && (
+            <p role="alert" className="mt-4 text-sm text-danger-700">
+              {publish.error.message}
+            </p>
+          )}
           <Actions
-            confirmLabel="Publish career"
-            disabled={!passed}
-            onConfirm={() => {
-              setStatus(career.id, "published");
-              onClose();
-            }}
-            onClose={onClose}
+            confirmLabel={publish.isPending ? "Publishing..." : "Publish career"}
+            disabled={!session || session.stale || publish.isPending}
+            onConfirm={() => session && confirm(session.id, career.id)}
+            onClose={close}
           />
         </>
       )}
@@ -103,25 +107,35 @@ export function PublishCareerDialog({ career, onClose }: StatusDialogProps) {
 }
 
 export function RetireCareerDialog({ career, onClose }: StatusDialogProps) {
-  const setStatus = useAdminStore((s) => s.setStatus);
+  const retire = useRetireCareer();
+
+  const close = () => {
+    retire.reset();
+    onClose();
+  };
 
   return (
     <Dialog
       open={career !== null}
-      onOpenChange={(open) => !open && onClose()}
+      onOpenChange={(open) => !open && close()}
       title={`Retire ${career?.title ?? ""}?`}
-      description="Learners will no longer see this career in Explore. Saved learner progress is kept."
+      description="Learners will no longer be able to select this career. Saved learner progress is kept."
     >
       {career && (
-        <Actions
-          confirmLabel="Retire career"
-          danger
-          onConfirm={() => {
-            setStatus(career.id, "retired");
-            onClose();
-          }}
-          onClose={onClose}
-        />
+        <>
+          {retire.isError && (
+            <p role="alert" className="mt-4 text-sm text-danger-700">
+              {retire.error.message}
+            </p>
+          )}
+          <Actions
+            confirmLabel={retire.isPending ? "Retiring..." : "Retire career"}
+            danger
+            disabled={retire.isPending}
+            onConfirm={() => retire.mutate(career.id, { onSuccess: close })}
+            onClose={close}
+          />
+        </>
       )}
     </Dialog>
   );
