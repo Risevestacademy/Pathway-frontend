@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { ChevronLeft } from "lucide-react";
-import { Button, LinkButton } from "../../../components/ui/Button";
+import { Button } from "../../../components/ui/Button";
 import { Dialog } from "../../../components/ui/Dialog";
 import { StateMessage } from "../../../components/ui/StateMessage";
 import { useAdminStore } from "../adminStore";
@@ -14,6 +13,7 @@ import {
   type TeamMember,
 } from "../admin.workflow";
 import { formatDate } from "../admin.utils";
+import { BackLinkTo } from "../../skillCheck/components/BackLink";
 import { Banner } from "./Banner";
 import { CareerAccessPicker, RoleCards } from "./TeamFormParts";
 
@@ -39,10 +39,10 @@ function Card({
 
 function BackButton() {
   return (
-    <LinkButton isPrimary={false} to="/admin/team" className="self-start">
-      <ChevronLeft className="size-4" aria-hidden />
-      Back
-    </LinkButton>
+    // Its own margin is dropped: the page's gap spaces it.
+    <div className="-mb-4">
+      <BackLinkTo to="/admin/team" label="Back" />
+    </div>
   );
 }
 
@@ -137,7 +137,7 @@ function MemberEditor({ member }: { member: TeamMember }) {
         </Banner>
       )}
 
-      <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
+      <div className="grid items-start gap-4 lg:grid-cols-2">
         <Card title="Roles" subtitle="A person can hold more than one role.">
           <RoleCards value={roles} onChange={setRoles} />
         </Card>

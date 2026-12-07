@@ -45,7 +45,7 @@ export function ReviewsPage() {
 
       <section className="overflow-hidden rounded-3xl border border-line-strong">
         {isPending ? (
-          <StateMessage kind="loading" title="Loading the review queue" />
+          <StateMessage kind="loading" title="Loading your inbox" />
         ) : !sessions ? (
           <StateMessage
             kind="error"
