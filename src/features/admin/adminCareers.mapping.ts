@@ -2,6 +2,7 @@ import type { ApiCareerDetail } from "../careerDetail/career.types";
 import type { CareerPathwayDto, PathwayStepDto } from "../../lib/api/pathways.api";
 import type { AdminCareerDetailResponse, AdminCareerView } from "./adminCareers.types";
 import type { CareerResource } from "./careerResources";
+import type { OutlookRow } from "./careerOutlook";
 
 /**
  * GET /admin/careers/{id} works for a career in any status, but its shape
@@ -111,6 +112,26 @@ export function toAdminCareerView(raw: AdminCareerDetailResponse): AdminCareerVi
     snapshot,
     sources: [...sources.values()],
     resources: [...resources.values()],
+    outlook: raw.outlook.map((row) => ({
+      id: row.id,
+      type: row.type as OutlookRow["type"],
+      geography: row.geography,
+      period: row.period,
+      sourceId: row.source?.id ?? null,
+      median: row.median,
+      percentile25: row.percentile25,
+      percentile75: row.percentile75,
+      currency: row.currency,
+      payPeriod: row.payPeriod,
+      grossOrNet: row.grossOrNet,
+      experienceLevel: row.experienceLevel,
+      baseYear: row.baseYear,
+      baseValue: row.baseValue,
+      projectedYear: row.projectedYear,
+      projectedValue: row.projectedValue,
+      growthPercent: row.growthPercent,
+      demandLevel: row.demandLevel as OutlookRow["demandLevel"],
+    })),
     roadmap: {
       pathway: raw.pathway
         ? {

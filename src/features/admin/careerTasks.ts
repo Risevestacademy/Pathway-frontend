@@ -1,5 +1,5 @@
 import type { SessionChange } from "./adminSessions.types";
-import { isTempId } from "./careerRoadmap";
+import { draftedEdits, toEditChanges, type Edit } from "./keyedEdits";
 
 export interface TaskFields {
   title: string;
@@ -13,35 +13,12 @@ export interface TaskFields {
   stepId?: string;
 }
 
-export type TaskEdit = TaskFields | { deleted: true };
+export type TaskEdit = Edit<TaskFields>;
 
 /** The tasks a draft adds, changes or deletes, by id. */
 export type TaskEdits = Record<string, TaskEdit>;
 
-export const isDeleted = (edit: TaskEdit): edit is { deleted: true } => "deleted" in edit;
+export const toTaskChanges = (edits: TaskEdits) => toEditChanges("PATHWAY_STEP_TASK", edits);
 
-export function toTaskChanges(edits: TaskEdits): SessionChange[] {
-  return Object.entries(edits).map(([contentId, edit]) => ({
-    contentType: "PATHWAY_STEP_TASK",
-    contentId,
-    snapshot: {
-      schemaVersion: 1,
-      ...((isTempId(contentId) || isDeleted(edit)) && { id: contentId }),
-      ...edit,
-    },
-  }));
-}
-
-export function draftedTasks(changes: SessionChange[]): TaskEdits {
-  return Object.fromEntries(
-    changes
-      .filter((c) => c.contentType === "PATHWAY_STEP_TASK")
-      .map(({ contentId, snapshot }) => {
-        if (snapshot.deleted) return [contentId, { deleted: true as const }];
-        const fields = { ...snapshot };
-        delete fields.schemaVersion;
-        delete fields.id;
-        return [contentId, fields as unknown as TaskFields];
-      }),
-  );
-}
+export const draftedTasks = (changes: SessionChange[]): TaskEdits =>
+  draftedEdits<TaskFields>("PATHWAY_STEP_TASK", changes);

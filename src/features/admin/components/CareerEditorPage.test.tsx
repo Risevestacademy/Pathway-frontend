@@ -830,3 +830,103 @@ describe("CareerEditorPage tasks", () => {
     ]);
   });
 });
+
+describe("CareerEditorPage outlook", () => {
+  const row = {
+    id: "out-1",
+    type: "SALARY",
+    geography: "Lagos, Nigeria",
+    period: "2025",
+    median: "3600000",
+    percentile25: "3000000",
+    percentile75: "4800000",
+    currency: "NGN",
+    payPeriod: "year",
+    grossOrNet: "gross",
+    experienceLevel: "entry-level",
+    baseYear: null,
+    baseValue: null,
+    projectedYear: null,
+    projectedValue: null,
+    growthPercent: null,
+    demandLevel: null,
+    updatedAt: "2026-12-01T10:00:00.000Z",
+    source: { id: "src-1", name: "Salary survey", url: null, lastCheckedAt: null },
+  };
+
+  const openOutlook = async () => {
+    serve();
+    server.use(
+      http.get("*/admin/careers/career-1", () =>
+        HttpResponse.json({ ...career, outlook: [row] }),
+      ),
+    );
+    renderPage();
+    await title();
+    await userEvent.click(screen.getByRole("tab", { name: "Outlook" }));
+  };
+
+  it("sends an edited row whole, with its source", async () => {
+    await openOutlook();
+
+    await click("Edit Salary, Lagos, Nigeria");
+    await userEvent.clear(screen.getByLabelText("Median"));
+    await paste("Median", "3900000");
+    await click("Save figures");
+    await click("Submit changes for review");
+
+    await waitFor(() => expect(calls).toEqual(["open", "save", "submit"]));
+    const fields: Record<string, unknown> = { ...row };
+    for (const readOnly of ["id", "updatedAt", "source"]) delete fields[readOnly];
+    expect(saved!.changes).toEqual([
+      {
+        contentType: "OUTLOOK",
+        contentId: "out-1",
+        snapshot: { schemaVersion: 1, ...fields, median: "3900000", sourceId: "src-1" },
+      },
+    ]);
+  });
+
+  it("adds a row to the career, refusing figures that aren’t numbers", async () => {
+    await openOutlook();
+
+    await click("Add figures");
+    await paste("Where", "United States");
+    await paste("Period", "May 2024");
+    await paste("Median", "about 90k");
+    await userEvent.click(screen.getAllByRole("button", { name: "Add figures" }).at(-1)!);
+    expect(screen.getByText("Use digits only, e.g. 86000.")).toBeTruthy();
+
+    // The error is now part of the field's label.
+    await userEvent.clear(screen.getByLabelText(/^Median/));
+    await userEvent.paste("90000");
+    await userEvent.click(screen.getAllByRole("button", { name: "Add figures" }).at(-1)!);
+    await click("Save draft");
+
+    await waitFor(() => expect(calls).toEqual(["open", "save"]));
+    expect(saved!.changes).toMatchObject([
+      {
+        contentType: "OUTLOOK",
+        contentId: "new-1",
+        snapshot: { id: "new-1", careerId: "career-1", type: "SALARY", median: "90000" },
+      },
+    ]);
+  });
+
+  it("deletes a row", async () => {
+    await openOutlook();
+
+    await click("Edit Salary, Lagos, Nigeria");
+    await click("Delete figures");
+    await click("Save draft");
+
+    await waitFor(() => expect(calls).toEqual(["open", "save"]));
+    expect(saved!.changes).toEqual([
+      {
+        contentType: "OUTLOOK",
+        contentId: "out-1",
+        snapshot: { schemaVersion: 1, id: "out-1", deleted: true },
+      },
+    ]);
+  });
+});

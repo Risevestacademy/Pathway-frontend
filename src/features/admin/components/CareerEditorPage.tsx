@@ -39,7 +39,14 @@ import {
   type Roadmap,
 } from "../careerRoadmap";
 import { useLiveRoadmap } from "../hooks/useLiveRoadmap";
-import { draftedTasks, isDeleted, toTaskChanges, type TaskEdits } from "../careerTasks";
+import { draftedTasks, toTaskChanges, type TaskEdits } from "../careerTasks";
+import {
+  draftedOutlook,
+  toOutlookChanges,
+  type OutlookEdits,
+  type OutlookRow,
+} from "../careerOutlook";
+import { isDeleted } from "../keyedEdits";
 import type { DiffNotice } from "../adminSessions.types";
 import { useSkillsCatalogue } from "../../skillCheck/hooks/useSkillCheck";
 import { useCareerDraft, useCareerDraftActions } from "../hooks/useCareerDraft";
@@ -47,13 +54,14 @@ import { Banner } from "./Banner";
 import { DetailsTab } from "./DetailsTab";
 import { DiscardDraftButton, StaleDraftBanner } from "./DraftControls";
 import { HistoryTab } from "./HistoryTab";
+import { OutlookTab } from "./OutlookTab";
 import { ResourcesTab } from "./ResourcesTab";
 import { RoadmapTab } from "./RoadmapTab";
 import { SourcesTab } from "./SourcesTab";
 import { SkillsTab } from "./SkillsTab";
 import { SubmitBlockers } from "./SubmitBlockers";
 
-const TABS = ["Details", "Skills", "Roadmap", "Resources", "Sources", "History"] as const;
+const TABS = ["Details", "Skills", "Roadmap", "Outlook", "Resources", "Sources", "History"] as const;
 type Tab = (typeof TABS)[number];
 
 const STATUS_TONE = { published: "success", draft: "neutral", retired: "danger" } as const;
@@ -90,6 +98,7 @@ export function CareerEditorPage({
     resources: ResourceEdits;
     roadmap: Roadmap | undefined;
     tasks: TaskEdits;
+    outlook: OutlookEdits;
   }>();
   const started = start?.careerId === careerId ? start : undefined;
   if (!started && career.data && draft.ready && !draft.isError && !live.isPending) {
@@ -99,6 +108,7 @@ export function CareerEditorPage({
       sources: withDraftedSources(career.data.sources, draft.changes),
       resources: draftedResources(draft.changes),
       tasks: draftedTasks(draft.changes),
+      outlook: draftedOutlook(draft.changes),
       roadmap: live.roadmap && applyRoadmapChanges(live.roadmap, draft.changes),
     });
   }
@@ -142,6 +152,8 @@ export function CareerEditorPage({
       pathwayId={career.data?.pathway?.id}
       initialRoadmap={started?.roadmap}
       initialTasks={started?.tasks ?? {}}
+      initialOutlook={started?.outlook ?? {}}
+      liveOutlook={career.data?.outlook ?? []}
       liveRoadmap={live.roadmap}
       draftSessionId={draft.sessionId}
       createdCareer={draft.createdCareer}
@@ -155,6 +167,7 @@ export function CareerEditorPage({
           sources: data.sources,
           resources: {},
           tasks: {},
+          outlook: {},
           roadmap: live.roadmap,
         });
         return data;
@@ -184,6 +197,8 @@ function CareerEditor({
   pathwayId,
   initialRoadmap,
   initialTasks,
+  initialOutlook,
+  liveOutlook,
   liveRoadmap,
   draftSessionId,
   createdCareer,
@@ -202,6 +217,8 @@ function CareerEditor({
   initialRoadmap: Roadmap | undefined;
   liveRoadmap: Roadmap | undefined;
   initialTasks: TaskEdits;
+  initialOutlook: OutlookEdits;
+  liveOutlook: OutlookRow[];
   draftSessionId: string | undefined;
   createdCareer: boolean;
   stale: boolean;
@@ -222,6 +239,8 @@ function CareerEditor({
   const [savedRoadmap, setSavedRoadmap] = useState(initialRoadmap);
   const [taskEdits, setTaskEdits] = useState(initialTasks);
   const [savedTasks, setSavedTasks] = useState(() => JSON.stringify(initialTasks));
+  const [outlookEdits, setOutlookEdits] = useState(initialOutlook);
+  const [savedOutlook, setSavedOutlook] = useState(() => JSON.stringify(initialOutlook));
   const catalogue = useSkillsCatalogue();
   const [saveError, setSaveError] = useState<string>();
   const [problems, setProblems] = useState<string[]>([]);
@@ -237,8 +256,14 @@ function CareerEditor({
   const resourcesDirty = JSON.stringify(resourceEdits) !== savedResources;
   const roadmapDirty = JSON.stringify(roadmap) !== JSON.stringify(savedRoadmap);
   const tasksDirty = JSON.stringify(taskEdits) !== savedTasks;
+  const outlookDirty = JSON.stringify(outlookEdits) !== savedOutlook;
   const dirty =
-    careerDirty || sourcesDirty || resourcesDirty || roadmapDirty || tasksDirty;
+    careerDirty ||
+    sourcesDirty ||
+    resourcesDirty ||
+    roadmapDirty ||
+    tasksDirty ||
+    outlookDirty;
   const errors = basics ? validateBasics(basics) : {};
   const shownErrors = attempted ? errors : {};
   const skillName = (id: string) =>
@@ -252,6 +277,7 @@ function CareerEditor({
   const tempIds = [
     ...Object.keys(resourceEdits),
     ...Object.keys(taskEdits),
+    ...Object.keys(outlookEdits),
     ...(roadmap?.pathway ? [roadmap.pathway.id] : []),
     ...(roadmap?.stages.map((s) => s.id) ?? []),
     ...(roadmap?.steps.map((s) => s.id) ?? []),
@@ -308,6 +334,10 @@ function CareerEditor({
     setTaskEdits(next);
     touched();
   };
+  const editOutlook = (next: OutlookEdits) => {
+    setOutlookEdits(next);
+    touched();
+  };
   const editSources = (next: CareerSource[]) => {
     setSources(next);
     touched();
@@ -349,6 +379,7 @@ function CareerEditor({
             ...toResourceChanges(resourceEdits),
             ...nextRoadmap,
             ...toTaskChanges(taskEdits),
+            ...toOutlookChanges(outlookEdits),
           ],
           [
             ...sources.filter((source) => !changed(source)).map(toSourceChange),
@@ -358,6 +389,9 @@ function CareerEditor({
             ),
             ...toTaskChanges(JSON.parse(savedTasks) as TaskEdits).filter(
               (change) => !taskEdits[change.contentId],
+            ),
+            ...toOutlookChanges(JSON.parse(savedOutlook) as OutlookEdits).filter(
+              (change) => !outlookEdits[change.contentId],
             ),
             // Roadmap changes that were saved and have since been undone.
             ...roadmapChanges(savedRoadmap).filter(
@@ -375,6 +409,7 @@ function CareerEditor({
         setSavedResources(JSON.stringify(resourceEdits));
         setSavedRoadmap(roadmap);
         setSavedTasks(JSON.stringify(taskEdits));
+        setSavedOutlook(JSON.stringify(outlookEdits));
         setLastSavedAt(new Date().toISOString());
       }
       if (submit && row.status === "draft" && roadmap && roadmap.steps.length === 0) {
@@ -406,6 +441,8 @@ function CareerEditor({
     setSavedRoadmap(liveRoadmap);
     setTaskEdits({});
     setSavedTasks("{}");
+    setOutlookEdits({});
+    setSavedOutlook("{}");
     const next = { basics: live && toBasicsForm(live.career), skills: live?.skills ?? [] };
     setBasics(next.basics);
     setSkills(next.skills);
@@ -418,7 +455,7 @@ function CareerEditor({
 
   const copyChanges = async () => {
     try {
-      await navigator.clipboard.writeText(JSON.stringify({ details: basics, skills, sources, resourceEdits, roadmap, taskEdits }, null, 2));
+      await navigator.clipboard.writeText(JSON.stringify({ details: basics, skills, sources, resourceEdits, roadmap, taskEdits, outlookEdits }, null, 2));
       setCopied(true);
     } catch {
       setCopied(false);
@@ -606,6 +643,22 @@ function CareerEditor({
               {row.isLocal
                 ? "This career only exists in this browser, so its roadmap can’t be edited."
                 : "We couldn’t load this roadmap’s stages, so it can’t be edited right now."}
+            </p>
+          ))}
+
+        {tab === "Outlook" &&
+          (basics ? (
+            <OutlookTab
+              careerId={row.id}
+              rows={liveOutlook}
+              edits={outlookEdits}
+              sources={sources}
+              nextId={nextTempId(tempIds)}
+              onChange={editOutlook}
+            />
+          ) : (
+            <p className="text-ink-muted">
+              This career only exists in this browser, so its outlook can’t be edited.
             </p>
           ))}
 

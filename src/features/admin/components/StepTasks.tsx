@@ -4,7 +4,8 @@ import { Button } from "../../../components/ui/Button";
 import { fetchPathwayTask, fetchPathwayTasks } from "../../../lib/api/pathwayTasks.api";
 import { queryKeys } from "../../../lib/queryKeys";
 import { isTempId } from "../careerRoadmap";
-import { isDeleted, type TaskEdits, type TaskFields } from "../careerTasks";
+import type { TaskEdits, TaskFields } from "../careerTasks";
+import { isDeleted } from "../keyedEdits";
 import { TaskDialog } from "./TaskDialog";
 
 type Editing = { id: string; value: TaskFields; isNew: boolean } | null;
