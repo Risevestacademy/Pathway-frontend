@@ -4,6 +4,7 @@ import { useAuthStore } from "../lib/stores/authStore";
 import { ReportIssueDialog } from "../features/feedback/components/ReportIssueDialog";
 import { SignOutDialog } from "../features/auth/components/SignOutDialog";
 import { Link } from "@tanstack/react-router";
+import { isAdminRole } from "../features/admin/admin.utils";
 
 const avatarFiles = import.meta.glob("/src/assets/images/avatar.svg", {
   eager: true,
@@ -17,7 +18,7 @@ const itemClass =
 
 type OpenDialog = "feedback" | "sign-out" | null;
 
-/** The avatar in the top nav, with the signed-in learner's account actions. */
+/** The avatar in the top nav, with the signed-in person's account actions. Staff also get a way into the admin. */
 export function AccountMenu() {
   const user = useAuthStore((state) => state.user);
   const [dialog, setDialog] = useState<OpenDialog>(null);
@@ -27,6 +28,8 @@ export function AccountMenu() {
   const email = user?.email ?? "";
   const name = user?.fullName ?? user?.name;
   const initial = email.trim().charAt(0).toUpperCase();
+  // Editors, reviewers, publishers and admins; learners never see it.
+  const isStaff = isAdminRole(user?.role);
 
   const open = (next: Exclude<OpenDialog, null>) => {
     openingDialog.current = true;
@@ -85,6 +88,11 @@ export function AccountMenu() {
             <DropdownMenu.Item asChild className={itemClass}>
               <Link to="/profile">Profile</Link>
             </DropdownMenu.Item>
+            {isStaff && (
+              <DropdownMenu.Item asChild className={itemClass}>
+                <Link to="/admin">Admin</Link>
+              </DropdownMenu.Item>
+            )}
             <DropdownMenu.Item
               className={itemClass}
               onSelect={() => open("feedback")}
