@@ -764,3 +764,69 @@ describe("CareerEditorPage blockers", () => {
     expect(screen.queryByText("Submitted for review")).toBeNull();
   });
 });
+
+describe("CareerEditorPage tasks", () => {
+  const liveTask = { id: "task-1", title: "Plan tests", goal: "A plan.", estimatedWeeks: 1 };
+
+  const serveTasks = () => {
+    serveRoadmap();
+    server.use(
+      http.get("*/pathways/path-1/tasks", () =>
+        HttpResponse.json({
+          pathwayId: "path-1",
+          stages: [{ id: "stage-1", steps: [{ id: "step-1", tasks: [liveTask] }] }],
+        }),
+      ),
+      http.get("*/pathways/path-1/tasks/task-1", () =>
+        HttpResponse.json({ ...liveTask, whatToMake: ["A doc"], hints: ["Start small."] }),
+      ),
+    );
+  };
+
+  const openTasks = async () => {
+    renderPage();
+    await openRoadmap();
+    await click("Tasks for step-1");
+    await screen.findByText("Plan tests");
+  };
+
+  it("adds a task after the ones the step has", async () => {
+    serveTasks();
+    await openTasks();
+
+    await click("Add task");
+    await paste("Task title", "Run them");
+    await paste("Goal", "A report.");
+    await paste("Hints, one per line", "One\nTwo");
+    await userEvent.click(screen.getAllByRole("button", { name: "Add task" }).at(-1)!);
+    await click("Save draft");
+
+    await waitFor(() => expect(calls).toEqual(["open", "save"]));
+    expect(saved!.changes).toMatchObject([
+      {
+        contentType: "PATHWAY_STEP_TASK",
+        contentId: "new-1",
+        snapshot: { id: "new-1", stepId: "step-1", order: 2, hints: ["One", "Two"] },
+      },
+    ]);
+  });
+
+  it("keeps what the list leaves out when a task is edited", async () => {
+    serveTasks();
+    await openTasks();
+
+    await click("Edit task Plan tests");
+    await screen.findByLabelText("Task title");
+    await paste("Task title", " well");
+    await click("Save task");
+    await click("Save draft");
+
+    await waitFor(() => expect(calls).toEqual(["open", "save"]));
+    expect(saved!.changes).toMatchObject([
+      {
+        contentId: "task-1",
+        snapshot: { order: 1, whatToMake: ["A doc"], hints: ["Start small."] },
+      },
+    ]);
+  });
+});

@@ -11,7 +11,9 @@ import {
   type RoadmapStep,
   type Stage,
 } from "../careerRoadmap";
+import type { TaskEdits } from "../careerTasks";
 import { NamedDialog, StepDialog } from "./RoadmapDialogs";
+import { StepTasks } from "./StepTasks";
 
 type Option = { id: string; name: string };
 
@@ -23,7 +25,9 @@ interface RoadmapTabProps {
   resources: Option[];
   /** Every temp id already used in this session. */
   usedIds: string[];
+  tasks: TaskEdits;
   onChange: (roadmap: Roadmap) => void;
+  onTasksChange: (tasks: TaskEdits) => void;
 }
 
 type Editing =
@@ -77,10 +81,13 @@ export function RoadmapTab({
   skills,
   resources,
   usedIds,
+  tasks,
   onChange,
+  onTasksChange,
 }: RoadmapTabProps) {
   const [editing, setEditing] = useState<Editing>(null);
   const [reordering, setReordering] = useState(false);
+  const [openStepId, setOpenStepId] = useState<string>();
   const { pathway, stages, steps } = roadmap;
 
   /** The pathway is created along with its first stage or step. */
@@ -203,7 +210,7 @@ export function RoadmapTab({
             </div>
             <ul className="divide-y divide-line border-t border-line">
               {inStage.map((step, i) => (
-                <li key={step.id} className="flex items-center gap-4 px-6 py-4">
+                <li key={step.id} className="flex flex-wrap items-center gap-4 px-6 py-4">
                   <div className="min-w-0 flex-1">
                     <p className="font-medium text-ink">{step.title}</p>
                     <p className="text-sm text-ink-muted">
@@ -219,13 +226,36 @@ export function RoadmapTab({
                       onMove={(a, b) => onChange({ ...roadmap, steps: moveSaved(steps, a, b) })}
                     />
                   ) : (
-                    <Button
-                      isPrimary={false}
-                      aria-label={`Edit ${step.title}`}
-                      onClick={() => setEditing({ kind: "step", step, isNew: false })}
-                    >
-                      Edit
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button
+                        isPrimary={false}
+                        aria-label={`Tasks for ${step.title}`}
+                        aria-expanded={openStepId === step.id}
+                        onClick={() =>
+                          setOpenStepId((id) => (id === step.id ? undefined : step.id))
+                        }
+                      >
+                        Tasks
+                      </Button>
+                      <Button
+                        isPrimary={false}
+                        aria-label={`Edit ${step.title}`}
+                        onClick={() => setEditing({ kind: "step", step, isNew: false })}
+                      >
+                        Edit
+                      </Button>
+                    </div>
+                  )}
+                  {openStepId === step.id && !reordering && (
+                    <div className="basis-full rounded-2xl bg-surface-muted p-4">
+                      <StepTasks
+                        pathwayId={live.pathway?.id}
+                        stepId={step.id}
+                        edits={tasks}
+                        nextId={nextTempId(usedIds)}
+                        onChange={onTasksChange}
+                      />
+                    </div>
                   )}
                 </li>
               ))}

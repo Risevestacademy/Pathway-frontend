@@ -39,6 +39,7 @@ import {
   type Roadmap,
 } from "../careerRoadmap";
 import { useLiveRoadmap } from "../hooks/useLiveRoadmap";
+import { draftedTasks, isDeleted, toTaskChanges, type TaskEdits } from "../careerTasks";
 import type { DiffNotice } from "../adminSessions.types";
 import { useSkillsCatalogue } from "../../skillCheck/hooks/useSkillCheck";
 import { useCareerDraft, useCareerDraftActions } from "../hooks/useCareerDraft";
@@ -88,6 +89,7 @@ export function CareerEditorPage({
     sources: CareerSource[];
     resources: ResourceEdits;
     roadmap: Roadmap | undefined;
+    tasks: TaskEdits;
   }>();
   const started = start?.careerId === careerId ? start : undefined;
   if (!started && career.data && draft.ready && !draft.isError && !live.isPending) {
@@ -96,6 +98,7 @@ export function CareerEditorPage({
       snapshot: draft.snapshot ?? career.data.snapshot,
       sources: withDraftedSources(career.data.sources, draft.changes),
       resources: draftedResources(draft.changes),
+      tasks: draftedTasks(draft.changes),
       roadmap: live.roadmap && applyRoadmapChanges(live.roadmap, draft.changes),
     });
   }
@@ -138,6 +141,7 @@ export function CareerEditorPage({
       liveResources={career.data?.resources ?? []}
       pathwayId={career.data?.pathway?.id}
       initialRoadmap={started?.roadmap}
+      initialTasks={started?.tasks ?? {}}
       liveRoadmap={live.roadmap}
       draftSessionId={draft.sessionId}
       createdCareer={draft.createdCareer}
@@ -150,6 +154,7 @@ export function CareerEditorPage({
           snapshot: data.snapshot,
           sources: data.sources,
           resources: {},
+          tasks: {},
           roadmap: live.roadmap,
         });
         return data;
@@ -178,6 +183,7 @@ function CareerEditor({
   liveResources,
   pathwayId,
   initialRoadmap,
+  initialTasks,
   liveRoadmap,
   draftSessionId,
   createdCareer,
@@ -195,6 +201,7 @@ function CareerEditor({
   /** Missing when the live stages can't be read. */
   initialRoadmap: Roadmap | undefined;
   liveRoadmap: Roadmap | undefined;
+  initialTasks: TaskEdits;
   draftSessionId: string | undefined;
   createdCareer: boolean;
   stale: boolean;
@@ -213,6 +220,8 @@ function CareerEditor({
   const [savedResources, setSavedResources] = useState(() => JSON.stringify(initialResourceEdits));
   const [roadmap, setRoadmap] = useState(initialRoadmap);
   const [savedRoadmap, setSavedRoadmap] = useState(initialRoadmap);
+  const [taskEdits, setTaskEdits] = useState(initialTasks);
+  const [savedTasks, setSavedTasks] = useState(() => JSON.stringify(initialTasks));
   const catalogue = useSkillsCatalogue();
   const [saveError, setSaveError] = useState<string>();
   const [problems, setProblems] = useState<string[]>([]);
@@ -227,7 +236,9 @@ function CareerEditor({
   const sourcesDirty = JSON.stringify(sources) !== savedSources;
   const resourcesDirty = JSON.stringify(resourceEdits) !== savedResources;
   const roadmapDirty = JSON.stringify(roadmap) !== JSON.stringify(savedRoadmap);
-  const dirty = careerDirty || sourcesDirty || resourcesDirty || roadmapDirty;
+  const tasksDirty = JSON.stringify(taskEdits) !== savedTasks;
+  const dirty =
+    careerDirty || sourcesDirty || resourcesDirty || roadmapDirty || tasksDirty;
   const errors = basics ? validateBasics(basics) : {};
   const shownErrors = attempted ? errors : {};
   const skillName = (id: string) =>
@@ -240,6 +251,7 @@ function CareerEditor({
   ];
   const tempIds = [
     ...Object.keys(resourceEdits),
+    ...Object.keys(taskEdits),
     ...(roadmap?.pathway ? [roadmap.pathway.id] : []),
     ...(roadmap?.stages.map((s) => s.id) ?? []),
     ...(roadmap?.steps.map((s) => s.id) ?? []),
@@ -258,6 +270,19 @@ function CareerEditor({
     touched();
   };
   const editRoadmap = (next: Roadmap) => {
+    // A removed new step takes its new tasks with it.
+    const gone = (roadmap?.steps ?? [])
+      .filter((s) => isTempId(s.id) && !next.steps.some((x) => x.id === s.id))
+      .map((s) => s.id);
+    if (gone.length > 0) {
+      setTaskEdits((current) =>
+        Object.fromEntries(
+          Object.entries(current).filter(
+            ([, edit]) => isDeleted(edit) || !gone.includes(edit.stepId ?? ""),
+          ),
+        ),
+      );
+    }
     setRoadmap(next);
     touched();
   };
@@ -277,6 +302,10 @@ function CareerEditor({
       );
     }
     setResourceEdits(next);
+    touched();
+  };
+  const editTasks = (next: TaskEdits) => {
+    setTaskEdits(next);
     touched();
   };
   const editSources = (next: CareerSource[]) => {
@@ -319,12 +348,16 @@ function CareerEditor({
             ...sources.filter(changed).map(toSourceChange),
             ...toResourceChanges(resourceEdits),
             ...nextRoadmap,
+            ...toTaskChanges(taskEdits),
           ],
           [
             ...sources.filter((source) => !changed(source)).map(toSourceChange),
             // New resources that were saved and then deleted.
             ...toResourceChanges(JSON.parse(savedResources) as ResourceEdits).filter(
               (change) => !resourceEdits[change.contentId],
+            ),
+            ...toTaskChanges(JSON.parse(savedTasks) as TaskEdits).filter(
+              (change) => !taskEdits[change.contentId],
             ),
             // Roadmap changes that were saved and have since been undone.
             ...roadmapChanges(savedRoadmap).filter(
@@ -341,6 +374,7 @@ function CareerEditor({
         setSavedSources(JSON.stringify(sources));
         setSavedResources(JSON.stringify(resourceEdits));
         setSavedRoadmap(roadmap);
+        setSavedTasks(JSON.stringify(taskEdits));
         setLastSavedAt(new Date().toISOString());
       }
       if (submit && row.status === "draft" && roadmap && roadmap.steps.length === 0) {
@@ -370,6 +404,8 @@ function CareerEditor({
     setSavedResources("{}");
     setRoadmap(liveRoadmap);
     setSavedRoadmap(liveRoadmap);
+    setTaskEdits({});
+    setSavedTasks("{}");
     const next = { basics: live && toBasicsForm(live.career), skills: live?.skills ?? [] };
     setBasics(next.basics);
     setSkills(next.skills);
@@ -382,7 +418,7 @@ function CareerEditor({
 
   const copyChanges = async () => {
     try {
-      await navigator.clipboard.writeText(JSON.stringify({ details: basics, skills, sources, resourceEdits, roadmap }, null, 2));
+      await navigator.clipboard.writeText(JSON.stringify({ details: basics, skills, sources, resourceEdits, roadmap, taskEdits }, null, 2));
       setCopied(true);
     } catch {
       setCopied(false);
@@ -511,13 +547,19 @@ function CareerEditor({
         <SubmitBlockers
           blockers={blockers}
           canKeep={(id) =>
+            Boolean(taskEdits[id] && isDeleted(taskEdits[id])) ||
             Boolean(
               roadmap && liveRoadmap && restoreDeleted(liveRoadmap, roadmap, id) !== roadmap,
             )
           }
           onKeep={(id) => {
-            if (!roadmap || !liveRoadmap) return;
-            editRoadmap(restoreDeleted(liveRoadmap, roadmap, id));
+            if (taskEdits[id]) {
+              const next = { ...taskEdits };
+              delete next[id];
+              editTasks(next);
+            } else if (roadmap && liveRoadmap) {
+              editRoadmap(restoreDeleted(liveRoadmap, roadmap, id));
+            }
             setBlockers((current) => current.filter((b) => b.entityId !== id));
           }}
         />
@@ -555,7 +597,9 @@ function CareerEditor({
               skills={skills.map(({ skillId }) => ({ id: skillId, name: skillName(skillId) }))}
               resources={resourceOptions}
               usedIds={tempIds}
+              tasks={taskEdits}
               onChange={editRoadmap}
+              onTasksChange={editTasks}
             />
           ) : (
             <p className="text-ink-muted">
