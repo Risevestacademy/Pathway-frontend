@@ -1,5 +1,8 @@
+import { EMAIL_CHANGE_CODE_MINUTES } from "@/lib/api/account.api";
+
 const STORAGE_PREFIX = "pending-email-change:";
-const CODE_LIFETIME_MS = 10 * 60 * 1000;
+// The backend's code lasts this long, so a pending change is forgotten with it.
+const CODE_LIFETIME_MS = EMAIL_CHANGE_CODE_MINUTES * 60 * 1000;
 
 interface PendingEmailChange {
   email: string;

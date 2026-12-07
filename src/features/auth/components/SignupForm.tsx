@@ -171,10 +171,11 @@ export default function SignupForm({
         </Link>
       </p>
       <p className="mt-5 text-center text-[11px] leading-4 text-grey-500">
-        By creating an account, you agree to our{" "}
-        <span className="font-semibold text-ink">
-          Terms and Privacy Policy.
-        </span>
+        By creating an account, you agree to our Terms and{" "}
+        <Link to="/privacy" className="focus-ring rounded font-semibold text-ink underline hover:text-brand-700">
+          Privacy Policy
+        </Link>
+        .
       </p>
     </AuthLayout>
   );

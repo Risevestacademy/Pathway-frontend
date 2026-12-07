@@ -87,7 +87,7 @@ export default function LoginForm({
       <p className="mt-5 text-center text-xs text-grey-500">Don&apos;t have an account?{" "}
         <Link to="/signup" className="font-semibold text-brand-600 hover:underline">Create one</Link>
       </p>
-      <p className="mt-5 text-center text-[11px] leading-4 text-grey-500">By signing in to Pathway, you agree to our <span className="font-semibold text-ink">Terms and Privacy Policy.</span></p>
+      <p className="mt-5 text-center text-[11px] leading-4 text-grey-500">By signing in to Pathway, you agree to our Terms and{" "}<Link to="/privacy" className="focus-ring rounded font-semibold text-ink underline hover:text-brand-700">Privacy Policy</Link>.</p>
     </AuthLayout>
   );
 }
