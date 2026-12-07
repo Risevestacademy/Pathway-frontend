@@ -106,7 +106,7 @@ describe("Opportunity listing (PRD FR-12)", () => {
     );
   });
 
-  it("lets a listing be reported, naming it and its link", async () => {
+  it("lets a listing be reported, filed against the listing", async () => {
     await renderAt(`/opportunities/${ID}`);
 
     await userEvent.click(await screen.findByRole("button", { name: /^Report a problem/ }));
@@ -116,7 +116,7 @@ describe("Opportunity listing (PRD FR-12)", () => {
     await userEvent.click(dialog.getByRole("button", { name: "Send feedback" }));
 
     await screen.findByRole("dialog", { name: "Thanks, we got your feedback" });
-    expect(feedback[0]).toMatchObject({ section: "GENERAL" });
+    expect(feedback[0]).toMatchObject({ section: "GENERAL", targetType: "OPPORTUNITY", targetId: ID });
     expect((feedback[0] as { description: string }).description).toContain(
       "Opportunity: Payments Engineering Intern, Acme Pay (https://acme.example/jobs/42)",
     );

@@ -52,7 +52,7 @@ export const CAREER_PROFILE = {
   roadmap: "Roadmap",
   education: "Typical education",
   notYet: "Not known yet",
-  footnote: "Every figure shows the place and period it covers. When we do not have a figure, we say so.",
+  footnote: "Every figure shows the place and period it covers, and its source and when that was last checked where we have them. When we do not have a figure, we say so.",
   notFoundTitle: "This career isn’t available",
   notFoundBody: "It may have been removed from the catalogue.",
   browse: "Browse careers",

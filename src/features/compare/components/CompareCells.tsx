@@ -2,7 +2,8 @@ import clsx from "clsx";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { demandLabel, describeSource, formatMoney } from "@/features/careerDetail/careerDetail.utils";
+import { demandLabel, formatMoney } from "@/features/careerDetail/careerDetail.utils";
+import { SourceLine } from "@/features/careerDetail/components/SourceCredit";
 import {
   experienceLabel,
   payBasisLabel,
@@ -33,7 +34,7 @@ export function Unavailable({ text }: { text: string }) {
 export function Source({ stat }: { stat: Statistic }) {
   return (
     <p className={clsx("mt-0.5", fineText)}>
-      {describeSource(stat)}
+      <SourceLine stat={stat} />
     </p>
   );
 }
@@ -52,27 +53,19 @@ export function ExamplesCell({ career }: { career: Career }) {
   );
 }
 
-/** "Local Tech Salary Survey · Q2 2025", the source linked when it has an address. */
+/** "Local Tech Salary Survey · Q2 2025 · checked 14 Oct 2026", the source linked when it has an address. */
 function ComparisonSource({ source, period }: { source: ComparisonSourceDto | null; period: string }) {
   if (!source && !period) return null;
   return (
     <p className={clsx("mt-0.5", fineText)}>
-      {source &&
-        (source.url ? (
-          <a
-            href={source.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="focus-ring rounded underline underline-offset-2"
-          >
-            {source.name}
-            <span className="sr-only"> (opens in a new tab)</span>
-          </a>
-        ) : (
-          source.name
-        ))}
-      {source && period && " · "}
-      {period}
+      <SourceLine
+        stat={{
+          source: source?.name ?? "",
+          sourceUrl: source?.url ?? null,
+          sourceCheckedAt: source?.lastCheckedAt ?? null,
+          period,
+        }}
+      />
     </p>
   );
 }
@@ -169,7 +162,9 @@ export function OutlookCell({ career, comparison }: { career: Career; comparison
         )}
         {projection && (
           <p className={clsx("mt-1", fineText)}>
-            {[projection.geography, describeSource(projection)].filter(Boolean).join(" · ")}
+            {projection.geography}
+            {(projection.source || projection.period) && " · "}
+            <SourceLine stat={projection} />
           </p>
         )}
       </div>

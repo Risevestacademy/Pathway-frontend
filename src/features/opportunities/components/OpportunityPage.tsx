@@ -1,5 +1,5 @@
 import OpportunitiesFrame from "./OpportunitiesFrame";
-import { BackLinkTo } from "@/features/skillCheck/components/BackLink";
+import { BackLink } from "@/features/skillCheck/components/BackLink";
 import { Tag } from "@/components/ui/Tag";
 import { getDaysLeft } from "../opportunities.util";
 import { cn } from "cn";
@@ -26,7 +26,7 @@ export default function OpportunityPage() {
 
   return (
     <OpportunitiesFrame>
-      <BackLinkTo label="Back" to="/opportunities" />
+      <BackLink label="Back" />
       <div className="mt-6">
         <div className="flex gap-2 mb-4">
           <Tag tone="brand" className="py-2 px-3 text-[14px]">

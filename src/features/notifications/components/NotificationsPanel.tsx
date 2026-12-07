@@ -25,6 +25,7 @@ export function NotificationsPanel({
   onMarkRead,
   status = "ready",
   onRetry,
+  onOpenLink,
   now = new Date(),
 }: {
   notifications: AppNotification[];
@@ -34,6 +35,8 @@ export function NotificationsPanel({
   onMarkRead?: (id: string) => void;
   status?: "loading" | "error" | "ready";
   onRetry?: () => void;
+  /** Called when a row's link is followed. */
+  onOpenLink?: () => void;
   now?: Date;
 }) {
   const hasUnread = countUnread(notifications) > 0;
@@ -70,6 +73,7 @@ export function NotificationsPanel({
               notification={notification}
               now={now}
               onMarkRead={onMarkRead}
+              onOpenLink={onOpenLink}
             />
           ))}
         </ul>

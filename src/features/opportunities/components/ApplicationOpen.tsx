@@ -123,7 +123,10 @@ export default function ApplicationOpen({
           <p className="text-grey-600 text-center">
             {deadlineLabel(opportunity.deadline)}
             {daysLeft !== undefined && daysLeft > 0 && (
-              <> · {daysLeft} {daysLeft > 1 ? "days" : "day"} left</>
+              <>
+                {" "}
+                · {daysLeft} {daysLeft > 1 ? "days" : "day"} left
+              </>
             )}
           </p>
         </Card>

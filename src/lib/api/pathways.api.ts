@@ -24,6 +24,8 @@ export interface PathwayResourceDto {
   provider: string;
   costStatus: PathwayCostStatus;
   certificationCost: string | null;
+  /** ISO 4217 code, set whenever certificationCost is. Older responses leave it out. */
+  certificationCurrency?: string | null;
   curationRationale: string;
   lastCheckedDate: string;
   skills: Array<{ id: string; name: string }>;

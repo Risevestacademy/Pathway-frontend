@@ -48,7 +48,7 @@ export const COMPARE = {
     roadmapSoon: "Roadmap coming soon",
     firstStepError: "We couldn’t load this just now.",
     footnote:
-      "Every figure shows the place and period it covers. Figures can come from different regions or sources, so check each one before you compare them. When we do not have a figure, we say so.",
+      "Every figure shows the place and period it covers, and its source and when that was last checked where we have them. Figures can come from different regions or sources, so check each one before you compare them. When we do not have a figure, we say so.",
     pairMissingTitle: "Pick two careers to compare",
     pairMissingBody: "Choose two different careers and we’ll line them up here.",
     unavailableTitle: "One of these careers isn’t available",

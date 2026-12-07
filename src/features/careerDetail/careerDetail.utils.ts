@@ -88,8 +88,9 @@ function outlookStats(outlook: PublicCareerOutlookDto): Statistic[] {
   const experienceLevel = outlook.experienceLevel?.toLowerCase() ?? "";
   const meta = {
     id: outlook.id,
-    // The public API names the source by id only, and an id means nothing to a reader.
-    source: "",
+    source: outlook.source?.name ?? "",
+    sourceUrl: outlook.source?.url ?? null,
+    sourceCheckedAt: outlook.source?.lastCheckedAt ?? null,
     period: outlook.period ?? "",
     geography: outlook.geography,
     meaning:
@@ -172,6 +173,14 @@ function outlookStats(outlook: PublicCareerOutlookDto): Statistic[] {
   return stats;
 }
 
+/** "14 Oct 2026", or null when there's no usable date. */
+export function formatCheckedDate(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(date);
+}
+
 /** "Source, 2025", leaving out whichever the API didn't give. */
 export function describeSource(stat: Pick<Statistic, "source" | "period">): string {
   return [stat.source, stat.period].filter(Boolean).join(", ");
@@ -180,13 +189,37 @@ export function describeSource(stat: Pick<Statistic, "source" | "period">): stri
 const titles = (items: { title: string }[]) =>
   items.map((item) => item.title).join(", ");
 
+/** The certifications line: the career's note, then any certifications its roadmap links to. */
+function certificationsDetail(note: string, linked: string): string {
+  if (note && linked) return `${note.replace(/\.?\s*$/, ".")} For example: ${linked}.`;
+  return note || linked;
+}
+
+/** How people get into the role: the career's notes, its key skills, and what its roadmap links to. */
+function entryConsiderations(data: PublicCareerDetailDto, keySkills: string) {
+  const { overview, requirements } = data;
+  const education = overview.typicalEducationNote?.trim() ?? "";
+  const certifications = certificationsDetail(
+    overview.certificationsNote?.trim() ?? "",
+    titles(requirements.certifications),
+  );
+  return [
+    ...(education ? [{ label: "Typical education", detail: education }] : []),
+    ...(keySkills ? [{ label: "Key skills", detail: keySkills }] : []),
+    ...(requirements.courses.length
+      ? [{ label: "Courses", detail: titles(requirements.courses) }]
+      : []),
+    ...(certifications ? [{ label: "Certifications", detail: certifications }] : []),
+  ];
+}
+
 /**
  * GET /careers/{id} as the pages use it. The response doesn't repeat the career's
  * id, so it comes from the request. It names no pathway either: a career has a
  * roadmap when it has steps, and its roadmap is fetched by the career's id.
  */
 export function toCareer(data: PublicCareerDetailDto, careerId: string): Career {
-  const { overview, requirements } = data;
+  const { overview } = data;
   const required = overview.skills.filter((skill) => skill.importance === "REQUIRED");
   const keySkills = titles((required.length ? required : overview.skills).map((s) => ({ title: s.name })));
   const hasRoadmap = overview.topicCount > 0;
@@ -202,15 +235,7 @@ export function toCareer(data: PublicCareerDetailDto, careerId: string): Career 
     tags: overview.skills.map((skill) => skill.name),
     roleSummary: overview.roleSummary ?? "",
     workActivities: overview.exampleActivities,
-    entryConsiderations: [
-      ...(keySkills ? [{ label: "Key skills", detail: keySkills }] : []),
-      ...(requirements.courses.length
-        ? [{ label: "Courses", detail: titles(requirements.courses) }]
-        : []),
-      ...(requirements.certifications.length
-        ? [{ label: "Certifications", detail: titles(requirements.certifications) }]
-        : []),
-    ],
+    entryConsiderations: entryConsiderations(data, keySkills),
     roadmapId: hasRoadmap ? careerId : null,
     roadmapStepCount: hasRoadmap ? overview.topicCount : null,
     resourceCount: overview.resourceCount,
