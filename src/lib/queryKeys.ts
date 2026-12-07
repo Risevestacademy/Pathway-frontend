@@ -101,6 +101,9 @@ export const queryKeys = {
   opportunities: {
     list: (params: FetchOpportunitiesParams) =>
       ["opportunities", params] as const,
+    /** Keyed on sign-in too: only a signed-in request comes back with `isSaved`. */
+    detail: (id: string, signedIn: boolean) =>
+      ["opportunities", "detail", id, { signedIn }] as const,
   },
   settings: {
     notificationPreferences: {
