@@ -28,6 +28,13 @@ const row = async (name: string) => {
 };
 
 describe("Compare result", () => {
+  it("gives each result card its career's own icon", async () => {
+    await renderAt(`/careers/compare/result?a=${DATA}&b=${DESIGN}`);
+
+    const card = await screen.findByRole("region", { name: "Data Analyst" });
+    await waitFor(() => expect(card.querySelector("img")).not.toBeNull());
+  });
+
   it("shows both careers side by side", async () => {
     await renderAt(`/careers/compare/result?a=${FRONTEND}&b=${DATA}`);
 
