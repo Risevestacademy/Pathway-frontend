@@ -82,7 +82,8 @@ function PageLink({
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const inSection = (path: string) => pathname === path || pathname.startsWith(`${path}/`);
   const current = inSection(to);
-  const highlighted = current || (to === "/explore" && !inSection("/openings"));
+  // Only the home page has no section of its own; on any other page (e.g. /privacy) nothing is current.
+  const highlighted = current || (to === "/explore" && pathname === "/");
 
   return (
     <Link
