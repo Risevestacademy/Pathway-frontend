@@ -1,14 +1,18 @@
 export type NavLink =
-  | { label: string; to: "/explore" }
+  | { label: string; to: "/explore" | "/openings" }
   | { label: string; to: "/"; hash: string }
-  | { label: string; comingSoon: true };
+  /** `tag` shows a visible "Coming soon" pill beside the label. */
+  | { label: string; comingSoon: true; tag?: boolean };
 
 export const NAV_LINKS: readonly NavLink[] = [
   { label: "Explore", to: "/explore" },
   { label: "How it works", to: "/", hash: "how-it-works" },
-  { label: "Opportunities", comingSoon: true },
-  { label: "Mentors", comingSoon: true },
+  // The public listings. The signed-in app keeps its own page at /opportunities.
+  { label: "Opportunities", to: "/openings" },
+  { label: "Mentors", comingSoon: true, tag: true },
 ];
+
+export const COMING_SOON = "Coming soon";
 
 export const NAV_CTA = { login: "Log in", openApp: "Open app", getStarted: "Get Started" } as const;
 

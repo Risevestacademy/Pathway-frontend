@@ -67,3 +67,27 @@ describe("LandingNav account link", () => {
     expect(screen.queryByRole("status", { name: /checking your sign-in/i })).toBeNull();
   });
 });
+
+describe("LandingNav coming-soon links", () => {
+  it("tags Mentors as coming soon, visibly and for screen readers, and leaves it unlinked", async () => {
+    await renderNav();
+
+    expect(screen.queryByRole("link", { name: /mentors/i })).toBeNull();
+    // Desktop nav and the (hidden) phone menu both render it.
+    const mentors = screen.getAllByTitle("Coming soon").filter((el) => el.textContent?.startsWith("Mentors"));
+    expect(mentors.length).toBe(2);
+    for (const item of mentors) {
+      expect(item.getAttribute("aria-disabled")).toBe("true");
+      expect(item.textContent).toBe("Mentors (coming soon)Coming soon");
+      // The pill is visual only; the sr-only text carries it for screen readers.
+      expect(item.querySelector("[aria-hidden]")?.textContent).toBe("Coming soon");
+    }
+  });
+
+  it("gives Opportunities no pill yet", async () => {
+    await renderNav();
+
+    const opportunities = screen.getAllByTitle("Coming soon").filter((el) => el.textContent?.startsWith("Opportunities"));
+    for (const item of opportunities) expect(item.querySelector("[aria-hidden]")).toBeNull();
+  });
+});
