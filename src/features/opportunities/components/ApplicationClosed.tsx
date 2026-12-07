@@ -68,7 +68,7 @@ export default function ApplicationClosed({
               </Button>
             </div>
             {getNotified.isError && (
-              <p className="text-red-500 text-sm mt-2">
+              <p role="alert" className="text-danger-600 text-sm mt-2">
                 Something went wrong. Please try again.
               </p>
             )}

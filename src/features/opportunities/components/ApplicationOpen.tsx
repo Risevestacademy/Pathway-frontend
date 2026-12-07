@@ -17,7 +17,6 @@ export default function ApplicationOpen({
 }) {
   const [saved, setSaved] = useState<boolean>(!!opportunity.isSaved); // isSaved can be undefined in the response data
   let daysLeft;
-  console.log("opportunity", opportunity, " Saved is: ", saved);
 
   if (opportunity.deadline) daysLeft = getDaysLeft(opportunity.deadline);
 

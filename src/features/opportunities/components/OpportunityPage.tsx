@@ -60,7 +60,7 @@ export default function OpportunityPage() {
         </div>
       </div>
 
-      {opportunity.status !== "CLOSED" ? (
+      {opportunity.status === "CLOSED" ? (
         <ApplicationClosed opportunity={opportunity} />
       ) : (
         <ApplicationOpen opportunity={opportunity} />
