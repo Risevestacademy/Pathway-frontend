@@ -34,10 +34,12 @@ import {
   applyRoadmapChanges,
   isTempId,
   nextTempId,
+  restoreDeleted,
   toRoadmapChanges,
   type Roadmap,
 } from "../careerRoadmap";
 import { useLiveRoadmap } from "../hooks/useLiveRoadmap";
+import type { DiffNotice } from "../adminSessions.types";
 import { useSkillsCatalogue } from "../../skillCheck/hooks/useSkillCheck";
 import { useCareerDraft, useCareerDraftActions } from "../hooks/useCareerDraft";
 import { Banner } from "./Banner";
@@ -48,6 +50,7 @@ import { ResourcesTab } from "./ResourcesTab";
 import { RoadmapTab } from "./RoadmapTab";
 import { SourcesTab } from "./SourcesTab";
 import { SkillsTab } from "./SkillsTab";
+import { SubmitBlockers } from "./SubmitBlockers";
 
 const TABS = ["Details", "Skills", "Roadmap", "Resources", "Sources", "History"] as const;
 type Tab = (typeof TABS)[number];
@@ -213,6 +216,7 @@ function CareerEditor({
   const catalogue = useSkillsCatalogue();
   const [saveError, setSaveError] = useState<string>();
   const [problems, setProblems] = useState<string[]>([]);
+  const [blockers, setBlockers] = useState<DiffNotice[]>([]);
   const [tab, setTab] = useState<Tab>(initialTab);
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const [attempted, setAttempted] = useState(false);
@@ -285,6 +289,7 @@ function CareerEditor({
     setAttempted(true);
     setSaveError(undefined);
     setSubmitted(false);
+    setBlockers([]);
     try {
       if (!basics) return;
       if (Object.keys(errors).length > 0) {
@@ -343,7 +348,9 @@ function CareerEditor({
         return;
       }
       if (submit && sessionId) {
-        await actions.submit(sessionId);
+        const blocking = await actions.submit(sessionId);
+        setBlockers(blocking);
+        if (blocking.length > 0) return;
         setProblems([]);
         setSubmitted(true);
       }
@@ -369,6 +376,7 @@ function CareerEditor({
     setSavedCareer(JSON.stringify(next));
     setAttempted(false);
     setProblems([]);
+    setBlockers([]);
     touched();
   };
 
@@ -499,6 +507,20 @@ function CareerEditor({
             {problems.join(" ")}
           </Banner>
         )}
+
+        <SubmitBlockers
+          blockers={blockers}
+          canKeep={(id) =>
+            Boolean(
+              roadmap && liveRoadmap && restoreDeleted(liveRoadmap, roadmap, id) !== roadmap,
+            )
+          }
+          onKeep={(id) => {
+            if (!roadmap || !liveRoadmap) return;
+            editRoadmap(restoreDeleted(liveRoadmap, roadmap, id));
+            setBlockers((current) => current.filter((b) => b.entityId !== id));
+          }}
+        />
 
         {tab === "Details" &&
           (basics ? (

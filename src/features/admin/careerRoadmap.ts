@@ -198,3 +198,22 @@ export function applyRoadmapChanges(live: Roadmap, changes: SessionChange[]): Ro
     })),
   };
 }
+
+/** `next` with the live item `id` back in its old place, if it had been deleted. */
+function restored<T extends { id: string }>(live: T[], next: T[], id: string): T[] {
+  const from = live.findIndex((i) => i.id === id);
+  if (from < 0 || next.some((i) => i.id === id)) return next;
+  const later = live.slice(from + 1).map((i) => i.id);
+  const at = next.findIndex((i) => later.includes(i.id) || isTempId(i.id));
+  const items = [...next];
+  items.splice(at < 0 ? items.length : at, 0, live[from]);
+  return items;
+}
+
+/** Takes back the deletion of a stage or step. */
+export function restoreDeleted(live: Roadmap, next: Roadmap, id: string): Roadmap {
+  const stages = restored(live.stages, next.stages, id);
+  const steps = restored(live.steps, next.steps, id);
+  if (stages === next.stages && steps === next.steps) return next;
+  return { ...next, stages, steps };
+}

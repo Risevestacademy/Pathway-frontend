@@ -3,6 +3,7 @@ import {
   applyRoadmapChanges,
   moveSaved,
   nextTempId,
+  restoreDeleted,
   toRoadmapChanges,
   type Roadmap,
   type RoadmapStep,
@@ -163,5 +164,23 @@ describe("nextTempId", () => {
   it("is one past the highest used by any content in the session", () => {
     expect(nextTempId(["path-1", "new-2", "new-7"])).toBe("new-8");
     expect(nextTempId([])).toBe("new-1");
+  });
+});
+
+describe("restoreDeleted", () => {
+  it("puts a deleted step back where it was", () => {
+    const next = { ...live, steps: [live.steps[1]] };
+
+    expect(restoreDeleted(live, next, "s1")).toEqual(live);
+  });
+
+  it("puts a deleted stage back", () => {
+    const next = { ...live, stages: [live.stages[0]] };
+
+    expect(restoreDeleted(live, next, "stage-b")).toEqual(live);
+  });
+
+  it("leaves the roadmap alone when nothing by that id was deleted", () => {
+    expect(restoreDeleted(live, live, "s1")).toBe(live);
   });
 });

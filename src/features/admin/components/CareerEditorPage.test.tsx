@@ -708,3 +708,59 @@ describe("CareerEditorPage roadmap", () => {
     ]);
   });
 });
+
+describe("CareerEditorPage blockers", () => {
+  const blocker = {
+    code: "STEP_HAS_PROGRESS",
+    message: "step has progress",
+    section: "steps",
+    entityId: "step-2",
+    entityTitle: "step-2",
+    learnersAffected: 3,
+  };
+  const copy = /Cannot delete: 3 learner\(s\) in progress/;
+
+  const deleteStepAndSubmit = async () => {
+    renderPage();
+    await openRoadmap();
+    await click("Edit step-2");
+    await click("Delete step");
+    await click("Submit changes for review");
+  };
+
+  it("doesn’t submit a blocked delete, and can take it back", async () => {
+    serveRoadmap();
+    server.use(
+      http.get("*/admin/sessions/ses-1/diff", () =>
+        HttpResponse.json({ stale: false, sections: [], advisories: [], blockers: [blocker] }),
+      ),
+    );
+
+    await deleteStepAndSubmit();
+
+    expect(await screen.findByText(copy)).toBeTruthy();
+    expect(calls).toEqual(["open", "save"]);
+
+    await click("Keep step-2");
+
+    expect(screen.queryByText(copy)).toBeNull();
+    expect(screen.getByRole("button", { name: "Edit step-2" })).toBeTruthy();
+  });
+
+  it("shows what the server says blocked the submit", async () => {
+    serveRoadmap();
+    server.use(
+      http.post("*/admin/sessions/ses-1/submit", () =>
+        HttpResponse.json(
+          { code: "PLAN_BLOCKED", details: { blockers: [blocker] } },
+          { status: 400 },
+        ),
+      ),
+    );
+
+    await deleteStepAndSubmit();
+
+    expect(await screen.findByText(copy)).toBeTruthy();
+    expect(screen.queryByText("Submitted for review")).toBeNull();
+  });
+});
