@@ -74,7 +74,7 @@ export const OpportunityTypeConst = [
   "HACKATHON",
   "SCHOLARSHIP",
   "PROGRAMME",
-];
+] as const;
 
 export type OpportunityType = (typeof OpportunityTypeConst)[number];
 

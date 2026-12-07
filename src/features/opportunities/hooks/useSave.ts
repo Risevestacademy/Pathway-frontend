@@ -13,13 +13,13 @@ export function useSaveOpportunity(onSuccess: () => void) {
     mutationFn: (opportunityId: string) => {
       return setSavedOpportunity(opportunityId);
     },
-    onSuccess: async () => {
+    onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: queryKeys.opportunities.list({ saved: true }),
         refetchType: "all",
       });
-      await router.invalidate();
       onSuccess();
+      router.invalidate();
     },
   });
 }
@@ -31,13 +31,13 @@ export function useRemoveOpportunity(onSuccess: () => void) {
     mutationFn: (opportunityId: string) => {
       return removeSavedOpportunity(opportunityId);
     },
-    onSuccess: async () => {
+    onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: queryKeys.opportunities.list({ saved: true }),
         refetchType: "all",
       });
-      await router.invalidate();
       onSuccess();
+      router.invalidate();
     },
   });
 }

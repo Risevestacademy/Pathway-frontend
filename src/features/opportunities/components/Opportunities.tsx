@@ -68,13 +68,15 @@ export default function Opportunities({
                 <Button
                   className="w-full"
                   onClick={() => getNotified.mutate()}
-                  disabled={getNotified.isPending}
+                  disabled={getNotified.isPending || getNotified.isSuccess}
                 >
                   {getNotified.isPending ? (
                     <>
                       Updating preference...{" "}
                       <LoadingSpinner className="size-4" />
                     </>
+                  ) : getNotified.isSuccess ? (
+                    "Preference updated successfully!"
                   ) : (
                     "Get notified of new roles"
                   )}
