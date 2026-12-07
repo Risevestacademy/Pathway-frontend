@@ -50,7 +50,8 @@ describe("auth API", () => {
 
     await expect(
       registerUser({
-        fullName: "Test User",
+        firstName: "Test",
+        lastName: "User",
         email: "user@example.com",
         password: "Password123!",
       }),
@@ -104,7 +105,8 @@ describe("auth API", () => {
 
     await expect(
       registerUser({
-        fullName: "Ada Obi",
+        firstName: "Ada",
+        lastName: "Obi",
         email: "user@example.com",
         password: "Password123!",
       }),
@@ -115,10 +117,9 @@ describe("auth API", () => {
   });
 
   it.each([
-    ["Ada Obi", { firstName: "Ada", lastName: "Obi" }],
-    ["  Ada   Lovelace King ", { firstName: "Ada", lastName: "Lovelace King" }],
-    ["Ada", { firstName: "Ada" }],
-  ])("sends %j to the backend as first and last name, not as fullName", async (fullName, names) => {
+    { firstName: "Mary Jane", lastName: "Watson" },
+    { firstName: "Ada" },
+  ])("sends %j to the backend as it is, with no fullName", async (names) => {
     let body: unknown;
     server.use(
       http.post("*/auth/register", async ({ request }) => {
@@ -127,7 +128,7 @@ describe("auth API", () => {
       }),
     );
 
-    await registerUser({ fullName, email: "user@example.com", password: "Password123!" });
+    await registerUser({ ...names, email: "user@example.com", password: "Password123!" });
 
     expect(body).toEqual({ ...names, email: "user@example.com", password: "Password123!" });
   });
@@ -154,7 +155,7 @@ describe("auth API", () => {
   });
 
   it.each([
-    ["/auth/register", () => registerUser({ fullName: "A", email: "a@a.com", password: "x" })],
+    ["/auth/register", () => registerUser({ firstName: "A", email: "a@a.com", password: "x" })],
     ["/auth/login", () => loginUser({ email: "a@a.com", password: "x" })],
     ["/auth/google", () => loginWithGoogle("id-token")],
     ["/auth/verify-email", () => verifyEmail("a@a.com", "123456")],

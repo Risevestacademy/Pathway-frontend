@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ProtectedRouteImport } from './routes/_protected'
 import { Route as AcceptInviteRouteImport } from './routes/accept-invite'
+import { Route as authAdminLoginRouteImport } from './routes/(auth)/admin-login'
 import { Route as authLoginRouteImport } from './routes/(auth)/login'
 import { Route as authResetPasswordRouteImport } from './routes/(auth)/reset-password'
 import { Route as authSignupRouteImport } from './routes/(auth)/signup'
@@ -24,6 +25,7 @@ import { Route as ProtectedProfileRouteImport } from './routes/_protected/profil
 import { Route as ProtectedProgressRouteImport } from './routes/_protected/progress'
 import { Route as ProtectedSettingsRouteImport } from './routes/_protected/settings'
 import { Route as CareersIndexRouteImport } from './routes/careers/index'
+import { Route as CareersSavedRouteImport } from './routes/careers/saved'
 import { Route as ExploreIndexRouteImport } from './routes/explore/index'
 import { Route as ExploreCareerIdRouteImport } from './routes/explore/$careerId'
 import { Route as SkillCheckIndexRouteImport } from './routes/skill-check/index'
@@ -74,6 +76,11 @@ const ProtectedRoute = ProtectedRouteImport.update({
 const AcceptInviteRoute = AcceptInviteRouteImport.update({
   id: '/accept-invite',
   path: '/accept-invite',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const authAdminLoginRoute = authAdminLoginRouteImport.update({
+  id: '/(auth)/admin-login',
+  path: '/admin-login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const authLoginRoute = authLoginRouteImport.update({
@@ -134,6 +141,11 @@ const ProtectedSettingsRoute = ProtectedSettingsRouteImport.update({
 const CareersIndexRoute = CareersIndexRouteImport.update({
   id: '/careers/',
   path: '/careers/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CareersSavedRoute = CareersSavedRouteImport.update({
+  id: '/careers/saved',
+  path: '/careers/saved',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExploreIndexRoute = ExploreIndexRouteImport.update({
@@ -348,6 +360,7 @@ const ProtectedMyPathwayCareerIdQuizStageIdResultRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/accept-invite': typeof AcceptInviteRoute
+  '/admin-login': typeof authAdminLoginRoute
   '/login': typeof authLoginRoute
   '/reset-password': typeof authResetPasswordRoute
   '/signup': typeof authSignupRoute
@@ -359,6 +372,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof ProtectedProfileRoute
   '/progress': typeof ProtectedProgressRoute
   '/settings': typeof ProtectedSettingsRoute
+  '/careers/saved': typeof CareersSavedRoute
   '/explore/$careerId': typeof ExploreCareerIdRoute
   '/skill-check/$': typeof SkillCheckSplatRoute
   '/careers/': typeof CareersIndexRoute
@@ -401,6 +415,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/accept-invite': typeof AcceptInviteRoute
+  '/admin-login': typeof authAdminLoginRoute
   '/login': typeof authLoginRoute
   '/reset-password': typeof authResetPasswordRoute
   '/signup': typeof authSignupRoute
@@ -410,6 +425,7 @@ export interface FileRoutesByTo {
   '/profile': typeof ProtectedProfileRoute
   '/progress': typeof ProtectedProgressRoute
   '/settings': typeof ProtectedSettingsRoute
+  '/careers/saved': typeof CareersSavedRoute
   '/explore/$careerId': typeof ExploreCareerIdRoute
   '/skill-check/$': typeof SkillCheckSplatRoute
   '/careers': typeof CareersIndexRoute
@@ -454,6 +470,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_protected': typeof ProtectedRouteWithChildren
   '/accept-invite': typeof AcceptInviteRoute
+  '/(auth)/admin-login': typeof authAdminLoginRoute
   '/(auth)/login': typeof authLoginRoute
   '/(auth)/reset-password': typeof authResetPasswordRoute
   '/(auth)/signup': typeof authSignupRoute
@@ -465,6 +482,7 @@ export interface FileRoutesById {
   '/_protected/profile': typeof ProtectedProfileRoute
   '/_protected/progress': typeof ProtectedProgressRoute
   '/_protected/settings': typeof ProtectedSettingsRoute
+  '/careers/saved': typeof CareersSavedRoute
   '/explore/$careerId': typeof ExploreCareerIdRoute
   '/skill-check/$': typeof SkillCheckSplatRoute
   '/careers/': typeof CareersIndexRoute
@@ -509,6 +527,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/accept-invite'
+    | '/admin-login'
     | '/login'
     | '/reset-password'
     | '/signup'
@@ -520,6 +539,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/progress'
     | '/settings'
+    | '/careers/saved'
     | '/explore/$careerId'
     | '/skill-check/$'
     | '/careers/'
@@ -562,6 +582,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/accept-invite'
+    | '/admin-login'
     | '/login'
     | '/reset-password'
     | '/signup'
@@ -571,6 +592,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/progress'
     | '/settings'
+    | '/careers/saved'
     | '/explore/$careerId'
     | '/skill-check/$'
     | '/careers'
@@ -614,6 +636,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_protected'
     | '/accept-invite'
+    | '/(auth)/admin-login'
     | '/(auth)/login'
     | '/(auth)/reset-password'
     | '/(auth)/signup'
@@ -625,6 +648,7 @@ export interface FileRouteTypes {
     | '/_protected/profile'
     | '/_protected/progress'
     | '/_protected/settings'
+    | '/careers/saved'
     | '/explore/$careerId'
     | '/skill-check/$'
     | '/careers/'
@@ -669,10 +693,12 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ProtectedRoute: typeof ProtectedRouteWithChildren
   AcceptInviteRoute: typeof AcceptInviteRoute
+  authAdminLoginRoute: typeof authAdminLoginRoute
   authLoginRoute: typeof authLoginRoute
   authResetPasswordRoute: typeof authResetPasswordRoute
   authSignupRoute: typeof authSignupRoute
   authVerifyEmailRoute: typeof authVerifyEmailRoute
+  CareersSavedRoute: typeof CareersSavedRoute
   ExploreCareerIdRoute: typeof ExploreCareerIdRoute
   SkillCheckSplatRoute: typeof SkillCheckSplatRoute
   CareersIndexRoute: typeof CareersIndexRoute
@@ -710,6 +736,13 @@ declare module '@tanstack/react-router' {
       path: '/accept-invite'
       fullPath: '/accept-invite'
       preLoaderRoute: typeof AcceptInviteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(auth)/admin-login': {
+      id: '/(auth)/admin-login'
+      path: '/admin-login'
+      fullPath: '/admin-login'
+      preLoaderRoute: typeof authAdminLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/(auth)/login': {
@@ -794,6 +827,13 @@ declare module '@tanstack/react-router' {
       path: '/careers'
       fullPath: '/careers/'
       preLoaderRoute: typeof CareersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/careers/saved': {
+      id: '/careers/saved'
+      path: '/careers/saved'
+      fullPath: '/careers/saved'
+      preLoaderRoute: typeof CareersSavedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/explore/': {
@@ -1178,10 +1218,12 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ProtectedRoute: ProtectedRouteWithChildren,
   AcceptInviteRoute: AcceptInviteRoute,
+  authAdminLoginRoute: authAdminLoginRoute,
   authLoginRoute: authLoginRoute,
   authResetPasswordRoute: authResetPasswordRoute,
   authSignupRoute: authSignupRoute,
   authVerifyEmailRoute: authVerifyEmailRoute,
+  CareersSavedRoute: CareersSavedRoute,
   ExploreCareerIdRoute: ExploreCareerIdRoute,
   SkillCheckSplatRoute: SkillCheckSplatRoute,
   CareersIndexRoute: CareersIndexRoute,

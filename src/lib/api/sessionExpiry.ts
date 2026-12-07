@@ -20,11 +20,16 @@ export async function handleSessionExpired(
     return;
   }
 
-  await router.navigate({
-    to: "/login",
-    search: { redirect: location.href },
-    replace: true,
-  });
+  // Staff have their own log in, which says why they are there.
+  await router.navigate(
+    location.pathname.startsWith("/admin")
+      ? {
+          to: "/admin-login",
+          search: { reason: "signed-out", redirect: location.href },
+          replace: true,
+        }
+      : { to: "/login", search: { redirect: location.href }, replace: true },
+  );
   // Cleared after the protected pages unmount, so nothing refetches with no session.
   queryClient.clear();
 }
