@@ -12,7 +12,10 @@ export interface PathwayCardProps {
   icon?: { src: string; tint: string };
   /** Where they are in the pathway, or null when there is no step to show. */
   currentStep: { title: string; description: string } | null;
-  xp: number;
+  /** XP earned in this pathway. Null when it isn't known: the API only gives an account total. */
+  xp: number | null;
+  /** The career has been retired: no longer offered, but the person's progress is kept. */
+  retired?: boolean;
 }
 
 /** One career pathway: where the person is in it, and a way to carry on. */
@@ -23,6 +26,7 @@ export function PathwayCard({
   icon,
   currentStep,
   xp,
+  retired = false,
 }: PathwayCardProps) {
   const headingId = useId();
   return (
@@ -44,6 +48,11 @@ export function PathwayCard({
             Active
           </span>
         )}
+        {retired && (
+          <span className="rounded bg-grey-100 px-2 py-1 text-xs font-medium tracking-wide text-grey-600 uppercase">
+            Retired
+          </span>
+        )}
       </header>
 
       <div role="group" aria-label="Currently at" className="rounded-2xl bg-surface-muted p-5">
@@ -54,10 +63,12 @@ export function PathwayCard({
               <p className="text-base font-medium text-ink">{currentStep.title}</p>
               <p className="text-sm text-ink-muted">{currentStep.description}</p>
             </div>
-            <p className="text-sm flex shrink-0 items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-ink-muted">
-              <Compass className="size-4 text-brand-500" aria-hidden />
-              {xp} XP
-            </p>
+            {xp !== null && (
+              <p className="text-sm flex shrink-0 items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-ink-muted">
+                <Compass className="size-4 text-brand-500" aria-hidden />
+                {xp} XP
+              </p>
+            )}
           </div>
         ) : (
           <p className="mt-3 text-sm text-ink-muted">No steps to show yet</p>

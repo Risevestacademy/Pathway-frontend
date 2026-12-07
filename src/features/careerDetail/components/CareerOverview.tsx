@@ -22,7 +22,7 @@ export default function CareerOverview({ career }: { career: Career }) {
               Skills this career looks for
             </h2>
             <p className="text-sm leading-5 text-grey-500">
-              {skills.length} skills, reviewed by our content team.
+              {skills.length} {skills.length === 1 ? "skill" : "skills"} the role asks for.
             </p>
           </div>
           <ul className="flex flex-wrap gap-3">

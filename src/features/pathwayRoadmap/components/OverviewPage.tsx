@@ -7,6 +7,7 @@ import { BackLinkTo } from "../../skillCheck/components/BackLink";
 import { usePathwayOverview } from "../hooks/usePathwayOverview";
 import { OverviewScreen } from "./OverviewScreen";
 import { usePageTitle } from "@/lib/a11y/usePageTitle";
+import { PathwayUnavailable } from "./PathwayUnavailable";
 
 /** A career's pathway overview, with its own loading, error and empty states. */
 export function OverviewPage({ careerId }: { careerId: string }) {
@@ -54,13 +55,7 @@ export function OverviewPage({ careerId }: { careerId: string }) {
           }
         />
       )}
-      {state.kind === "unavailable" && (
-        <StateMessage
-          kind="empty"
-          title="Roadmap coming soon"
-          body="We’re still putting together the roadmap for this career."
-        />
-      )}
+      {state.kind === "unavailable" && <PathwayUnavailable careerId={careerId} />}
     </div>
   );
 }

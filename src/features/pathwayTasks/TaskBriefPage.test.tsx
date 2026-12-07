@@ -5,6 +5,10 @@ import type { PathwayTaskState } from "./usePathwayTask";
 
 const usePathwayTask = vi.fn();
 
+// Reads the saved pathways to spot a retired career; tested in PathwayUnavailable.test.tsx.
+vi.mock("../pathwayRoadmap/components/PathwayUnavailable", () => ({
+  PathwayUnavailable: () => <p>Roadmap coming soon</p>,
+}));
 vi.mock("./usePathwayTask", () => ({
   usePathwayTask: (careerId: string, taskId: string) => usePathwayTask(careerId, taskId),
 }));
