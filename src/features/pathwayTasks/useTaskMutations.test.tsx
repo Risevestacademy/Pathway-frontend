@@ -112,6 +112,17 @@ describe("useSetTaskCompletion", () => {
     expect(cachedDetail()).toMatchObject({ isCompleted: true, checklistChecked: 2 });
   });
 
+  it("refreshes the XP and streak straight away", async () => {
+    setTaskCompletion.mockResolvedValue(confirmed(true));
+    const dashboardKey = queryKeys.progress.dashboard("u1");
+    queryClient.setQueryData(dashboardKey, { totals: { xp: 0 } });
+    const { result } = renderHook(() => useSetTaskCompletion("p1"), { wrapper });
+
+    act(() => result.current.mutate({ taskId: "a", completed: true }));
+
+    await waitFor(() => expect(queryClient.getQueryState(dashboardKey)?.isInvalidated).toBe(true));
+  });
+
   it("reopens a task", async () => {
     setTaskCompletion.mockResolvedValue(confirmed(false));
     const { result } = renderHook(() => useSetTaskCompletion("p1"), { wrapper });
