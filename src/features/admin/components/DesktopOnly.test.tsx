@@ -3,7 +3,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { DesktopOnly } from "./DesktopOnly";
 
 vi.mock("@tanstack/react-router", () => ({
-  createLink: () => (props: { children: React.ReactNode }) => <a href="/">{props.children}</a>,
+  Link: ({ children }: { children: React.ReactNode }) => <a href="/">{children}</a>,
 }));
 
 afterEach(() => {
