@@ -64,10 +64,7 @@ function NavItem({
   return <PageLink to={link.to} label={link.label} onNavigate={onNavigate} className={className} />;
 }
 
-/**
- * The section you're in shows dark, the rest grey. With none (the home page), Explore shows dark,
- * as the home design has it, being the main way in.
- */
+/** The section you're in shows dark, the rest grey. Outside every section, e.g. the home page, all are grey. */
 function PageLink({
   to,
   label,
@@ -82,8 +79,7 @@ function PageLink({
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const inSection = (path: string) => pathname === path || pathname.startsWith(`${path}/`);
   const current = inSection(to);
-  // Only the home page has no section of its own; on any other page (e.g. /privacy) nothing is current.
-  const highlighted = current || (to === "/explore" && pathname === "/");
+
 
   return (
     <Link
@@ -93,7 +89,7 @@ function PageLink({
       className={clsx(
         linkBase,
         "focus-ring rounded",
-        highlighted ? "text-ink hover:text-brand-600" : "text-grey-500 hover:text-ink",
+        current ? "text-ink hover:text-brand-600" : "text-grey-500 hover:text-ink",
         className,
       )}
     >

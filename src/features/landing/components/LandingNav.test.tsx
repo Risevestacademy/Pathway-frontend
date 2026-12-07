@@ -40,9 +40,12 @@ async function renderNav(path = "/") {
 describe("LandingNav current section", () => {
   const exploreLinks = () => screen.getAllByRole("link", { name: "Explore" });
 
-  it("shows Explore dark on the home page, as the main way in", async () => {
+  it("leaves Explore grey on the home page, which isn't in any section", async () => {
     await renderNav("/");
-    for (const link of exploreLinks()) expect(link.className).toContain("text-ink");
+    for (const link of exploreLinks()) {
+      expect(link.getAttribute("aria-current")).toBeNull();
+      expect(link.className).toContain("text-grey-500");
+    }
   });
 
   it("marks Explore as the current page inside Explore", async () => {
