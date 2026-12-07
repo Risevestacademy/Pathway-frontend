@@ -35,6 +35,33 @@ export function costLabelFor(type: PathwayResourceType, costStatus: PathwayCostS
   return type === "COURSE" ? `Course: ${cost}` : cost.charAt(0).toUpperCase() + cost.slice(1);
 }
 
+/**
+ * "Certification exam: $150", or "Certification exam: 150.00 (currency unspecified)"
+ * when the backend gives no currency. Undefined when there's no exam cost.
+ */
+export function certificationLabelFor(
+  cost: string | null | undefined,
+  currency: string | null | undefined,
+): string | undefined {
+  if (!cost) return undefined;
+  const amount = Number(cost);
+  if (Number.isFinite(amount) && currency && /^[A-Z]{3}$/.test(currency)) {
+    try {
+      const money = new Intl.NumberFormat("en", {
+        style: "currency",
+        currency,
+        currencyDisplay: "narrowSymbol",
+        minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+        maximumFractionDigits: 2,
+      }).format(amount);
+      return `Certification exam: ${money}`;
+    } catch {
+      // An unknown code falls through to the plain amount.
+    }
+  }
+  return `Certification exam: ${cost} (currency unspecified)`;
+}
+
 /** What a report about this resource files against. The API reports a certification as CERTIFICATION. */
 export function reportItemFor(resource: Pick<Resource, "id" | "kind">): ReportItem {
   return { type: resource.kind === "certification" ? "CERTIFICATION" : "RESOURCE", id: resource.id };
@@ -48,9 +75,10 @@ export function mapPathwayResource(resource: PathwayResourceDto): Resource {
     kind: resourceKindMap[resource.type],
     url: resource.url,
     costLabel: costLabelFor(resource.type, resource.costStatus),
-    certificationLabel: resource.certificationCost
-      ? `Certification: ${resource.certificationCost}`
-      : undefined,
+    certificationLabel: certificationLabelFor(
+      resource.certificationCost,
+      resource.certificationCurrency,
+    ),
     rationale: resource.curationRationale?.trim() || null,
     lastChecked: resource.lastCheckedDate ?? null,
   };

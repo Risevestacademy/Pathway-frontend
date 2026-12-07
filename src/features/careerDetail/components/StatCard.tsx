@@ -8,9 +8,10 @@ import type {
   StatMeta,
   Statistic,
 } from "../../../types/career.types";
-import { formatMoney, payPeriodLabel } from "../careerDetail.utils";
+import { formatCheckedDate, formatMoney, payPeriodLabel } from "../careerDetail.utils";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
+import { SourceName } from "./SourceCredit";
 
 export function StatCard({ stat }: { stat: Statistic }) {
   switch (stat.kind) {
@@ -43,7 +44,15 @@ function Shell({
         {meta.source && (
           <>
             <dt className="text-ink-subtle">Source</dt>
-            <dd className="text-ink-muted">{meta.source}</dd>
+            <dd className="text-ink-muted">
+              <SourceName name={meta.source} url={meta.sourceUrl} />
+            </dd>
+          </>
+        )}
+        {formatCheckedDate(meta.sourceCheckedAt) && (
+          <>
+            <dt className="text-ink-subtle">Checked</dt>
+            <dd className="text-ink-muted">{formatCheckedDate(meta.sourceCheckedAt)}</dd>
           </>
         )}
         {meta.period && (

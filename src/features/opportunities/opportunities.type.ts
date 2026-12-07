@@ -101,4 +101,6 @@ export interface OpportunitySummary {
   workMode?: string;
   deliveryMode?: string;
   customMessage?: string;
+  /** The careers the listing is linked to, for the card tags. Older responses leave it out. */
+  careers?: Career[];
 }

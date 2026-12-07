@@ -6,6 +6,7 @@ import {
   BriefcaseBusiness,
   CircleAlert,
   LayoutGrid,
+  Megaphone,
   SquareCheckBig,
   UsersRound,
 } from "lucide-react";
@@ -57,6 +58,14 @@ export function AdminLayout() {
           >
             <BriefcaseBusiness className="size-5" aria-hidden />
             Careers
+          </Link>
+          <Link
+            to="/admin/opportunities"
+            className={clsx(navClass, "text-ink-muted")}
+            activeProps={{ className: "bg-grey-900 !text-white" }}
+          >
+            <Megaphone className="size-5" aria-hidden />
+            Opportunities
           </Link>
           <Link
             to="/admin/reviews"

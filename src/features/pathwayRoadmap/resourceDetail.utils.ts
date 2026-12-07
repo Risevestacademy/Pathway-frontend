@@ -2,7 +2,7 @@ import type {
   PathwayResourceDetailDto,
   PathwayResourcesDto,
 } from "../../lib/api/pathwayResources.api";
-import { costLabelFor, resourceKindMap } from "../resources/resources.utils";
+import { certificationLabelFor, costLabelFor, resourceKindMap } from "../resources/resources.utils";
 import type { Resource } from "../resources/resources.types";
 
 export interface ResourceDetail {
@@ -63,6 +63,7 @@ export function buildResourceDetail(
       kind: resourceKindMap[read.type],
       url: read.url,
       costLabel: costLabelFor(read.type, read.costStatus),
+      certificationLabel: certificationLabelFor(read.certificationCost, read.certificationCurrency),
     },
     description: read.description?.trim() || null,
     outcomes: read.outcomes,
