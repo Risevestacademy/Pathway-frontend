@@ -1,8 +1,5 @@
-import { isValidUrl } from "./admin.editor.validation";
 import type {
   Importance,
-  LinkStatus,
-  ResourceItem,
   RoadmapStage,
   SkillItem,
   SourceItem,
@@ -46,38 +43,6 @@ export function countTopics(stages: RoadmapStage[]) {
 }
 
 /** No network check is possible from the browser, so this only tests the link's shape. */
-export function checkResourceLinks(resources: ResourceItem[], now = new Date()): ResourceItem[] {
-  return resources.map((r) => ({
-    ...r,
-    linkStatus: isValidUrl(r.url) ? "working" : "broken",
-    lastChecked: now.toISOString(),
-  }));
-}
-
-export type ResourceFilter = "all" | LinkStatus;
-
-export function filterResources(
-  resources: ResourceItem[],
-  filter: ResourceFilter,
-  query: string,
-) {
-  const q = query.trim().toLowerCase();
-  return resources.filter(
-    (r) =>
-      (filter === "all" || r.linkStatus === filter) &&
-      (!q || r.title.toLowerCase().includes(q)),
-  );
-}
-
-export function countResources(resources: ResourceItem[]): Record<ResourceFilter, number> {
-  return {
-    all: resources.length,
-    working: resources.filter((r) => r.linkStatus === "working").length,
-    broken: resources.filter((r) => r.linkStatus === "broken").length,
-    "not-checked": resources.filter((r) => r.linkStatus === "not-checked").length,
-  };
-}
-
 export type SourceStatus =
   | { kind: "ok"; label: string }
   | { kind: "review"; label: string }

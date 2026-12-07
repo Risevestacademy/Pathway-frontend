@@ -1,75 +1,86 @@
 import { useState } from "react";
-import clsx from "clsx";
+import { useMutation } from "@tanstack/react-query";
 import { Badge } from "../../../components/ui/Badge";
 import { Button } from "../../../components/ui/Button";
 import { StateMessage } from "../../../components/ui/StateMessage";
+import { fetchResourceSnapshot } from "../../../lib/api/adminResources.api";
+import { formatDate, paginate } from "../admin.utils";
 import {
   COST_LABEL,
-  LINK_STATUS_LABEL,
-  RESOURCE_TYPE_LABEL,
-  checkResourceLinks,
-  countResources,
-  filterResources,
-  type LinkStatus,
-  type ResourceFilter,
-  type ResourceItem,
-  type TopicOption,
-} from "../admin.editor";
-import { formatDate, paginate } from "../admin.utils";
+  TYPE_LABEL,
+  emptyResource,
+  isNewResource,
+  nextResourceId,
+  type CareerResource,
+  type ResourceEdits,
+  type ResourceSnapshot,
+} from "../careerResources";
+import { Banner } from "./Banner";
 import { Pagination } from "./Pagination";
-import { ResourceDialog, type ResourceDialogTarget } from "./ResourceDialog";
+import { ResourceDialog } from "./ResourceDialog";
 
 const PAGE_SIZE = 6;
 
-const FILTERS: { id: ResourceFilter; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "working", label: "Working" },
-  { id: "broken", label: "Broken" },
-  { id: "not-checked", label: "Not checked" },
-];
-
-const STATUS_TONE: Record<LinkStatus, "success" | "danger" | "neutral"> = {
-  working: "success",
-  broken: "danger",
-  "not-checked": "neutral",
-};
-
-const pill = (active: boolean) =>
-  clsx(
-    "rounded-lg px-3 py-1.5 text-sm font-medium focus-ring",
-    active ? "bg-brand-100 text-brand-800" : "bg-surface-muted text-ink-muted hover:bg-grey-100",
-  );
-
 interface ResourcesTabProps {
+  careerId: string;
   careerName: string;
-  resources: ResourceItem[];
-  topics: TopicOption[];
-  onChange: (resources: ResourceItem[]) => void;
+  /** Missing when the career has no roadmap, so it has no resources either. */
+  pathwayId: string | undefined;
+  resources: CareerResource[];
+  edits: ResourceEdits;
+  onChange: (edits: ResourceEdits) => void;
 }
 
-export function ResourcesTab({ careerName, resources, topics, onChange }: ResourcesTabProps) {
-  const [filter, setFilter] = useState<ResourceFilter>("all");
+/** Adds, edits and deletes resources in the draft. Deleting withdraws a live one. */
+export function ResourcesTab({
+  careerId,
+  careerName,
+  pathwayId,
+  resources,
+  edits,
+  onChange,
+}: ResourcesTabProps) {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
-  const [target, setTarget] = useState<ResourceDialogTarget>(null);
+  const [editing, setEditing] = useState<{ id: string; value: ResourceSnapshot } | null>(null);
+  const [checked, setChecked] = useState(false);
 
-  const topicIds = new Set(topics.map((t) => t.id));
-  const counts = countResources(resources);
-  const filtered = filterResources(resources, filter, query);
-  const current = paginate(filtered, page, PAGE_SIZE);
+  // The rest of a resource is only loaded once someone wants to edit it.
+  const load = useMutation({
+    mutationFn: (resource: CareerResource) =>
+      fetchResourceSnapshot(careerId, pathwayId ?? "", resource),
+    onSuccess: (value, { id }) => setEditing({ id, value }),
+  });
 
-  const save = (resource: ResourceItem) => {
-    const exists = resources.some((r) => r.id === resource.id);
-    onChange(
-      exists ? resources.map((r) => (r.id === resource.id ? resource : r)) : [...resources, resource],
-    );
-    setTarget(null);
+  const edit = (resource: CareerResource) => {
+    load.reset();
+    const drafted = edits[resource.id];
+    if (drafted) setEditing({ id: resource.id, value: drafted });
+    else load.mutate(resource);
+  };
+
+  const add = () => {
+    load.reset();
+    setEditing({ id: nextResourceId(edits), value: emptyResource() });
   };
 
   const remove = (id: string) => {
-    onChange(resources.filter((r) => r.id !== id));
-    setTarget(null);
+    const next = { ...edits };
+    if (isNewResource(id)) delete next[id];
+    else if (editing) next[id] = { ...editing.value, status: "WITHDRAWN" };
+    onChange(next);
+    setEditing(null);
   };
+
+  const shown = [
+    ...resources.map((r) => ({ ...r, ...edits[r.id] })),
+    ...Object.entries(edits)
+      .filter(([id]) => isNewResource(id))
+      .map(([id, value]) => ({ ...value, id, stepIds: [] as string[] })),
+  ].filter((r) => r.status !== "WITHDRAWN");
+  const needle = query.trim().toLowerCase();
+  const filtered = shown.filter((r) => r.title.toLowerCase().includes(needle));
+  const current = paginate(filtered, page, PAGE_SIZE);
 
   return (
     <div className="flex flex-col gap-6">
@@ -79,72 +90,58 @@ export function ResourcesTab({ careerName, resources, topics, onChange }: Resour
             Resources for {careerName}
           </h2>
           <p className="mt-1 text-sm text-ink-muted">
-            Learning links shown on roadmap topics. We check every link each week.
+            Learning links shown on roadmap steps. A change shows wherever the resource is used.
+            New resources can’t be attached to a step yet.
           </p>
         </div>
         <div className="flex gap-3">
-          <Button
-            isPrimary={false}
-            disabled={resources.length === 0}
-            onClick={() => onChange(checkResourceLinks(resources))}
-          >
+          <Button isPrimary={false} disabled={shown.length === 0} onClick={() => setChecked(true)}>
             Check links now
           </Button>
-          <Button onClick={() => setTarget("new")}>Add resource</Button>
+          <Button onClick={add}>Add resource</Button>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setPage(1);
-          }}
-          placeholder="Search resources"
-          aria-label="Search resources"
-          className="w-full rounded-xl border border-line px-4 py-2.5 text-sm placeholder:text-ink-placeholder focus-ring sm:w-72"
-        />
-        <div role="group" aria-label="Filter resources" className="flex flex-wrap gap-2">
-          {FILTERS.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              aria-pressed={filter === f.id}
-              onClick={() => {
-                setFilter(f.id);
-                setPage(1);
-              }}
-              className={pill(filter === f.id)}
-            >
-              {f.label} {counts[f.id]}
-            </button>
-          ))}
-        </div>
-      </div>
+      {checked && (
+        <Banner tone="info" title="Not connected yet">
+          Checking links isn’t connected yet, so nothing was checked.
+        </Banner>
+      )}
+
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          setPage(1);
+        }}
+        placeholder="Search resources"
+        aria-label="Search resources"
+        className="w-full rounded-xl border border-line px-4 py-2.5 text-sm placeholder:text-ink-placeholder focus-ring sm:w-72"
+      />
+
+      {load.isError && (
+        <Banner tone="danger" title="Can’t edit this resource">
+          {load.error.message}
+        </Banner>
+      )}
 
       <section className="overflow-hidden rounded-3xl border border-line-strong">
-        {resources.length === 0 ? (
+        {shown.length === 0 ? (
           <StateMessage
             kind="empty"
             title="No resources yet"
-            body="Add learning links for learners to use on roadmap topics."
-            action={<Button onClick={() => setTarget("new")}>Add resource</Button>}
+            body="Add learning links for learners to use on roadmap steps."
           />
         ) : filtered.length === 0 ? (
-          <StateMessage
-            kind="no-match"
-            title="No resources match"
-            body="Try a different search or filter."
-          />
+          <StateMessage kind="no-match" title="No resources match" body="Try a different search." />
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[820px] text-left text-sm">
+              <table className="w-full min-w-[720px] text-left text-sm">
                 <thead className="bg-surface-muted text-ink-muted">
                   <tr>
-                    {["Resource", "Type", "Cost", "Link status", "Last checked"].map((h) => (
+                    {["Resource", "Type", "Cost", "Last checked"].map((h) => (
                       <th key={h} scope="col" className="px-6 py-4 font-medium">
                         {h}
                       </th>
@@ -155,36 +152,36 @@ export function ResourcesTab({ careerName, resources, topics, onChange }: Resour
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
-                  {current.items.map((r) => {
-                    const used = r.topicIds.filter((id) => topicIds.has(id)).length;
-                    return (
-                      <tr key={r.id}>
-                        <td className="px-6 py-4">
-                          <p className="font-medium text-ink">{r.title}</p>
-                          <p className="text-ink-muted">
-                            Used in {used} topic{used === 1 ? "" : "s"}
-                          </p>
-                        </td>
-                        <td className="px-6 py-4 text-ink">{RESOURCE_TYPE_LABEL[r.type]}</td>
-                        <td className="px-6 py-4">
-                          <Badge tone={r.cost === "paid" ? "info" : "neutral"}>
-                            {COST_LABEL[r.cost]}
-                          </Badge>
-                        </td>
-                        <td className="px-6 py-4">
-                          <Badge tone={STATUS_TONE[r.linkStatus]}>
-                            {LINK_STATUS_LABEL[r.linkStatus]}
-                          </Badge>
-                        </td>
-                        <td className="px-6 py-4 text-ink">{formatDate(r.lastChecked)}</td>
-                        <td className="px-6 py-4 text-right">
-                          <Button isPrimary={false} onClick={() => setTarget(r)}>
-                            {r.linkStatus === "broken" ? "Fix" : "Edit"}
-                          </Button>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                  {current.items.map((r) => (
+                    <tr key={r.id}>
+                      <td className="px-6 py-4">
+                        <p className="font-medium text-ink">{r.title}</p>
+                        <p className="text-ink-muted">
+                          Used in {r.stepIds.length} step{r.stepIds.length === 1 ? "" : "s"}
+                        </p>
+                      </td>
+                      <td className="px-6 py-4 text-ink">{TYPE_LABEL[r.type]}</td>
+                      <td className="px-6 py-4">
+                        <Badge tone={r.costStatus === "PAID" ? "info" : "neutral"}>
+                          {COST_LABEL[r.costStatus]}
+                        </Badge>
+                      </td>
+                      <td className="px-6 py-4 text-ink">{formatDate(r.lastCheckedDate)}</td>
+                      <td className="px-6 py-4 text-right">
+                        <Button
+                          isPrimary={false}
+                          disabled={load.isPending}
+                          onClick={() => {
+                            const live = resources.find((x) => x.id === r.id);
+                            if (live) edit(live);
+                            else setEditing({ id: r.id, value: edits[r.id] });
+                          }}
+                        >
+                          Edit
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
@@ -201,11 +198,14 @@ export function ResourcesTab({ careerName, resources, topics, onChange }: Resour
       </section>
 
       <ResourceDialog
-        target={target}
-        topics={topics}
-        onSave={save}
-        onDelete={remove}
-        onClose={() => setTarget(null)}
+        resource={editing?.value ?? null}
+        isNew={Boolean(editing && isNewResource(editing.id) && !edits[editing.id])}
+        onDelete={() => editing && remove(editing.id)}
+        onSave={(value) => {
+          if (editing) onChange({ ...edits, [editing.id]: value });
+          setEditing(null);
+        }}
+        onClose={() => setEditing(null)}
       />
     </div>
   );

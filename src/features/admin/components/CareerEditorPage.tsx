@@ -9,12 +9,10 @@ import { StateMessage } from "../../../components/ui/StateMessage";
 import { fetchAdminCareer } from "../../../lib/api/adminCareers.api";
 import { queryKeys } from "../../../lib/queryKeys";
 import {
-  listTopics,
   normalizeDraft,
   seedFromDetail,
   seedFromRow,
   type EditableCareer,
-  type ResourceItem,
   type RoadmapStage,
 } from "../admin.editor";
 import { STATUS_LABEL, formatDate, type AdminCareerRow } from "../admin.utils";
@@ -33,6 +31,12 @@ import {
   withDraftedSources,
   type CareerSource,
 } from "../careerSources";
+import {
+  draftedResources,
+  toResourceChanges,
+  type CareerResource,
+  type ResourceEdits,
+} from "../careerResources";
 import { useSkillsCatalogue } from "../../skillCheck/hooks/useSkillCheck";
 import { useCareerDraft, useCareerDraftActions } from "../hooks/useCareerDraft";
 import { Banner } from "./Banner";
@@ -78,6 +82,7 @@ export function CareerEditorPage({
     careerId: string;
     snapshot: CareerSnapshot;
     sources: CareerSource[];
+    resources: ResourceEdits;
   }>();
   const started = start?.careerId === careerId ? start : undefined;
   if (!started && career.data && draft.ready && !draft.isError) {
@@ -85,6 +90,7 @@ export function CareerEditorPage({
       careerId,
       snapshot: draft.snapshot ?? career.data.snapshot,
       sources: withDraftedSources(career.data.sources, draft.changes),
+      resources: draftedResources(draft.changes),
     });
   }
 
@@ -128,13 +134,16 @@ export function CareerEditorPage({
       snapshot={started?.snapshot}
       initialSources={started?.sources ?? []}
       liveSources={career.data?.sources ?? []}
+      initialResourceEdits={started?.resources ?? {}}
+      liveResources={career.data?.resources ?? []}
+      pathwayId={career.data?.pathway?.id}
       draftSessionId={draft.sessionId}
       createdCareer={draft.createdCareer}
       stale={draft.stale}
       reloadLive={async () => {
         const { data } = await career.refetch();
         if (!data) return undefined;
-        setStart({ careerId, snapshot: data.snapshot, sources: data.sources });
+        setStart({ careerId, snapshot: data.snapshot, sources: data.sources, resources: {} });
         return data;
       }}
       initial={initial}
@@ -161,6 +170,9 @@ function CareerEditor({
   snapshot,
   initialSources,
   liveSources,
+  initialResourceEdits,
+  liveResources,
+  pathwayId,
   draftSessionId,
   createdCareer,
   stale,
@@ -171,6 +183,9 @@ function CareerEditor({
   snapshot: CareerSnapshot | undefined;
   initialSources: CareerSource[];
   liveSources: CareerSource[];
+  initialResourceEdits: ResourceEdits;
+  liveResources: CareerResource[];
+  pathwayId: string | undefined;
   draftSessionId: string | undefined;
   createdCareer: boolean;
   stale: boolean;
@@ -188,6 +203,8 @@ function CareerEditor({
   const [savedCareer, setSavedCareer] = useState(() => JSON.stringify({ basics, skills }));
   const [sources, setSources] = useState(initialSources);
   const [savedSources, setSavedSources] = useState(() => JSON.stringify(initialSources));
+  const [resourceEdits, setResourceEdits] = useState(initialResourceEdits);
+  const [savedResources, setSavedResources] = useState(() => JSON.stringify(initialResourceEdits));
   const catalogue = useSkillsCatalogue();
   const [saveError, setSaveError] = useState<string>();
   const [problems, setProblems] = useState<string[]>([]);
@@ -202,10 +219,10 @@ function CareerEditor({
   const careerDirty = JSON.stringify({ basics, skills }) !== savedCareer;
   const localDirty = JSON.stringify(form) !== baseline;
   const sourcesDirty = JSON.stringify(sources) !== savedSources;
-  const serverDirty = careerDirty || sourcesDirty;
+  const resourcesDirty = JSON.stringify(resourceEdits) !== savedResources;
+  const serverDirty = careerDirty || sourcesDirty || resourcesDirty;
   const dirty = serverDirty || localDirty;
   const errors = basics ? validateBasics(basics) : {};
-  const topics = listTopics(form.stages);
   const shownErrors = attempted ? errors : {};
   // The roadmap is still local; it only needs the chosen skills’ ids and names.
   const roadmapSkills = skills.map(({ skillId, importance }) => ({
@@ -235,7 +252,10 @@ function CareerEditor({
     touched();
   };
   const editStages = (stages: RoadmapStage[]) => edit({ ...form, stages });
-  const editResources = (resources: ResourceItem[]) => edit({ ...form, resources });
+  const editResources = (next: ResourceEdits) => {
+    setResourceEdits(next);
+    touched();
+  };
   const editSources = (next: CareerSource[]) => {
     setSources(next);
     touched();
@@ -275,13 +295,24 @@ function CareerEditor({
             ]
           : [];
         const result = await actions.save(
-          [...careerChanges, ...sources.filter(changed).map(toSourceChange)],
-          sources.filter((source) => !changed(source)).map(toSourceChange),
+          [
+            ...careerChanges,
+            ...sources.filter(changed).map(toSourceChange),
+            ...toResourceChanges(resourceEdits),
+          ],
+          [
+            ...sources.filter((source) => !changed(source)).map(toSourceChange),
+            // New resources that were saved and then deleted.
+            ...toResourceChanges(JSON.parse(savedResources) as ResourceEdits).filter(
+              (change) => !resourceEdits[change.contentId],
+            ),
+          ],
         );
         sessionId = result.sessionId;
         setProblems(result.problems);
         setSavedCareer(JSON.stringify({ basics, skills }));
         setSavedSources(JSON.stringify(sources));
+        setSavedResources(JSON.stringify(resourceEdits));
         setLastSavedAt(new Date().toISOString());
       }
       if (submit && sessionId) {
@@ -301,6 +332,8 @@ function CareerEditor({
     const nextSources = reloaded?.sources ?? liveSources;
     setSources(nextSources);
     setSavedSources(JSON.stringify(nextSources));
+    setResourceEdits({});
+    setSavedResources("{}");
     const next = { basics: live && toBasicsForm(live.career), skills: live?.skills ?? [] };
     setBasics(next.basics);
     setSkills(next.skills);
@@ -312,7 +345,7 @@ function CareerEditor({
 
   const copyChanges = async () => {
     try {
-      await navigator.clipboard.writeText(JSON.stringify({ ...form, details: basics, skills, sources }, null, 2));
+      await navigator.clipboard.writeText(JSON.stringify({ ...form, details: basics, skills, sources, resourceEdits }, null, 2));
       setCopied(true);
     } catch {
       setCopied(false);
@@ -387,7 +420,7 @@ function CareerEditor({
       </div>
 
       <p id="submit-scope" className="text-sm text-ink-muted sm:text-right">
-        Roadmap and resources aren’t included when you submit changes for review.
+        Roadmap changes aren’t included when you submit changes for review.
       </p>
 
       <div role="tablist" aria-label="Career sections" className="flex flex-wrap gap-x-6 border-b border-line">
@@ -452,7 +485,7 @@ function CareerEditor({
             </p>
           ))}
 
-        {(tab === "Roadmap" || tab === "Resources") && (
+        {tab === "Roadmap" && (
           <Banner tone="info" title="Not sent for review yet">
             Changes on this tab are saved in this browser only.
           </Banner>
@@ -484,9 +517,11 @@ function CareerEditor({
 
         {tab === "Resources" && (
           <ResourcesTab
+            careerId={row.id}
             careerName={title}
-            resources={form.resources}
-            topics={topics}
+            pathwayId={pathwayId}
+            resources={liveResources}
+            edits={resourceEdits}
             onChange={editResources}
           />
         )}

@@ -121,6 +121,8 @@ export interface AdminCareerView {
   version: number;
   /** The sources behind the career's figures, each once. */
   sources: import("./careerSources").CareerSource[];
+  /** The resources the roadmap steps use, each once. */
+  resources: import("./careerResources").CareerResource[];
   /** The live career as an edit session snapshots it. */
   snapshot: import("./careerBasics").CareerSnapshot;
 }

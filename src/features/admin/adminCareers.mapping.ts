@@ -1,6 +1,7 @@
 import type { ApiCareerDetail } from "../careerDetail/career.types";
 import type { CareerPathwayDto, PathwayStepDto } from "../../lib/api/pathways.api";
 import type { AdminCareerDetailResponse, AdminCareerView } from "./adminCareers.types";
+import type { CareerResource } from "./careerResources";
 
 /**
  * GET /admin/careers/{id} works for a career in any status, but its shape
@@ -92,5 +93,23 @@ export function toAdminCareerView(raw: AdminCareerDetailResponse): AdminCareerVi
     raw.outlook.flatMap(({ source }) => (source ? [[source.id, source] as const] : [])),
   );
 
-  return { detail, pathway, version: raw.version, snapshot, sources: [...sources.values()] };
+  // Steps can share a resource.
+  const resources = new Map<string, CareerResource>();
+  for (const step of raw.pathway?.steps ?? []) {
+    for (const r of step.resources) {
+      if (r.status === "WITHDRAWN") continue;
+      const known = resources.get(r.id);
+      if (known) known.stepIds.push(step.id);
+      else resources.set(r.id, { ...(r as Omit<CareerResource, "stepIds">), stepIds: [step.id] });
+    }
+  }
+
+  return {
+    detail,
+    pathway,
+    version: raw.version,
+    snapshot,
+    sources: [...sources.values()],
+    resources: [...resources.values()],
+  };
 }

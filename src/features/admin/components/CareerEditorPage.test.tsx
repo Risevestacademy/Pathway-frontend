@@ -446,3 +446,164 @@ describe("CareerEditorPage sources", () => {
     expect(saved!.changes).toEqual([]);
   });
 });
+
+const liveResource = {
+  id: "res-1",
+  title: "Testing 101",
+  url: "https://example.com/course",
+  type: "COURSE",
+  provider: "Example Academy",
+  costStatus: "PAID",
+  status: "ACTIVE",
+  lastCheckedDate: "2026-11-01T00:00:00.000Z",
+};
+
+/** The parts of a resource that only the learner endpoints return. */
+const extras = {
+  description: "A first course.",
+  certificationCost: "50",
+  curationRationale: "Covers the basics.",
+};
+
+/** A career whose two steps share one resource. */
+function serveResources({ published = true } = {}) {
+  serve();
+  const step = (id: string) => ({
+    id,
+    order: 1,
+    title: id,
+    skills: [],
+    resources: [liveResource],
+  });
+  const notFound = () => new HttpResponse(null, { status: 404 });
+  server.use(
+    http.get("*/admin/careers/career-1", () =>
+      HttpResponse.json({
+        ...career,
+        pathway: { id: "path-1", title: "Roadmap", steps: [step("step-1"), step("step-2")] },
+      }),
+    ),
+    http.get("*/pathway-steps/step-1", () =>
+      published
+        ? HttpResponse.json({ resources: [{ ...liveResource, ...extras }] })
+        : notFound(),
+    ),
+    http.get("*/pathways/path-1/resources/res-1", () =>
+      published
+        ? HttpResponse.json({ outcomes: ["Write a test"], estimatedWeeks: 3 })
+        : notFound(),
+    ),
+  );
+}
+
+const openResources = async () => {
+  await title();
+  await userEvent.click(screen.getByRole("tab", { name: "Resources" }));
+};
+
+describe("CareerEditorPage resources", () => {
+  it("submits an edited resource without losing the fields the form doesn’t show", async () => {
+    serveResources();
+    renderPage();
+    await openResources();
+    expect(screen.getByText("Used in 2 steps")).toBeTruthy();
+
+    await click("Edit");
+    const name = await screen.findByLabelText("Title");
+    await userEvent.clear(name);
+    await userEvent.type(name, "Testing 102");
+    await click("Save resource");
+    await click("Submit changes for review");
+
+    await waitFor(() => expect(calls).toEqual(["open", "save", "submit"]));
+    expect(saved!.changes).toEqual([
+      {
+        contentType: "RESOURCE",
+        contentId: "res-1",
+        snapshot: {
+          schemaVersion: 1,
+          title: "Testing 102",
+          description: "A first course.",
+          url: "https://example.com/course",
+          type: "COURSE",
+          provider: "Example Academy",
+          costStatus: "PAID",
+          certificationCost: "50",
+          curationRationale: "Covers the basics.",
+          lastCheckedDate: "2026-11-01T00:00:00.000Z",
+          status: "ACTIVE",
+          estimatedWeeks: 3,
+          badgeImageUrl: null,
+          outcomes: ["Write a test"],
+        },
+      },
+    ]);
+  });
+
+  it("won’t open a resource whose details can’t all be loaded", async () => {
+    serveResources({ published: false });
+    renderPage();
+    await openResources();
+
+    await click("Edit");
+
+    expect(await screen.findByText(/couldn’t load all of this resource/)).toBeTruthy();
+    expect(screen.queryByLabelText("Title")).toBeNull();
+  });
+});
+
+describe("CareerEditorPage adding and deleting resources", () => {
+  it("saves a new resource under a temporary id", async () => {
+    serveResources();
+    renderPage();
+    await openResources();
+
+    await click("Add resource");
+    const fill = async (label: string, value: string) => {
+      await userEvent.click(screen.getByLabelText(label));
+      await userEvent.paste(value);
+    };
+    await fill("Title", "Test Book");
+    await fill("Link", "https://example.com/book");
+    await fill("Provider", "Example Press");
+    await fill("Why this resource", "Thorough.");
+    await click("Save resource");
+    expect(screen.getByText("Used in 0 steps")).toBeTruthy();
+    await click("Save draft");
+
+    await waitFor(() => expect(calls).toEqual(["open", "save"]));
+    expect(saved!.changes).toMatchObject([
+      {
+        contentType: "RESOURCE",
+        contentId: "new-1",
+        snapshot: { title: "Test Book", status: "ACTIVE", outcomes: [] },
+      },
+    ]);
+  });
+
+  it("deletes a live resource by withdrawing it", async () => {
+    serveResources();
+    renderPage();
+    await openResources();
+
+    await click("Edit");
+    await userEvent.click(await screen.findByRole("button", { name: "Delete resource" }));
+    expect(screen.queryByText("Testing 101")).toBeNull();
+    await click("Save draft");
+
+    await waitFor(() => expect(calls).toEqual(["open", "save"]));
+    expect(saved!.changes).toMatchObject([
+      { contentId: "res-1", snapshot: { status: "WITHDRAWN", outcomes: ["Write a test"] } },
+    ]);
+  });
+
+  it("says checking links isn’t connected", async () => {
+    serveResources();
+    renderPage();
+    await openResources();
+
+    await click("Check links now");
+
+    expect(screen.getByText(/Checking links isn’t connected yet/)).toBeTruthy();
+  });
+});
