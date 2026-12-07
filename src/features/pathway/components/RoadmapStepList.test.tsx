@@ -50,7 +50,7 @@ describe("RoadmapStepList", () => {
 
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByText("Up next")).toBeNull();
-    expect(screen.queryByText("Your starting point")).toBeNull();
+    expect(screen.queryByText("Suggested starting point")).toBeNull();
     expect(screen.queryByText(/\(done\)/)).toBeNull();
   });
 });

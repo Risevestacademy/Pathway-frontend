@@ -105,7 +105,7 @@ function ResultSummary({
         </dl>
         <div className="h-px bg-grey-100" />
         <div className="flex flex-wrap items-center gap-2 px-6 text-sm leading-5 text-grey-600">
-          <span>Your starting point</span>
+          <span>Suggested starting point</span>
           <Tag tone="brand" className="font-medium">
             {startStep ? `Step ${startStep.order} · ${startStep.title}` : "From the beginning"}
           </Tag>

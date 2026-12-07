@@ -5,6 +5,7 @@ import { BackLinkTo } from "../skillCheck/components/BackLink";
 import { TasksScreen } from "./TasksScreen";
 import { usePathwayTasks } from "./usePathwayTasks";
 import { usePageTitle } from "@/lib/a11y/usePageTitle";
+import { PathwayUnavailable } from "../pathwayRoadmap/components/PathwayUnavailable";
 
 /** A career's practice tasks, with their own loading, error and empty states. */
 export function TasksPage({ careerId }: { careerId: string }) {
@@ -45,13 +46,7 @@ export function TasksPage({ careerId }: { careerId: string }) {
           }
         />
       )}
-      {state.kind === "unavailable" && (
-        <StateMessage
-          kind="empty"
-          title="Roadmap coming soon"
-          body="We’re still putting together the roadmap for this career."
-        />
-      )}
+      {state.kind === "unavailable" && <PathwayUnavailable careerId={careerId} />}
     </div>
   );
 }

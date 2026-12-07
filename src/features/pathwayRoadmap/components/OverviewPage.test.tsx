@@ -6,6 +6,10 @@ import { OverviewPage } from "./OverviewPage";
 const usePathwayOverview = vi.fn();
 const roadmapViewed = vi.fn();
 
+// Reads the saved pathways to spot a retired career; tested in PathwayUnavailable.test.tsx.
+vi.mock("./PathwayUnavailable", () => ({
+  PathwayUnavailable: () => <p>Roadmap coming soon</p>,
+}));
 vi.mock("../../../lib/monitoring/events", () => ({
   analytics: { trackFeature: { roadmapViewed: (...args: unknown[]) => roadmapViewed(...args) } },
 }));

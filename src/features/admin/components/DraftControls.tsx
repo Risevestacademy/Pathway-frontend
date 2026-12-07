@@ -50,7 +50,7 @@ export function DiscardDraftButton({
         description={
           createdCareer
             ? "This draft created the career, so discarding it deletes the career too. It can’t be undone."
-            : "Your saved and unsaved changes to the details and skills are lost, and the live version stays as it is. It can’t be undone."
+            : "Your saved and unsaved changes to the details, skills, resources and sources are lost, and the live version stays as it is. It can’t be undone."
         }
       >
         {discard.isError && (
@@ -89,8 +89,8 @@ export function StaleDraftBanner({ sessionId }: { sessionId: string }) {
         </Button>
       }
     >
-      You can’t submit until you update. Updating doesn’t merge: your draft’s details and skills
-      would replace the newer ones, so check them before you submit.
+      You can’t submit until you update. Updating doesn’t merge: your draft’s changes would replace
+      the newer ones, so check them before you submit.
       {rebase.isError && <span role="alert"> {rebase.error.message}</span>}
     </Banner>
   );

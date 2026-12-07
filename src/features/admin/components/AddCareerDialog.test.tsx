@@ -120,7 +120,8 @@ describe("AddCareerDialog", () => {
 
     const field = screen.getByLabelText(/What they do/) as HTMLTextAreaElement;
     expect(field.getAttribute("aria-invalid")).toBe("true");
-    expect(field.closest("label")?.textContent).toContain("Say what people in this role do.");
+    const message = document.getElementById(field.getAttribute("aria-describedby") ?? "");
+    expect(message?.textContent).toContain("Say what people in this role do.");
   });
 
   it("stops following the name once the slug is edited", async () => {

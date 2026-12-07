@@ -121,4 +121,8 @@ export interface AdminCareerView {
   version: number;
   /** The live career as an edit session snapshots it. */
   snapshot: import("./careerBasics").CareerSnapshot;
+  /** Every resource the steps link to, withdrawn ones included. */
+  resources: import("./careerContent").CareerResource[];
+  /** The sources behind the outlook figures. */
+  sources: import("./careerContent").CareerSource[];
 }

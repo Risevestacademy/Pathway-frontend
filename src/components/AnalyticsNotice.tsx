@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { updateAnalyticsEnabled } from "../lib/api/users.api";
 import { useAuthStore } from "../lib/stores/authStore";
 import { analyticsOptions } from "../lib/monitoring/analyticsConfig";
@@ -6,6 +6,7 @@ import { initAnalytics } from "../lib/monitoring/events";
 import {
   getAnalyticsConsent,
   setAnalyticsConsent,
+  subscribeAnalyticsConsent,
 } from "../lib/monitoring/analyticsConsent";
 
 /** Best effort: a failed save is retried at the next sign-in, while the browser keeps the choice. */
@@ -18,7 +19,11 @@ async function saveToAccount(enabled: boolean): Promise<void> {
 }
 
 export function AnalyticsNotice() {
-  const [answered, setAnswered] = useState(() => getAnalyticsConsent() !== null);
+  // A choice made anywhere, e.g. in Settings, hides the notice straight away.
+  const consent = useSyncExternalStore(subscribeAnalyticsConsent, getAnalyticsConsent, () => null);
+  // Still hides it when the browser blocks storage and the choice can't be read back.
+  const [answeredHere, setAnswered] = useState(false);
+  const answered = answeredHere || consent !== null;
 
   const userId = useAuthStore((state) => state.user?.id ?? null);
   // A decline saved on the account from another device answers the question.
