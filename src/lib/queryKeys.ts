@@ -1,6 +1,7 @@
 import type { SessionContentType } from "../features/admin/adminSessions.types";
 import type { FetchCareersParams } from "../features/careerDetail/career.types";
 import type { FetchInvitesParams } from "./api/adminInvites.api";
+import type { FetchAdminOpportunitiesParams } from "./api/adminOpportunities.api";
 import type { FetchOpportunitiesParams } from "@/features/opportunities/opportunities.type";
 
 /**
@@ -84,6 +85,14 @@ export const queryKeys = {
       list: ["admin", "careers", "list"] as const,
       detail: (careerId: string) =>
         ["admin", "careers", "detail", careerId] as const,
+    },
+    opportunities: {
+      all: ["admin", "opportunities"] as const,
+      lists: ["admin", "opportunities", "list"] as const,
+      list: (params: FetchAdminOpportunitiesParams) =>
+        ["admin", "opportunities", "list", params] as const,
+      /** One listing as the editor knows it (see OpportunityRecord). */
+      detail: (id: string) => ["admin", "opportunities", "detail", id] as const,
     },
     /** Edit sessions (drafts of content), not sign-in sessions. */
     sessions: {
