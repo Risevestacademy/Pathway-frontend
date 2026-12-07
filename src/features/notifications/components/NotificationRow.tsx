@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import { Link } from "@tanstack/react-router";
 import { NOTIFICATION_ICONS } from "../notificationIcons";
 import type { AppNotification } from "../notifications.types";
 import { formatRelativeTime } from "../notifications.utils";
@@ -24,11 +25,14 @@ export function NotificationRow({
   notification,
   now,
   onMarkRead,
+  onOpenLink,
 }: {
   notification: AppNotification;
   now?: Date;
   /** Offered on unread rows when given. */
   onMarkRead?: (id: string) => void;
+  /** Called when the row's link is followed, e.g. so the bell's panel can close. */
+  onOpenLink?: () => void;
 }) {
   const icon = NOTIFICATION_ICONS[notification.kind];
 
@@ -49,6 +53,19 @@ export function NotificationRow({
         <p className="text-base font-medium text-ink">{notification.title}</p>
         <p className="text-sm text-ink-muted">{notification.body}</p>
         <p className="text-xs text-ink-subtle">{formatRelativeTime(notification.createdAt, now)}</p>
+        {notification.careerId && (
+          <Link
+            to="/my-pathway/$careerId/overview"
+            params={{ careerId: notification.careerId }}
+            onClick={() => {
+              if (!notification.read) onMarkRead?.(notification.id);
+              onOpenLink?.();
+            }}
+            className="focus-ring mt-1 w-fit rounded py-0.5 text-sm font-medium text-brand-700 underline underline-offset-2"
+          >
+            View roadmap<span className="sr-only">: {notification.title}</span>
+          </Link>
+        )}
         {onMarkRead && !notification.read && (
           <MarkReadButton title={notification.title} onClick={() => onMarkRead(notification.id)} />
         )}

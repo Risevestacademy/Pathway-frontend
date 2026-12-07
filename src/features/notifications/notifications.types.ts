@@ -18,6 +18,8 @@ export interface AppNotification {
   /** ISO timestamp of when it was sent. */
   createdAt: string;
   read: boolean;
+  /** For a roadmap update: the career whose My Pathway it opens. */
+  careerId?: string | null;
 }
 
 export interface NotificationGroup {

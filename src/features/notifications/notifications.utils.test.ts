@@ -119,7 +119,19 @@ describe("toAppNotification", () => {
       body: "Open it to read the reply.",
       createdAt: "2026-11-18T11:20:00.000Z",
       read: false,
+      careerId: null,
     });
+  });
+
+  it("keeps the career of a roadmap update, so it can open that career's My Pathway", () => {
+    const roadmap = toAppNotification({
+      ...dto,
+      type: "ROADMAP_UPDATED",
+      category: "ROADMAP_UPDATES",
+      metadata: { careerId: "career-1" },
+    });
+    expect(roadmap.kind).toBe("ROADMAP_UPDATED");
+    expect(roadmap.careerId).toBe("career-1");
   });
 
   it("gives a resolved report the feedback icon too", () => {

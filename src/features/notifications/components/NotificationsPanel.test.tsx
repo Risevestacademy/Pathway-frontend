@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import inactivityIcon from "../../../assets/images/notifications/inactivity.png";
 import type { AppNotification } from "../notifications.types";
 import { NotificationsPanel } from "./NotificationsPanel";
+import { renderWithRouter } from "../../../test/renderWithRouter";
 
 afterEach(cleanup);
 
@@ -20,6 +21,31 @@ const item = (overrides: Partial<AppNotification> = {}): AppNotification => ({
 });
 
 describe("NotificationsPanel", () => {
+  it("links a roadmap update to that career's My Pathway, marking it read and closing the panel", async () => {
+    const onMarkRead = vi.fn();
+    const onOpenLink = vi.fn();
+    await renderWithRouter(() => (
+      <NotificationsPanel
+        notifications={[item({ kind: "ROADMAP_UPDATED", title: "Frontend Engineer roadmap updated", careerId: "career-1" })]}
+        onMarkAllRead={vi.fn()}
+        onMarkRead={onMarkRead}
+        onOpenLink={onOpenLink}
+        now={NOW}
+      />
+    ));
+
+    const link = screen.getByRole("link", { name: "View roadmap: Frontend Engineer roadmap updated" });
+    expect(link.getAttribute("href")).toBe("/my-pathway/career-1/overview");
+    await userEvent.click(link);
+    expect(onMarkRead).toHaveBeenCalledWith("n1");
+    expect(onOpenLink).toHaveBeenCalled();
+  });
+
+  it("has no link for a notification that doesn't point anywhere", () => {
+    render(<NotificationsPanel notifications={[item()]} onMarkAllRead={vi.fn()} now={NOW} />);
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
   it("says everything is read when there are no notifications, and offers nothing to mark", () => {
     render(<NotificationsPanel notifications={[]} onMarkAllRead={vi.fn()} now={NOW} />);
 
