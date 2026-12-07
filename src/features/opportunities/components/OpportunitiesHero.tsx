@@ -57,7 +57,7 @@ export default function OpportunitiesHero({
       </div>
 
       <div className="max-w-162.5 w-full flex gap-3 items-center">
-        <div className="w-full px-6 rounded-[14px] border border-grey-100 bg-surface shadow-sm transition-colors has-[:focus-visible]:border-brand-500 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-brand-500/15 motion-reduce:transition-none">
+        <div className="w-full min-w-0 px-4 sm:px-6 rounded-[14px] border border-grey-100 bg-surface shadow-sm transition-colors has-[:focus-visible]:border-brand-500 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-brand-500/15 motion-reduce:transition-none">
           <form role="search" className="flex gap-2 items-center" onSubmit={(e) => e.preventDefault()}>
             <Search aria-hidden className="w-6 h-6 stroke-grey-400 stroke-grey-500" />
             <label htmlFor={searchId} className="sr-only">
@@ -70,7 +70,7 @@ export default function OpportunitiesHero({
               placeholder="Search openings..."
               onChange={handleSearch}
               value={search}
-              className="flex-1 py-4.5 outline-none bg-transparent text-base leading-5 text-grey-900 placeholder:text-grey-500"
+              className="min-w-0 flex-1 py-4.5 outline-none bg-transparent text-base leading-5 text-grey-900 placeholder:text-grey-500"
             />
           </form>
         </div>
@@ -81,7 +81,7 @@ export default function OpportunitiesHero({
           }}
           disabled
           aria-label="Filter"
-          className="flex gap-2 items-center text-base leading-6 py-4.5 px-6 rounded-[14px]"
+          className="flex gap-2 items-center text-base leading-6 shrink-0 py-4.5 px-4 md:px-6 rounded-[14px]"
         >
           {" "}
           <ListFilter className="w-4 h-4" />{" "}

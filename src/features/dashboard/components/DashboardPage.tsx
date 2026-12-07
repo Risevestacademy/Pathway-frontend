@@ -38,7 +38,7 @@ export function DashboardPage() {
     return (
       <div role="status" aria-label="Loading your dashboard" className="flex flex-col gap-6">
         <Skeleton className="h-10 w-72" />
-        <div className="grid gap-4 lg:grid-cols-[2fr_1fr_1fr]">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[2fr_1fr_1fr]">
           <Skeleton className="h-72 rounded-3xl" />
           <Skeleton className="h-72 rounded-3xl" />
           <Skeleton className="h-72 rounded-3xl" />
@@ -53,12 +53,12 @@ export function DashboardPage() {
       <h1 className="font-display text-4xl font-medium text-ink">
         {dashboardGreeting(greetingName(user), summary.hasActivePathway)}
       </h1>
-      <div className="grid gap-4 lg:grid-cols-[2fr_1fr_1fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[2fr_1fr_1fr]">
         <CurrentProgressCard summary={summary} />
         <StatCard title="Pathways" value={summary.pathwaysCount} art={pathwaysArt} tone="yellow" />
         <StatCard title="Steps Completed" value={summary.totalCompletedSteps} art={stepsArt} tone="pink" />
       </div>
-      <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.4fr]">
         <TodaysGoalsCard
           goals={dashboard.goals}
           weekStrip={dashboard.weekStrip}
