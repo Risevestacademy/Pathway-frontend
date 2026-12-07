@@ -313,8 +313,16 @@ export default function PrivacyPage() {
           </Section>
 
           <Section id="contact">
-            <p>Questions about this page or your data?</p>
-            <p className="font-medium text-ink">Contact: to be added.</p>
+            <p>Questions about this page or your data? Write to:</p>
+            <address className="mt-2 not-italic font-medium text-ink">
+              Talent Factory Africa (RC 8837461)
+              <br />
+              Attention: Data Protection Officer
+              <br />
+              358 Herbert Macaulay Way,
+              <br />
+              Yaba, Lagos, Nigeria
+            </address>
           </Section>
         </article>
       </div>

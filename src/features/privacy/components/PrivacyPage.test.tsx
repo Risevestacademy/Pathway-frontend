@@ -54,6 +54,9 @@ describe("/privacy", { timeout: 20_000 }, () => {
       const link = screen.getByRole("link", { name });
       expect(link.getAttribute("href")).toBe(`#${heading.id}`);
     }
-    expect(screen.getByText("Contact: to be added.")).toBeTruthy();
+    const contact = screen.getByText(/Attention: Data Protection Officer/);
+    expect(contact.tagName).toBe("ADDRESS");
+    expect(contact.textContent).toContain("Talent Factory Africa (RC 8837461)");
+    expect(contact.textContent).toContain("Yaba, Lagos, Nigeria");
   });
 });
