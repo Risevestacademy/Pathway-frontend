@@ -137,6 +137,7 @@ export function StepDialog({
   stages,
   skills,
   resources,
+  hasNewTasks,
   onSave,
   onClose,
   onDelete,
@@ -146,6 +147,8 @@ export function StepDialog({
   stages: Stage[];
   skills: Option[];
   resources: Option[];
+  /** The draft adds tasks to this step. */
+  hasNewTasks: boolean;
   onSave: (step: RoadmapStep) => void;
   onClose: () => void;
   onDelete: () => void;
@@ -230,6 +233,11 @@ export function StepDialog({
           onChange={(resourceIds) => set({ resourceIds })}
           empty="Add resources on the Resources tab first."
         />
+        {!isNew && hasNewTasks && (
+          <p className="text-sm text-ink-muted">
+            Deleting this step also removes the new tasks you added to it.
+          </p>
+        )}
         <Actions
           submitLabel={isNew ? "Add step" : "Save step"}
           onClose={onClose}

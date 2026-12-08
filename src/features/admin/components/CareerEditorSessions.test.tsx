@@ -407,6 +407,33 @@ describe("CareerEditorPage tasks", () => {
     ]);
   });
 
+  it("takes a saved step’s new tasks with it when the step is deleted", async () => {
+    serveTasks();
+    server.use(
+      http.get("*/pathways/path-1/tasks", () =>
+        HttpResponse.json({
+          pathwayId: "path-1",
+          stages: [{ id: "stage-1", steps: [{ id: "step-2", tasks: [] }] }],
+        }),
+      ),
+    );
+    renderPage();
+    await openRoadmap();
+    await click("Tasks for step-2");
+    await userEvent.click(await screen.findByRole("button", { name: "Add task" }));
+    await paste("Task title", "Run them");
+    await paste("Goal", "A report.");
+    await userEvent.click(screen.getAllByRole("button", { name: "Add task" }).at(-1)!);
+
+    await click("Edit step-2");
+    expect(screen.getByText(/also removes the new tasks/)).toBeTruthy();
+    await click("Delete step");
+    await click("Save draft");
+
+    await waitFor(() => expect(calls).toEqual(["open", "save"]));
+    expect(saved!.changes).toMatchObject([{ contentType: "PATHWAY_STEP", contentId: "step-2" }]);
+  });
+
   it("keeps what the list leaves out when a task is edited", async () => {
     serveTasks();
     await openTasks();

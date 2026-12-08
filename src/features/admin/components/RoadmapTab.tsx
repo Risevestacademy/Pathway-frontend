@@ -12,6 +12,7 @@ import {
   type Stage,
 } from "../careerRoadmap";
 import type { TaskEdits } from "../careerTasks";
+import { isDeleted } from "../keyedEdits";
 import { NamedDialog, StepDialog } from "./RoadmapDialogs";
 import { StepTasks } from "./StepTasks";
 
@@ -311,6 +312,9 @@ export function RoadmapTab({
           stages={stages}
           skills={skills}
           resources={resources}
+          hasNewTasks={Object.values(tasks).some(
+            (task) => !isDeleted(task) && task.stepId === editing.step.id,
+          )}
           onClose={() => setEditing(null)}
           onSave={(step) => {
             onChange(withPathway({ ...roadmap, steps: upsert(steps, step) }, step.id));

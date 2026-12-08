@@ -342,9 +342,9 @@ function CareerEditor({
     touched();
   };
   const editRoadmap = (next: Roadmap) => {
-    // A removed new step takes its new tasks with it.
+    // A removed step takes its new tasks with it: they have nowhere to go.
     const gone = (roadmap?.steps ?? [])
-      .filter((s) => isTempId(s.id) && !next.steps.some((x) => x.id === s.id))
+      .filter((s) => !next.steps.some((x) => x.id === s.id))
       .map((s) => s.id);
     if (gone.length > 0) {
       setTaskEdits((current) =>
