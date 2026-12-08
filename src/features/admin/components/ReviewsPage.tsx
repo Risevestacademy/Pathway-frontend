@@ -4,8 +4,10 @@ import { Button, LinkButton } from "../../../components/ui/Button";
 import { StateMessage } from "../../../components/ui/StateMessage";
 import type { SessionContentType } from "../adminSessions.types";
 import { waitingLabel } from "../admin.workflow";
+import { useCurrentMember } from "../hooks/useCurrentMember";
 import { useReviewQueue } from "../hooks/useEditSessions";
 import { PageHeader } from "./AdminLayout";
+import { ReadyToPublish } from "./ReadyToPublish";
 
 const CONTENT_TYPE_LABEL: Record<SessionContentType, string> = {
   CAREER: "Career",
@@ -32,6 +34,7 @@ export function ReviewsPage() {
     isFetchingNextPage,
     refetch,
   } = useReviewQueue();
+  const { canPublish } = useCurrentMember();
 
   const retry = (action: () => unknown) => (
     <Button isPrimary={false} disabled={isFetching} onClick={() => void action()}>
@@ -137,6 +140,8 @@ export function ReviewsPage() {
           Only admins can approve their own changes. Only reviewers, publishers and admins can approve.
         </p>
       </section>
+
+      {canPublish && <ReadyToPublish />}
     </main>
   );
 }

@@ -71,6 +71,17 @@ export function useReviewQueue({ enabled = true }: { enabled?: boolean } = {}) {
   });
 }
 
+/** Sessions approved and not yet published, oldest approval first. Publishers and above. */
+export function useApprovedQueue() {
+  return useInfiniteQuery({
+    queryKey: queryKeys.admin.sessions.approvedQueue,
+    queryFn: ({ pageParam }) => fetchApprovedSessions({ cursor: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
+    select: ({ pages }) => pages.flatMap((page) => page.sessions),
+  });
+}
+
 /** The oldest approved session for this content, reading pages until it turns up. */
 async function findApprovedSession(contextId: string) {
   let cursor: string | undefined;

@@ -102,6 +102,7 @@ export const queryKeys = {
       all: ["admin", "sessions"] as const,
       reviewQueue: ["admin", "sessions", "in-review"] as const,
       approved: (contextId: string) => ["admin", "sessions", "approved", contextId] as const,
+      approvedQueue: ["admin", "sessions", "approved-queue"] as const,
       openDrafts: ["admin", "sessions", "open-draft"] as const,
       openDraft: (contextType: SessionContentType, contextId: string) =>
         ["admin", "sessions", "open-draft", contextType, contextId] as const,
