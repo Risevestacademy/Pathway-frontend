@@ -189,6 +189,7 @@ export function CareerEditorPage({
       liveRoadmap={live.roadmap}
       liveStepCount={career.data?.roadmap.steps.length ?? 0}
       draftSessionId={draft.sessionId}
+      savedIds={draft.changes.map((c) => c.contentId)}
       createdCareer={draft.createdCareer}
       stale={draft.stale}
       reloadLive={async () => {
@@ -233,6 +234,7 @@ function CareerEditor({
   liveRoadmap,
   liveStepCount,
   draftSessionId,
+  savedIds,
   createdCareer,
   stale,
   reloadLive,
@@ -255,6 +257,8 @@ function CareerEditor({
   initialOutlook: OutlookEdits;
   liveOutlook: OutlookRow[];
   draftSessionId: string | undefined;
+  /** The id of everything saved in the draft, including what has since been removed here. */
+  savedIds: string[];
   createdCareer: boolean;
   stale: boolean;
   /** Starts the form over from the live career, e.g. once its draft is gone. */
@@ -319,7 +323,9 @@ function CareerEditor({
       : contentType === "SOURCE"
         ? (content.sources[id] ?? sources.find((s) => s.id === id)?.live)?.name
         : undefined;
+  // Temporary ids are shared across a session, so a saved one is never given out again.
   const tempIds = [
+    ...savedIds,
     ...Object.keys(content.resources),
     ...Object.keys(taskEdits),
     ...Object.keys(outlookEdits),

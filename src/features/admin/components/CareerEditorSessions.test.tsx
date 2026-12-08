@@ -274,6 +274,52 @@ describe("CareerEditorPage roadmap", () => {
     ]);
   });
 
+  it("doesn’t reuse a temporary id the saved draft holds", async () => {
+    serveRoadmap();
+    server.use(
+      http.get("*/admin/sessions", () => HttpResponse.json({ data: session() })),
+      http.get("*/admin/sessions/ses-1/snapshots", () =>
+        HttpResponse.json({
+          snapshots: [
+            {
+              contentType: "PATHWAY_STEP",
+              contentId: "new-1",
+              snapshot: {
+                schemaVersion: 1,
+                id: "new-1",
+                pathwayId: "path-1",
+                stageId: "stage-1",
+                order: 3,
+                title: "Automate",
+                description: null,
+                learningObjective: "Write a script.",
+                prerequisites: null,
+                expectedActivity: "Automate one test.",
+                skillIds: [],
+                resourceIds: [],
+              },
+            },
+          ],
+        }),
+      ),
+    );
+    renderPage();
+    await openRoadmap();
+    await click("Edit Automate");
+    await click("Delete step");
+
+    await userEvent.click(screen.getByRole("tab", { name: "Outlook" }));
+    await click("Add figures");
+    await paste("Where", "United States");
+    await paste("Period", "May 2024");
+    await paste("Median", "90000");
+    await userEvent.click(screen.getAllByRole("button", { name: "Add figures" }).at(-1)!);
+    await click("Save draft");
+
+    await waitFor(() => expect(calls).toContain("save"));
+    expect(saved!.changes).toMatchObject([{ contentType: "OUTLOOK", contentId: "new-2" }]);
+  });
+
   it("won’t delete a stage that still has steps", async () => {
     serveRoadmap();
     renderPage();
