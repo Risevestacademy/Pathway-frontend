@@ -23,8 +23,7 @@ import { CatalogueEmptyState } from "./CatalogueEmptyState";
 import { CatalogueTabs } from "./CatalogueTabs";
 import { DiscoverHero } from "./DiscoverHero";
 import { FilterSelect } from "./FilterSelect";
-import { PathwayCard } from "./PathwayCard";
-import { useCareerDetails } from "@/features/explore/hooks/useCareerDetails";
+import { LazyPathwayCard } from "./LazyPathwayCard";
 import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 const route = getRouteApi("/careers/");
@@ -199,9 +198,6 @@ function RecommendationReason({
 }
 
 function CareerGrid({ careers }: { careers: CareerListItem[] }) {
-  // The list has no skills; each career's own read does.
-  const details = useCareerDetails(careers.map((c) => c.id));
-
   return (
     <>
       <p className="sr-only" aria-live="polite">
@@ -210,7 +206,7 @@ function CareerGrid({ careers }: { careers: CareerListItem[] }) {
       <ul className={grid}>
         {careers.map((c) => (
           <li key={c.id}>
-            <PathwayCard career={c} detail={details.get(c.id)} />
+            <LazyPathwayCard career={c} />
           </li>
         ))}
       </ul>

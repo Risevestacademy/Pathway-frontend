@@ -4,9 +4,8 @@ import { Button, LinkButton } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StateMessage } from "@/components/ui/StateMessage";
 import CareerFrame from "@/features/careerDetail/components/CareerFrame";
-import { PathwayCard } from "@/features/catalog/components/PathwayCard";
+import { LazyPathwayCard } from "@/features/catalog/components/LazyPathwayCard";
 import ExploreTabs from "@/features/explore/components/ExploreTabs";
-import { useCareerDetails } from "@/features/explore/hooks/useCareerDetails";
 import { usePageTitle } from "@/lib/a11y/usePageTitle";
 import { useSavedCareers } from "../hooks/useSavedCareers";
 
@@ -15,8 +14,6 @@ export default function SavedCareersPage() {
   usePageTitle("Saved careers");
   const { query } = useSavedCareers();
   const careers = query.data ?? [];
-  // The list has no field or skills; each career's own read does.
-  const details = useCareerDetails(careers.filter((c) => !c.isRetired).map((c) => c.id));
 
   return (
     <CareerFrame>
@@ -52,9 +49,8 @@ export default function SavedCareersPage() {
           <ul className={grid}>
             {careers.map((career) => (
               <li key={career.id}>
-                <PathwayCard
+                <LazyPathwayCard
                   career={career}
-                  detail={details.get(career.id)}
                   isRetired={career.isRetired}
                   isActivePathway={career.isActivePathway}
                 />
