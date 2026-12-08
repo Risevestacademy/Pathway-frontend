@@ -448,9 +448,11 @@ describe("CareerEditorPage tasks", () => {
     expect(saved!.changes).toMatchObject([
       {
         contentId: "task-1",
-        snapshot: { order: 1, whatToMake: ["A doc"], hints: ["Start small."] },
+        snapshot: { whatToMake: ["A doc"], hints: ["Start small."] },
       },
     ]);
+    // Its place in the list may not be its real order, which can't be changed.
+    expect(JSON.stringify(saved!.changes)).not.toContain('"order"');
   });
 });
 

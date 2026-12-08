@@ -16,16 +16,20 @@ const edits: TaskEdits = {
   "task-2": { deleted: true },
 };
 
+/** The fields without `order`, which an existing task keeps. */
+const unordered: Partial<typeof fields> = { ...fields };
+delete unordered.order;
+
 describe("task changes", () => {
   it("gives a new task its id and step, an update neither, and a delete only the flag", () => {
     expect(toTaskChanges(edits).map((c) => [c.contentType, c.contentId, c.snapshot])).toEqual([
       ["PATHWAY_STEP_TASK", "new-3", { schemaVersion: 1, id: "new-3", stepId: "new-2", ...fields }],
-      ["PATHWAY_STEP_TASK", "task-1", { schemaVersion: 1, ...fields }],
+      ["PATHWAY_STEP_TASK", "task-1", { schemaVersion: 1, ...unordered }],
       ["PATHWAY_STEP_TASK", "task-2", { schemaVersion: 1, id: "task-2", deleted: true }],
     ]);
   });
 
   it("reads a saved draft back", () => {
-    expect(draftedTasks(toTaskChanges(edits))).toEqual(edits);
+    expect(draftedTasks(toTaskChanges(edits))).toEqual({ ...edits, "task-1": unordered });
   });
 });
