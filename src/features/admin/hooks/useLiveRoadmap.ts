@@ -17,6 +17,8 @@ export function useLiveRoadmap(base: Roadmap | undefined) {
     enabled: Boolean(pathwayId),
     staleTime: 60 * 1000,
     refetchOnWindowFocus: false,
+    // The editor waits on this, and works without it apart from the Roadmap tab.
+    retry: false,
   });
 
   if (!base || !pathwayId) return { roadmap: base, isPending: false };
