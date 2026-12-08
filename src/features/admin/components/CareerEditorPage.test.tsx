@@ -275,6 +275,29 @@ describe("CareerEditorPage basics", () => {
     expect(await screen.findByText("Submitted for review")).toBeTruthy();
   });
 
+  it("won’t submit a draft career with no steps, even when its stages can’t be read", async () => {
+    serve();
+    const draftCareer = {
+      ...career,
+      status: "DRAFT",
+      pathway: { id: "path-1", title: "Roadmap", steps: [] },
+    };
+    server.use(
+      http.get("*/admin/careers", () =>
+        HttpResponse.json({ items: [draftCareer], total: 1, page: 1, limit: 100 }),
+      ),
+      http.get("*/admin/careers/career-1", () => HttpResponse.json(draftCareer)),
+      http.get("*/pathways/path-1", () => HttpResponse.json({}, { status: 404 })),
+    );
+    renderPage();
+
+    await userEvent.type(await title(), " II");
+    await userEvent.click(screen.getByRole("button", { name: "Submit changes for review" }));
+
+    expect(await screen.findByText(/Add at least one roadmap step/)).toBeTruthy();
+    expect(calls).toEqual(["open", "save"]);
+  });
+
   it("does not save fields the server would refuse", async () => {
     serve();
     renderPage();

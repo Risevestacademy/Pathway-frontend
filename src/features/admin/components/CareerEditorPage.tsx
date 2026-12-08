@@ -187,6 +187,7 @@ export function CareerEditorPage({
       initialOutlook={started?.outlook ?? {}}
       liveOutlook={career.data?.outlook ?? []}
       liveRoadmap={live.roadmap}
+      liveStepCount={career.data?.roadmap.steps.length ?? 0}
       draftSessionId={draft.sessionId}
       createdCareer={draft.createdCareer}
       stale={draft.stale}
@@ -230,6 +231,7 @@ function CareerEditor({
   initialOutlook,
   liveOutlook,
   liveRoadmap,
+  liveStepCount,
   draftSessionId,
   createdCareer,
   stale,
@@ -247,6 +249,8 @@ function CareerEditor({
   /** Missing when the live stages can't be read. */
   initialRoadmap: Roadmap | undefined;
   liveRoadmap: Roadmap | undefined;
+  /** From the admin read, which has the steps even when the stages can't be read. */
+  liveStepCount: number;
   initialTasks: TaskEdits;
   initialOutlook: OutlookEdits;
   liveOutlook: OutlookRow[];
@@ -457,7 +461,9 @@ function CareerEditor({
         setSavedOutlook(JSON.stringify(outlookEdits));
         setLastSavedAt(new Date().toISOString());
       }
-      if (submit && row.status === "draft" && roadmap && roadmap.steps.length === 0) {
+      // An unreadable roadmap can't be edited, so its live steps are all it has.
+      const stepCount = roadmap?.steps.length ?? liveStepCount;
+      if (submit && row.status === "draft" && stepCount === 0) {
         setProblems(["Add at least one roadmap step: a career can’t be published without one."]);
         return;
       }
