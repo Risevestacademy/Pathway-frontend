@@ -2,9 +2,12 @@ import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Button } from "../../../components/ui/Button";
 import { Dialog } from "../../../components/ui/Dialog";
+import { Skeleton } from "../../../components/ui/Skeleton";
 import { StateMessage } from "../../../components/ui/StateMessage";
 import { useAdminStore } from "../adminStore";
 import { useAdminCareers } from "../hooks/useAdminCareers";
+import { useCurrentMember } from "../hooks/useCurrentMember";
+import { useTeamMembers } from "../hooks/useTeamMembers";
 import {
   dayLabel,
   isLastAdmin,
@@ -47,7 +50,20 @@ function BackButton() {
 }
 
 export function MemberPage({ memberId }: { memberId: string }) {
-  const member = useAdminStore((s) => s.members.find((m) => m.id === memberId));
+  const { isAdmin } = useCurrentMember();
+  // The same list as the Team page, so everyone listed there can be opened.
+  const { members, isLoadingInvites } = useTeamMembers(isAdmin);
+  const member = members.find((m) => m.id === memberId);
+
+  if (!member && isLoadingInvites) {
+    return (
+      <main id="main-content" aria-busy className="flex flex-1 flex-col gap-6 px-page-mobile py-6 sm:px-page-tablet lg:p-8">
+        <BackButton />
+        <Skeleton className="h-16 w-1/2" />
+        <Skeleton className="h-64 w-full" />
+      </main>
+    );
+  }
 
   if (!member) {
     return (
@@ -123,12 +139,16 @@ function MemberEditor({ member }: { member: TeamMember }) {
           <Button isPrimary={false} onClick={goBack}>
             Cancel
           </Button>
-          <Button onClick={save}>Save changes</Button>
+          <Button disabled={member.serverManaged} onClick={save}>
+            Save changes
+          </Button>
         </div>
       </div>
 
       <Banner tone="info" title="Not connected yet">
-        Changes to this person are saved in this browser only.
+        {member.serverManaged
+          ? "This person’s roles come from the server, so they can’t be changed here yet, and they can’t be removed."
+          : "Changes to this person are saved in this browser only."}
       </Banner>
 
       {attempted && error && (
@@ -157,6 +177,7 @@ function MemberEditor({ member }: { member: TeamMember }) {
           >
             <Button
               className="self-start !border-danger-700 !bg-danger-600"
+              disabled={member.serverManaged}
               onClick={() => setRemoving(true)}
             >
               Remove {member.name}

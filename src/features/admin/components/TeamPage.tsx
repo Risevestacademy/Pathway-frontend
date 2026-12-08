@@ -168,8 +168,7 @@ function MembersTab({ canManage }: { canManage: boolean }) {
                       {m.lastActive ? dayLabel(m.lastActive) : "—"}
                     </td>
                     <td className="px-6 py-4 text-right">
-                      {/* Roles of people who joined by invite come from the server. */}
-                      {canManage && !m.serverManaged && (
+                      {canManage && (
                         <LinkButton
                           isPrimary={false}
                           to="/admin/team/$memberId"
