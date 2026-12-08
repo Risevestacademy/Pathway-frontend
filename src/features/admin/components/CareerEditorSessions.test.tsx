@@ -245,6 +245,35 @@ describe("CareerEditorPage roadmap", () => {
     ]);
   });
 
+  it("links a step to a resource added in the same draft", async () => {
+    serveRoadmap();
+    renderPage();
+    await screen.findByLabelText("Career title");
+    await userEvent.click(screen.getByRole("tab", { name: "Resources" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Add resource" }));
+    await paste("Title", "Scripting basics");
+    await paste("Provider", "Example");
+    await paste("Link", "https://example.com/scripting");
+    await paste("Why this resource", "Gets you started.");
+    await userEvent.type(screen.getByLabelText("Link last checked"), "2025-06-01");
+    await click("Apply changes");
+
+    await userEvent.click(screen.getByRole("tab", { name: "Roadmap" }));
+    await click("Add step");
+    await paste("Step title", "Automate");
+    await paste("Learning objective", "Write a script.");
+    await paste("Expected activity", "Automate one test.");
+    await userEvent.click(screen.getByLabelText("Scripting basics"));
+    await userEvent.click(screen.getAllByRole("button", { name: "Add step" }).at(-1)!);
+    await click("Save draft");
+
+    await waitFor(() => expect(calls).toEqual(["open", "save"]));
+    expect(saved!.changes).toMatchObject([
+      { contentType: "RESOURCE", contentId: "new-1", snapshot: { id: "new-1" } },
+      { contentType: "PATHWAY_STEP", contentId: "new-2", snapshot: { resourceIds: ["new-1"] } },
+    ]);
+  });
+
   it("won’t delete a stage that still has steps", async () => {
     serveRoadmap();
     renderPage();

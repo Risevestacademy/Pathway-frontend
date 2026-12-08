@@ -23,6 +23,7 @@ import {
 import {
   describeRefusal,
   describeWarnings,
+  emptyResource,
   sameSnapshot,
   toContentChanges,
   withPublicDetails,
@@ -296,7 +297,15 @@ function CareerEditor({
   const shownErrors = attempted ? errors : {};
   const skillName = (id: string) =>
     catalogue.data?.find((s) => s.id === id)?.name ?? "Unknown skill";
-  const resourceOptions = resources
+  const addedResources: CareerResource[] = Object.keys(content.resources)
+    .filter(isTempId)
+    .map((id) => ({
+      id,
+      stepTitles: roadmap?.steps.filter((s) => s.resourceIds.includes(id)).map((s) => s.title) ?? [],
+      live: emptyResource(),
+    }));
+  const allResources = [...resources, ...addedResources];
+  const resourceOptions = allResources
     .map((r) => ({ id: r.id, ...(content.resources[r.id] ?? r.live) }))
     .filter((r) => r.status !== "WITHDRAWN")
     .map((r) => ({ id: r.id, name: r.title }));
@@ -307,6 +316,7 @@ function CareerEditor({
         ? (content.sources[id] ?? sources.find((s) => s.id === id)?.live)?.name
         : undefined;
   const tempIds = [
+    ...Object.keys(content.resources),
     ...Object.keys(taskEdits),
     ...Object.keys(outlookEdits),
     ...(roadmap?.pathway ? [roadmap.pathway.id] : []),
@@ -347,6 +357,20 @@ function CareerEditor({
   const editResource = (id: string, next: ResourceSnapshot | undefined) => {
     const live = resources.find((r) => r.id === id)?.live;
     setContent((current) => ({ ...current, resources: withEdit(current.resources, id, next, live) }));
+    // A deleted new resource can't stay attached to a step.
+    if (!next && isTempId(id)) {
+      setRoadmap(
+        (current) =>
+          current && {
+            ...current,
+            steps: current.steps.map((s) =>
+              s.resourceIds.includes(id)
+                ? { ...s, resourceIds: s.resourceIds.filter((r) => r !== id) }
+                : s,
+            ),
+          },
+      );
+    }
     touched();
   };
   const editSource = (id: string, next: SourceSnapshot | undefined) => {
@@ -698,9 +722,10 @@ function CareerEditor({
           (basics ? (
             <ResourcesTab
               careerName={title}
-              resources={resources}
+              resources={allResources}
               edits={content.resources}
               loading={resourcesLoading}
+              nextId={nextTempId(tempIds)}
               onEdit={editResource}
               onUndo={(id) => editResource(id, undefined)}
             />

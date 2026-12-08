@@ -464,7 +464,6 @@ describe("CareerEditorPage resources", () => {
     expect(screen.queryByText(/included when you submit changes for review/)).toBeNull();
     await userEvent.click(screen.getByRole("tab", { name: "Resources" }));
     expect(screen.queryByText("Not sent for review yet")).toBeNull();
-    expect(screen.queryByRole("button", { name: /Add resource/ })).toBeNull();
   });
 
   it("saves an edited resource as a RESOURCE change, keeping its reason", async () => {
@@ -512,6 +511,20 @@ describe("CareerEditorPage resources", () => {
     await click("Save draft");
 
     await waitFor(() => expect(sentOf("RESOURCE")?.snapshot.status).toBe("WITHDRAWN"));
+  });
+
+  it("deletes a live resource by withdrawing it", async () => {
+    serve();
+    renderPage();
+    await openResource();
+
+    await click("Delete resource");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await click("Save draft");
+
+    await waitFor(() => expect(sentOf("RESOURCE")?.snapshot.status).toBe("WITHDRAWN"));
+    await userEvent.click(screen.getByRole("button", { name: "Edit Intro to testing" }));
+    expect(screen.queryByRole("button", { name: "Delete resource" })).toBeNull();
   });
 
   it("needs a currency with a certification cost", async () => {
@@ -637,7 +650,79 @@ describe("CareerEditorPage resources", () => {
   });
 });
 
+const addResource = async () => {
+  await title();
+  await userEvent.click(screen.getByRole("tab", { name: "Resources" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Add resource" }));
+  const dialog = await screen.findByRole("dialog");
+  // Pasted: typing every key makes the test slow enough to time out.
+  const type = async (label: string, value: string) => {
+    await userEvent.click(within(dialog).getByLabelText(label));
+    await userEvent.paste(value);
+  };
+  await type("Title", "Testing in practice");
+  await type("Provider", "Example");
+  await type("Link", "https://example.com/practice");
+  await type("Why this resource", "Hands-on work.");
+  fireEvent.change(within(dialog).getByLabelText("Link last checked"), {
+    target: { value: "2025-06-01" },
+  });
+  await click("Apply changes");
+};
+
+describe("CareerEditorPage adding a resource", () => {
+  it("saves it as a RESOURCE change under a temporary id", async () => {
+    serve();
+    renderPage();
+    await addResource();
+
+    expect(screen.getByText("Testing in practice")).toBeTruthy();
+    expect(screen.getByText("New")).toBeTruthy();
+    await click("Save draft");
+
+    await waitFor(() => expect(calls).toEqual(["open", "save"]));
+    expect(sentOf("RESOURCE")).toMatchObject({
+      contentId: "new-1",
+      snapshot: {
+        schemaVersion: 1,
+        id: "new-1",
+        title: "Testing in practice",
+        url: "https://example.com/practice",
+        status: "ACTIVE",
+        lastCheckedDate: "2025-06-01T00:00:00.000Z",
+        curationRationale: "Hands-on work.",
+      },
+    });
+  });
+
+  it("can be deleted again before it is submitted", async () => {
+    serve();
+    renderPage();
+    await addResource();
+
+    await click("Edit Testing in practice");
+    await click("Delete resource");
+
+    expect(screen.queryByText("Testing in practice")).toBeNull();
+    expect(screen.queryByText("Unsaved changes")).toBeNull();
+  });
+});
+
 describe("CareerEditorPage sources", () => {
+  it("marks every source with a link as checked today", async () => {
+    serve();
+    renderPage();
+    await title();
+    await userEvent.click(screen.getByRole("tab", { name: "Sources" }));
+
+    await click("Mark all as checked");
+    await click("Save draft");
+
+    await waitFor(() => expect(calls).toEqual(["open", "save"]));
+    const today = new Date().toISOString().slice(0, 10);
+    expect(sentOf("SOURCE")?.snapshot.lastCheckedAt).toMatch(new RegExp(`^${today}T`));
+  });
+
   it("saves an edited source as a SOURCE change", async () => {
     serve();
     renderPage();

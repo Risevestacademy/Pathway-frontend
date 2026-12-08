@@ -2,9 +2,8 @@
  * A career's resources and sources as edit sessions change them: one RESOURCE
  * or SOURCE revision per changed row, saved with the career's draft.
  *
- * The server can only update resources and sources that already exist (an
- * unknown id is a RESOURCE_NOT_FOUND or SOURCE_NOT_FOUND blocker), so nothing
- * here creates one.
+ * A new resource is sent under a temporary "new-<n>" id, as the API docs
+ * describe. Sources can only be updated.
  *
  * A snapshot field left out keeps its live value. GET /admin/careers/{id} doesn't
  * return every resource field, so the ones it can't show stay out of a snapshot
@@ -18,6 +17,7 @@ import type {
   SessionContentType,
 } from "./adminSessions.types";
 import type { CareerPathwayDto } from "../../lib/api/pathways.api";
+import { isTempId } from "./careerRoadmap";
 
 export type ResourceKind = "COURSE" | "CERTIFICATION" | "ARTICLE" | "VIDEO" | "BOOK";
 export type ResourceCostStatus = "FREE" | "PAID" | "UNKNOWN";
@@ -85,6 +85,26 @@ export interface CareerSource {
   /** What the career's outlook figures use it for, e.g. "Salary, Nigeria". */
   usedFor: string[];
   live: SourceSnapshot;
+}
+
+/** What the form for a new resource starts from. */
+export function emptyResource(): ResourceSnapshot {
+  return {
+    schemaVersion: 1,
+    title: "",
+    url: "",
+    type: "COURSE",
+    provider: "",
+    costStatus: "FREE",
+    status: "ACTIVE",
+    lastCheckedDate: "",
+    curationRationale: "",
+    description: null,
+    certificationCost: null,
+    certificationCurrency: null,
+    estimatedWeeks: null,
+    outcomes: [],
+  };
 }
 
 /** Every resource the career's steps link to, withdrawn ones included, each once. */
@@ -196,7 +216,11 @@ export function toContentChanges(
   const change = (contentType: SessionContentType) => ([contentId, snapshot]: [string, object]) => ({
     contentType,
     contentId,
-    snapshot: snapshot as Record<string, unknown>,
+    // A new row's snapshot must carry the same temporary id as the change.
+    snapshot: { ...snapshot, ...(isTempId(contentId) && { id: contentId }) } as Record<
+      string,
+      unknown
+    >,
   });
   return [
     ...Object.entries(resources).map(change("RESOURCE")),
