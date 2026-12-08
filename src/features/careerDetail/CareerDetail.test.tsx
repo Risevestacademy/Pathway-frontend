@@ -53,6 +53,13 @@ describe("Career detail", () => {
     );
   });
 
+  it("says how people get into the career", async () => {
+    await renderAt(`/careers/${FRONTEND}`);
+
+    const entry = await screen.findByRole("region", { name: "How people get into it" });
+    expect(within(entry).getByText("Key skills")).toBeTruthy();
+  });
+
   it("keeps the skill gap check on the overview", async () => {
     await renderAt(`/careers/${FRONTEND}`);
 

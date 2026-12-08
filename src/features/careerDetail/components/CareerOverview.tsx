@@ -34,6 +34,22 @@ export default function CareerOverview({ career }: { career: Career }) {
         )}
       </div>
 
+      {career.entryConsiderations.length > 0 && (
+        <section aria-labelledby="entry-title" className={card}>
+          <h2 id="entry-title" className={heading}>
+            How people get into it
+          </h2>
+          <dl className="mt-4 grid gap-3">
+            {career.entryConsiderations.map((item) => (
+              <div key={item.label} className="rounded-2xl border border-grey-100 p-4">
+                <dt className="text-sm font-semibold text-ink">{item.label}</dt>
+                <dd className="mt-1 text-sm text-grey-600">{item.detail}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+
       {career.tags.length > 0 && (
         <section aria-labelledby="skills-title" className={card}>
           <h2 id="skills-title" className={heading}>
