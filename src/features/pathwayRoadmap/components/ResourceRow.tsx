@@ -20,7 +20,7 @@ export function ResourceRow({
   onToggle: () => void;
 }) {
   return (
-    <div className="flex items-center gap-4 px-6 py-5">
+    <div className="flex flex-wrap items-center gap-4 px-4 py-5 sm:flex-nowrap sm:px-6">
       <input
         type="checkbox"
         checked={ticked}
@@ -45,15 +45,18 @@ export function ResourceRow({
 
       {unsaved && <Badge tone="warning">Not saved</Badge>}
 
-      <LinkButton
-        to="/my-pathway/$careerId/resources/$resourceId"
-        params={{ careerId, resourceId: resource.id }}
-        isPrimary={false}
-        className="shrink-0"
-      >
-        View details
-        <span className="sr-only">: {resource.title}</span>
-      </LinkButton>
+      {/* Its own line on phones, so the title keeps the row's width. */}
+      <div className="basis-full pl-10 sm:basis-auto sm:pl-0">
+        <LinkButton
+          to="/my-pathway/$careerId/resources/$resourceId"
+          params={{ careerId, resourceId: resource.id }}
+          isPrimary={false}
+          className="shrink-0"
+        >
+          View details
+          <span className="sr-only">: {resource.title}</span>
+        </LinkButton>
+      </div>
     </div>
   );
 }

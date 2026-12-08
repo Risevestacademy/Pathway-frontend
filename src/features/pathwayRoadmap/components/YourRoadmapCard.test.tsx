@@ -3,7 +3,19 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { YourRoadmapCard, type RoadmapStepRow } from "./YourRoadmapCard";
 
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ children, to }: { children: React.ReactNode; to: string }) => <a href={to}>{children}</a>,
+  Link: ({
+    children,
+    to,
+    params,
+    search,
+  }: {
+    children: React.ReactNode;
+    to: string;
+    params: { careerId: string };
+    search?: { step?: string };
+  }) => (
+    <a href={`${to.replace("$careerId", params.careerId)}?step=${search?.step}`}>{children}</a>
+  ),
 }));
 
 afterEach(cleanup);
@@ -74,11 +86,11 @@ describe("YourRoadmapCard", () => {
     }
   });
 
-  it("opens a step from its title", () => {
+  it("opens this career's resources on the step, from its title", () => {
     card();
 
     const link = screen.getByRole("link", { name: /Foundations/ });
-    expect(link.getAttribute("href")).toBe("/careers/$careerId/roadmap/$stepId");
+    expect(link.getAttribute("href")).toBe("/my-pathway/career-1/resources?step=s1");
   });
 
   it("says so when the pathway has no steps", () => {

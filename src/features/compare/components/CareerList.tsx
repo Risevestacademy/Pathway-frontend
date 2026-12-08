@@ -48,7 +48,7 @@ export default function CareerList({
         />
       ) : isPending ? (
         <div role="status" aria-label="Loading careers">
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }, (_, i) => (
               <li key={i}>
                 <CompareCareerCardSkeleton />
@@ -83,7 +83,7 @@ export default function CareerList({
             isRefreshing && "pointer-events-none opacity-60",
           )}
         >
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {shown.map((career) => (
               <li key={career.id}>
                 <CompareCareerCard

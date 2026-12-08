@@ -41,7 +41,7 @@ function Unavailable({ text }: { text: string }) {
   );
 }
 
-function SalaryCard({ median, range }: { median: SalaryMedianStat; range: SalaryRangeStat | undefined }) {
+export function SalaryCard({ median, range }: { median: SalaryMedianStat; range: SalaryRangeStat | undefined }) {
   const basis = payBasisLabel(median.basis);
   const experience = experienceLabel(median.experienceLevel);
   const isEntry = median.experienceLevel === "entry-level";
@@ -82,7 +82,7 @@ function SalaryCard({ median, range }: { median: SalaryMedianStat; range: Salary
 
 const chip = "inline-flex h-7 items-center rounded-[6px] bg-grey-50 px-2 font-landing-body text-[14px] text-grey-600";
 
-function OutlookCard({
+export function OutlookCard({
   geography,
   projection,
   demand,

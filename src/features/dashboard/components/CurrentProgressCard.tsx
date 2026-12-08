@@ -23,7 +23,7 @@ export function CurrentProgressCard({ summary }: { summary: DashboardSummary }) 
           alt=""
           aria-hidden
           draggable={false}
-          className="pointer-events-none absolute right-0 bottom-0 h-full w-auto max-w-none select-none"
+          className="pointer-events-none absolute right-0 bottom-0 h-full w-auto max-w-none opacity-25 select-none sm:opacity-100"
         />
         <div className="relative flex flex-col gap-1">
           <p className="font-display text-4xl font-medium text-ink">{summary.progressPercent}%</p>

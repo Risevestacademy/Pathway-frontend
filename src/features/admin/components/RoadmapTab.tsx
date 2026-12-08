@@ -1,85 +1,140 @@
 import { useState } from "react";
-import { ArrowDown, ArrowUp, GripVertical } from "lucide-react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { Button } from "../../../components/ui/Button";
 import { StateMessage } from "../../../components/ui/StateMessage";
 import {
-  countTopics,
-  type ResourceItem,
-  type RoadmapStage,
-  type RoadmapTopic,
-  type SkillItem,
-} from "../admin.editor";
-import { TopicDialog, type TopicDialogTarget } from "./TopicDialog";
+  isTempId,
+  moveSaved,
+  nextOrder,
+  nextTempId,
+  type Roadmap,
+  type RoadmapStep,
+  type Stage,
+} from "../careerRoadmap";
+import type { TaskEdits } from "../careerTasks";
+import { isDeleted } from "../keyedEdits";
+import { NamedDialog, StepDialog } from "./RoadmapDialogs";
+import { StepTasks } from "./StepTasks";
 
-function move<T>(items: T[], from: number, to: number): T[] {
-  if (to < 0 || to >= items.length) return items;
-  const next = [...items];
-  const [item] = next.splice(from, 1);
-  next.splice(to, 0, item);
-  return next;
-}
+type Option = { id: string; name: string };
 
 interface RoadmapTabProps {
-  stages: RoadmapStage[];
-  skills: SkillItem[];
-  resources: ResourceItem[];
-  onChange: (stages: RoadmapStage[]) => void;
+  careerName: string;
+  roadmap: Roadmap;
+  live: Roadmap;
+  skills: Option[];
+  resources: Option[];
+  /** Every temp id already used in this session. */
+  usedIds: string[];
+  tasks: TaskEdits;
+  onChange: (roadmap: Roadmap) => void;
+  onTasksChange: (tasks: TaskEdits) => void;
 }
 
-export function RoadmapTab({ stages, skills, resources, onChange }: RoadmapTabProps) {
-  const [openIds, setOpenIds] = useState<string[]>(() => (stages[0] ? [stages[0].id] : []));
+type Editing =
+  | { kind: "pathway" }
+  | { kind: "stage"; stage: Stage; isNew: boolean }
+  | { kind: "step"; step: RoadmapStep; isNew: boolean }
+  | null;
+
+const upsert = <T extends { id: string }>(items: T[], item: T) =>
+  items.some((i) => i.id === item.id)
+    ? items.map((i) => (i.id === item.id ? item : i))
+    : [...items, item];
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+function MoveButtons<T extends { id: string }>({
+  name,
+  items,
+  index,
+  onMove,
+}: {
+  name: string;
+  /** The neighbours it can swap with. */
+  items: T[];
+  index: number;
+  onMove: (id: string, otherId: string) => void;
+}) {
+  const item = items[index];
+  const button = (label: string, other: T | undefined, Icon: typeof ArrowUp) => (
+    <Button
+      isPrimary={false}
+      aria-label={`Move ${name} ${label}`}
+      disabled={!other || isTempId(item.id) || isTempId(other.id)}
+      onClick={() => other && onMove(item.id, other.id)}
+    >
+      <Icon className="size-4" aria-hidden />
+    </Button>
+  );
+  return (
+    <div className="flex gap-2">
+      {button("up", items[index - 1], ArrowUp)}
+      {button("down", items[index + 1], ArrowDown)}
+    </div>
+  );
+}
+
+export function RoadmapTab({
+  careerName,
+  roadmap,
+  live,
+  skills,
+  resources,
+  usedIds,
+  tasks,
+  onChange,
+  onTasksChange,
+}: RoadmapTabProps) {
+  const [editing, setEditing] = useState<Editing>(null);
   const [reordering, setReordering] = useState(false);
-  const [target, setTarget] = useState<TopicDialogTarget>(null);
+  const [openStepId, setOpenStepId] = useState<string>();
+  const { pathway, stages, steps } = roadmap;
 
-  const skillName = (id: string | null) => skills.find((s) => s.id === id)?.name;
-  const resourceCount = (topicId: string) =>
-    resources.filter((r) => r.topicIds.includes(topicId)).length;
+  /** The pathway is created along with its first stage or step. */
+  const withPathway = (next: Roadmap, taken: string): Roadmap => ({
+    ...next,
+    pathway: next.pathway ?? {
+      id: nextTempId([...usedIds, taken]),
+      title: `${careerName} pathway`,
+      description: null,
+    },
+  });
 
-  const toggle = (id: string) =>
-    setOpenIds((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id]));
+  const addStage = () =>
+    setEditing({
+      kind: "stage",
+      isNew: true,
+      stage: {
+        id: nextTempId(usedIds),
+        title: "",
+        description: null,
+        order: nextOrder([...live.stages, ...stages]),
+      },
+    });
 
-  const moveTopic = (stageIndex: number, from: number, to: number) =>
-    onChange(
-      stages.map((s, i) => (i === stageIndex ? { ...s, topics: move(s.topics, from, to) } : s)),
-    );
+  const addStep = () =>
+    setEditing({
+      kind: "step",
+      isNew: true,
+      step: {
+        id: nextTempId(usedIds),
+        stageId: stages[0]?.id ?? null,
+        order: nextOrder([...live.steps, ...steps]),
+        title: "",
+        description: null,
+        learningObjective: "",
+        prerequisites: null,
+        expectedActivity: "",
+        skillIds: [],
+        resourceIds: [],
+      },
+    });
 
-  const saveTopic = (topic: RoadmapTopic, stageId: string, newStageTitle: string | null) => {
-    // Remove the topic from wherever it was, then place it in its stage.
-    let next = stages.map((s) => ({ ...s, topics: s.topics.filter((t) => t.id !== topic.id) }));
-    const previousStage =
-      target && target !== "new"
-        ? stages.find((s) => s.topics.some((t) => t.id === target.id))?.id
-        : undefined;
-
-    let stageKey = stageId;
-    if (newStageTitle !== null) {
-      stageKey = `stage-${crypto.randomUUID()}`;
-      next = [...next, { id: stageKey, title: newStageTitle, topics: [] }];
-    }
-
-    if (previousStage === stageKey) {
-      // Same stage: keep the topic's position.
-      next = stages.map((s) =>
-        s.id === stageKey
-          ? { ...s, topics: s.topics.map((t) => (t.id === topic.id ? topic : t)) }
-          : s,
-      );
-    } else {
-      next = next.map((s) => (s.id === stageKey ? { ...s, topics: [...s.topics, topic] } : s));
-    }
-    onChange(next);
-    setOpenIds((ids) => (ids.includes(stageKey) ? ids : [...ids, stageKey]));
-    setTarget(null);
-  };
-
-  const deleteTopic = (topicId: string) => {
-    onChange(
-      stages.map((s) => ({ ...s, topics: s.topics.filter((t) => t.id !== topicId) })),
-    );
-    setTarget(null);
-  };
-
-  const total = countTopics(stages);
+  const groups: { stage: Stage | null; steps: RoadmapStep[] }[] = [
+    ...stages.map((stage) => ({ stage, steps: steps.filter((s) => s.stageId === stage.id) })),
+    { stage: null, steps: steps.filter((s) => !stages.some((x) => x.id === s.stageId)) },
+  ].filter((group) => group.stage || group.steps.length > 0);
 
   return (
     <div className="flex flex-col gap-6">
@@ -87,167 +142,190 @@ export function RoadmapTab({ stages, skills, resources, onChange }: RoadmapTabPr
         <div>
           <h2 className="font-display text-2xl font-semibold text-ink">Roadmap</h2>
           <p className="mt-1 text-sm text-ink-muted">
-            {total} topic{total === 1 ? "" : "s"} in {stages.length} stage
-            {stages.length === 1 ? "" : "s"}. Learners see stages in this order.
+            {plural(steps.length, "step")} in {plural(stages.length, "stage")}. Learners see them
+            in this order.
+            {reordering && " New stages and steps can be moved once they are published."}
           </p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
+          {pathway && (
+            <Button isPrimary={false} onClick={() => setEditing({ kind: "pathway" })}>
+              Pathway details
+            </Button>
+          )}
           <Button
             isPrimary={false}
             aria-pressed={reordering}
-            disabled={total < 2}
+            disabled={steps.length < 2 && stages.length < 2}
             onClick={() => setReordering((r) => !r)}
           >
             {reordering ? "Done" : "Reorder"}
           </Button>
-          <Button onClick={() => setTarget("new")}>Add topic</Button>
+          <Button isPrimary={false} onClick={addStage}>
+            Add stage
+          </Button>
+          <Button onClick={addStep}>Add step</Button>
         </div>
       </div>
 
-      {stages.length === 0 ? (
+      {groups.length === 0 && (
         <section className="rounded-3xl border border-line-strong">
           <StateMessage
             kind="empty"
             title="No roadmap yet"
-            body="Add the first topic to start this career’s roadmap."
-            action={<Button onClick={() => setTarget("new")}>Add topic</Button>}
+            body="Add a stage and its steps. A career needs at least one step to be published."
           />
         </section>
-      ) : (
-        <div className="flex flex-col gap-4">
-          {stages.map((stage, stageIndex) => {
-            const open = openIds.includes(stage.id) || reordering;
-            const heading = `Stage ${stageIndex + 1} · ${stage.title}`;
-            const count = `${stage.topics.length} topic${stage.topics.length === 1 ? "" : "s"}`;
+      )}
 
-            if (!open) {
-              return (
-                <section
-                  key={stage.id}
-                  className="flex items-center justify-between gap-4 rounded-3xl border border-line-strong px-6 py-5"
-                >
-                  <h3 className="font-medium text-ink">{heading}</h3>
-                  <div className="flex items-center gap-4">
-                    <span className="text-sm text-ink-muted">{count}</span>
-                    <Button
-                      isPrimary={false}
-                      aria-expanded={false}
-                      onClick={() => toggle(stage.id)}
-                    >
-                      Open
-                    </Button>
-                  </div>
-                </section>
-              );
-            }
-
-            return (
-              <section
-                key={stage.id}
-                className="overflow-hidden rounded-3xl border border-line-strong"
-              >
-                <div className="flex items-center justify-between gap-4 bg-brand-50 px-6 py-4">
-                  <div>
-                    <h3 className="font-medium text-ink">{heading}</h3>
-                    <p className="mt-0.5 text-sm text-ink-muted">{count}</p>
+      {groups.map(({ stage, steps: inStage }) => {
+        const index = stage ? stages.indexOf(stage) : -1;
+        const heading = stage ? `Stage ${index + 1} · ${stage.title}` : "Steps without a stage";
+        return (
+          <section
+            key={stage?.id ?? "none"}
+            aria-label={heading}
+            className="overflow-hidden rounded-3xl border border-line-strong"
+          >
+            <div className="flex items-center justify-between gap-4 bg-brand-50 px-6 py-4">
+              <div>
+                <h3 className="font-medium text-ink">{heading}</h3>
+                <p className="mt-0.5 text-sm text-ink-muted">{plural(inStage.length, "step")}</p>
+              </div>
+              {stage &&
+                (reordering ? (
+                  <MoveButtons
+                    name={stage.title}
+                    items={stages}
+                    index={index}
+                    onMove={(a, b) => onChange({ ...roadmap, stages: moveSaved(stages, a, b) })}
+                  />
+                ) : (
+                  <Button
+                    isPrimary={false}
+                    onClick={() => setEditing({ kind: "stage", stage, isNew: false })}
+                  >
+                    Edit stage
+                  </Button>
+                ))}
+            </div>
+            <ul className="divide-y divide-line border-t border-line">
+              {inStage.map((step, i) => (
+                <li key={step.id} className="flex flex-wrap items-center gap-4 px-6 py-4">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-ink">{step.title}</p>
+                    <p className="text-sm text-ink-muted">
+                      {plural(step.skillIds.length, "skill")} ·{" "}
+                      {plural(step.resourceIds.length, "resource")}
+                    </p>
                   </div>
                   {reordering ? (
+                    <MoveButtons
+                      name={step.title}
+                      items={inStage}
+                      index={i}
+                      onMove={(a, b) => onChange({ ...roadmap, steps: moveSaved(steps, a, b) })}
+                    />
+                  ) : (
                     <div className="flex gap-2">
                       <Button
                         isPrimary={false}
-                        aria-label={`Move ${heading} up`}
-                        disabled={stageIndex === 0}
-                        onClick={() => onChange(move(stages, stageIndex, stageIndex - 1))}
+                        aria-label={`Tasks for ${step.title}`}
+                        aria-expanded={openStepId === step.id}
+                        onClick={() =>
+                          setOpenStepId((id) => (id === step.id ? undefined : step.id))
+                        }
                       >
-                        <ArrowUp className="size-4" aria-hidden />
+                        Tasks
                       </Button>
                       <Button
                         isPrimary={false}
-                        aria-label={`Move ${heading} down`}
-                        disabled={stageIndex === stages.length - 1}
-                        onClick={() => onChange(move(stages, stageIndex, stageIndex + 1))}
+                        aria-label={`Edit ${step.title}`}
+                        onClick={() => setEditing({ kind: "step", step, isNew: false })}
                       >
-                        <ArrowDown className="size-4" aria-hidden />
+                        Edit
                       </Button>
                     </div>
-                  ) : (
-                    <Button
-                      isPrimary={false}
-                      aria-expanded
-                      onClick={() => toggle(stage.id)}
-                    >
-                      Close
-                    </Button>
                   )}
-                </div>
-                {stage.topics.length === 0 ? (
-                  <p className="border-t border-line px-6 py-5 text-sm text-ink-muted">
-                    No topics in this stage yet.
-                  </p>
-                ) : (
-                  <ul className="divide-y divide-line border-t border-line">
-                    {stage.topics.map((topic, topicIndex) => {
-                      const teaches = skillName(topic.skillId);
-                      const resourcesN = resourceCount(topic.id);
-                      return (
-                        <li key={topic.id} className="flex items-center gap-4 px-6 py-4">
-                          {reordering ? (
-                            <div className="flex flex-col gap-1">
-                              <button
-                                type="button"
-                                aria-label={`Move ${topic.title} up`}
-                                disabled={topicIndex === 0}
-                                onClick={() => moveTopic(stageIndex, topicIndex, topicIndex - 1)}
-                                className="grid size-6 place-items-center rounded text-ink-muted hover:bg-surface-muted disabled:opacity-30 focus-ring"
-                              >
-                                <ArrowUp className="size-4" aria-hidden />
-                              </button>
-                              <button
-                                type="button"
-                                aria-label={`Move ${topic.title} down`}
-                                disabled={topicIndex === stage.topics.length - 1}
-                                onClick={() => moveTopic(stageIndex, topicIndex, topicIndex + 1)}
-                                className="grid size-6 place-items-center rounded text-ink-muted hover:bg-surface-muted disabled:opacity-30 focus-ring"
-                              >
-                                <ArrowDown className="size-4" aria-hidden />
-                              </button>
-                            </div>
-                          ) : (
-                            <GripVertical className="size-5 shrink-0 text-ink-subtle" aria-hidden />
-                          )}
-                          <div className="min-w-0 flex-1">
-                            <p className="font-medium text-ink">{topic.title}</p>
-                            {teaches && (
-                              <p className="text-sm text-ink-muted">Teaches: {teaches}</p>
-                            )}
-                          </div>
-                          <span className="text-sm text-ink-muted">
-                            {resourcesN} resource{resourcesN === 1 ? "" : "s"}
-                          </span>
-                          {!reordering && (
-                            <Button isPrimary={false} onClick={() => setTarget(topic)}>
-                              Edit
-                            </Button>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </section>
-            );
-          })}
-        </div>
+                  {openStepId === step.id && !reordering && (
+                    <div className="basis-full rounded-2xl bg-surface-muted p-4">
+                      <StepTasks
+                        pathwayId={live.pathway?.id}
+                        stepId={step.id}
+                        edits={tasks}
+                        nextId={nextTempId(usedIds)}
+                        onChange={onTasksChange}
+                      />
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+
+      {editing?.kind === "pathway" && pathway && (
+        <NamedDialog
+          heading="Pathway details"
+          value={pathway}
+          submitLabel="Save pathway"
+          onClose={() => setEditing(null)}
+          onSave={(value) => {
+            onChange({ ...roadmap, pathway: { ...pathway, ...value } });
+            setEditing(null);
+          }}
+        />
       )}
 
-      <TopicDialog
-        target={target}
-        stages={stages}
-        skills={skills}
-        onSave={saveTopic}
-        onDelete={deleteTopic}
-        onClose={() => setTarget(null)}
-      />
+      {editing?.kind === "stage" && (
+        <NamedDialog
+          heading={editing.isNew ? "Add a stage" : "Edit stage"}
+          value={editing.stage}
+          submitLabel={editing.isNew ? "Add stage" : "Save stage"}
+          onClose={() => setEditing(null)}
+          onSave={(value) => {
+            const stage = { ...editing.stage, ...value };
+            onChange(withPathway({ ...roadmap, stages: upsert(stages, stage) }, stage.id));
+            setEditing(null);
+          }}
+          onDelete={
+            editing.isNew
+              ? undefined
+              : () => {
+                  onChange({ ...roadmap, stages: stages.filter((s) => s.id !== editing.stage.id) });
+                  setEditing(null);
+                }
+          }
+          deleteBlocked={
+            steps.some((s) => s.stageId === editing.stage.id)
+              ? "This stage has steps. Move or delete them first."
+              : undefined
+          }
+        />
+      )}
+
+      {editing?.kind === "step" && (
+        <StepDialog
+          step={editing.step}
+          isNew={editing.isNew}
+          stages={stages}
+          skills={skills}
+          resources={resources}
+          hasNewTasks={Object.values(tasks).some(
+            (task) => !isDeleted(task) && task.stepId === editing.step.id,
+          )}
+          onClose={() => setEditing(null)}
+          onSave={(step) => {
+            onChange(withPathway({ ...roadmap, steps: upsert(steps, step) }, step.id));
+            setEditing(null);
+          }}
+          onDelete={() => {
+            onChange({ ...roadmap, steps: steps.filter((s) => s.id !== editing.step.id) });
+            setEditing(null);
+          }}
+        />
+      )}
     </div>
   );
 }

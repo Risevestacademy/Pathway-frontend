@@ -3,8 +3,8 @@ import clsx from "clsx";
 
 export type PathwaySection = "overview" | "resources" | "tasks" | "progress";
 
-const tab = "block px-4 pb-3 text-base";
-const currentTab = clsx(tab, "-mb-px border-b-2 border-brand-600 font-medium text-brand-700");
+const tab = "block px-1 pb-3 text-sm whitespace-nowrap sm:px-4 sm:text-base";
+const currentTab = clsx(tab, "border-b-2 border-brand-600 font-medium text-brand-700");
 const linkTab = clsx(
   tab,
   "focus-ring rounded-t text-ink-muted transition-colors duration-200 ease-out hover:text-ink motion-reduce:transition-none",
@@ -20,7 +20,7 @@ export function OverviewTabs({
 }) {
   return (
     <nav aria-label="Pathway sections" className="border-b border-line">
-      <ul className="flex flex-wrap gap-x-4">
+      <ul className="-mb-px flex justify-between gap-x-2 overflow-x-auto sm:justify-start sm:gap-x-4">
         <li>
           {current === "overview" ? (
             <span aria-current="page" className={currentTab}>

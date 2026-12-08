@@ -61,8 +61,9 @@ export function YourRoadmapCard({
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-3">
                     <Link
-                      to="/careers/$careerId/roadmap/$stepId"
-                      params={{ careerId, stepId: step.id }}
+                      to="/my-pathway/$careerId/resources"
+                      params={{ careerId }}
+                      search={{ step: step.id }}
                       className="focus-ring rounded font-display text-base font-medium text-ink hover:underline"
                     >
                       {step.title}

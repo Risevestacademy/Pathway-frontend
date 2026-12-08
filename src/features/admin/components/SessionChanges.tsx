@@ -1,3 +1,4 @@
+import { noticeText } from "../noticeText";
 import { wordDiff, type DiffPart } from "../wordDiff";
 import { formatDate } from "../admin.utils";
 import {
@@ -112,10 +113,7 @@ function Notices({
       {notices.map((n, i) => (
         <span key={i} className="block">
           {n.entityTitle ? `${n.entityTitle}: ` : ""}
-          {n.message}
-          {n.learnersAffected
-            ? ` (${n.learnersAffected} learner${n.learnersAffected === 1 ? "" : "s"} affected)`
-            : ""}
+          {noticeText(n)}
         </span>
       ))}
     </Banner>
@@ -149,6 +147,9 @@ function FieldChange({
   change: DiffFieldChange;
   contentType: SessionContentType;
 }) {
+  // A quiz's answer key is never shown, even if a value were sent.
+  if (change.field === "correctIndex") return <p className="text-ink">Answer changed</p>;
+
   const format = (value: unknown) => readable(contentType, change.field, value);
   const label = FIELD_LABELS[contentType]?.[change.field] ?? change.label;
   const before = shown(change.before, change.beforeLabel, format);

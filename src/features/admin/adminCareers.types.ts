@@ -119,6 +119,10 @@ export interface AdminCareerView {
   pathway: import("../../lib/api/pathways.api").CareerPathwayDto["pathway"] | null;
   /** The live version, which a new revision is based on. */
   version: number;
+  /** The outlook rows as an edit session snapshots them. */
+  outlook: import("./careerOutlook").OutlookRow[];
+  /** The pathway and its steps; stages come from the pathway read. */
+  roadmap: import("./careerRoadmap").Roadmap;
   /** The live career as an edit session snapshots it. */
   snapshot: import("./careerBasics").CareerSnapshot;
   /** Every resource the steps link to, withdrawn ones included. */

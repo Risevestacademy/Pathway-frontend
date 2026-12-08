@@ -17,8 +17,10 @@ async function setup(path: string) {
   const routeTree = rootRoute.addChildren([
     createRoute({ getParentRoute: () => rootRoute, path: "/explore" }),
     createRoute({ getParentRoute: () => rootRoute, path: "/login" }),
+    createRoute({ getParentRoute: () => rootRoute, path: "/admin-login" }),
     protectedRoute.addChildren([
       createRoute({ getParentRoute: () => protectedRoute, path: "/progress" }),
+      createRoute({ getParentRoute: () => protectedRoute, path: "/admin/careers" }),
     ]),
   ]);
   const router = createRouter({
@@ -44,6 +46,18 @@ describe("handleSessionExpired", () => {
       redirect: "/progress?tab=skills",
     });
     expect(queryClient.getQueryData(["progress"])).toBeUndefined();
+  });
+
+  it("sends staff on an admin page to the admin log in, saying they were signed out", async () => {
+    const { router, queryClient } = await setup("/admin/careers");
+
+    await handleSessionExpired(router, queryClient);
+
+    expect(router.state.location.pathname).toBe("/admin-login");
+    expect(router.state.location.search).toEqual({
+      reason: "signed-out",
+      redirect: "/admin/careers",
+    });
   });
 
   it("leaves the user on a public page", async () => {

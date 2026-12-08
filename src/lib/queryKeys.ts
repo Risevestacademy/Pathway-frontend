@@ -57,6 +57,7 @@ export const queryKeys = {
     all: ["progress"] as const,
     active: (userId: string) => ["progress", userId, "active"] as const,
     saved: (userId: string) => ["progress", userId, "saved"] as const,
+    savedCareers: (userId: string) => ["progress", userId, "careers"] as const,
     dashboard: (userId: string) => ["progress", userId, "dashboard"] as const,
     /** One pathway's progress read, including the step the server suggests next. */
     pathway: (userId: string, pathwayId: string) => ["progress", userId, "pathway", pathwayId] as const,
@@ -83,6 +84,8 @@ export const queryKeys = {
     careers: {
       all: ["admin", "careers"] as const,
       list: ["admin", "careers", "list"] as const,
+      stages: (pathwayId: string) => ["admin", "careers", "stages", pathwayId] as const,
+      tasks: (pathwayId: string) => ["admin", "careers", "tasks", pathwayId] as const,
       detail: (careerId: string) =>
         ["admin", "careers", "detail", careerId] as const,
     },
@@ -99,6 +102,7 @@ export const queryKeys = {
       all: ["admin", "sessions"] as const,
       reviewQueue: ["admin", "sessions", "in-review"] as const,
       approved: (contextId: string) => ["admin", "sessions", "approved", contextId] as const,
+      approvedQueue: ["admin", "sessions", "approved-queue"] as const,
       openDrafts: ["admin", "sessions", "open-draft"] as const,
       openDraft: (contextType: SessionContentType, contextId: string) =>
         ["admin", "sessions", "open-draft", contextType, contextId] as const,

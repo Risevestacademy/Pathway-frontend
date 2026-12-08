@@ -10,16 +10,20 @@ import { fetchAdminCareer } from "../../../lib/api/adminCareers.api";
 import { EditSessionError } from "../../../lib/api/adminSessions.api";
 import { fetchPathwayOrNull } from "../../../lib/api/pathways.api";
 import { queryKeys } from "../../../lib/queryKeys";
+import { STATUS_LABEL, formatDate, type AdminCareerRow } from "../admin.utils";
+import { LOCAL_ID_PREFIX } from "../adminStore";
+import { useAdminCareers } from "../hooks/useAdminCareers";
 import {
-  normalizeDraft,
-  seedFromDetail,
-  seedFromRow,
-  type EditableCareer,
-  type RoadmapStage,
-} from "../admin.editor";
+  toBasicsForm,
+  toCareerSnapshot,
+  validateBasics,
+  type CareerBasicsForm,
+  type CareerSnapshot,
+} from "../careerBasics";
 import {
   describeRefusal,
   describeWarnings,
+  emptyResource,
   sameSnapshot,
   toContentChanges,
   withPublicDetails,
@@ -29,29 +33,38 @@ import {
   type ResourceSnapshot,
   type SourceSnapshot,
 } from "../careerContent";
-import type { SessionChange } from "../adminSessions.types";
-import { STATUS_LABEL, formatDate, type AdminCareerRow } from "../admin.utils";
-import { LOCAL_ID_PREFIX, useAdminStore } from "../adminStore";
-import { useAdminCareers } from "../hooks/useAdminCareers";
 import {
-  toBasicsForm,
-  toCareerSnapshot,
-  validateBasics,
-  type CareerBasicsForm,
-  type CareerSnapshot,
-} from "../careerBasics";
+  applyRoadmapChanges,
+  isTempId,
+  nextTempId,
+  restoreDeleted,
+  toRoadmapChanges,
+  type Roadmap,
+} from "../careerRoadmap";
+import { useLiveRoadmap } from "../hooks/useLiveRoadmap";
+import { draftedTasks, toTaskChanges, type TaskEdits } from "../careerTasks";
+import {
+  draftedOutlook,
+  toOutlookChanges,
+  type OutlookEdits,
+  type OutlookRow,
+} from "../careerOutlook";
+import { isDeleted } from "../keyedEdits";
+import type { DiffNotice, SessionChange } from "../adminSessions.types";
 import { useSkillsCatalogue } from "../../skillCheck/hooks/useSkillCheck";
 import { useCareerDraft, useCareerDraftActions } from "../hooks/useCareerDraft";
 import { Banner } from "./Banner";
 import { DetailsTab } from "./DetailsTab";
 import { DiscardDraftButton, StaleDraftBanner } from "./DraftControls";
 import { HistoryTab } from "./HistoryTab";
+import { OutlookTab } from "./OutlookTab";
 import { ResourcesTab } from "./ResourcesTab";
 import { RoadmapTab } from "./RoadmapTab";
 import { SourcesTab } from "./SourcesTab";
 import { SkillsTab } from "./SkillsTab";
+import { SubmitBlockers } from "./SubmitBlockers";
 
-const TABS = ["Details", "Skills", "Roadmap", "Resources", "Sources", "History"] as const;
+const TABS = ["Details", "Skills", "Roadmap", "Outlook", "Resources", "Sources", "History"] as const;
 type Tab = (typeof TABS)[number];
 
 const STATUS_TONE = { published: "success", draft: "neutral", retired: "danger" } as const;
@@ -87,7 +100,6 @@ export function CareerEditorPage({
   initialTab?: string;
 }) {
   const { rows, isPending: rowsPending } = useAdminCareers({ detailFor: [careerId] });
-  const saved = useAdminStore((s) => s.drafts[careerId]);
   const isLocal = careerId.startsWith(LOCAL_ID_PREFIX);
 
   // The admin endpoint returns a career in any status, with its pathway steps.
@@ -110,19 +122,27 @@ export function CareerEditorPage({
   });
 
   const draft = useCareerDraft(isLocal ? undefined : careerId);
+  const live = useLiveRoadmap(career.data?.roadmap);
   const row = rows.find((r) => r.id === careerId);
 
   // Fixed once loaded: saving changes the queries, which must not reset the form.
-  const [start, setStart] = useState<
-    { careerId: string; snapshot: CareerSnapshot } & ContentEdits
-  >();
+  const [start, setStart] = useState<{
+    careerId: string;
+    snapshot: CareerSnapshot;
+    content: ContentEdits;
+    roadmap: Roadmap | undefined;
+    tasks: TaskEdits;
+    outlook: OutlookEdits;
+  }>();
   const started = start?.careerId === careerId ? start : undefined;
-  if (!started && career.data && draft.ready && !draft.isError) {
+  if (!started && career.data && draft.ready && !draft.isError && !live.isPending) {
     setStart({
       careerId,
       snapshot: draft.snapshot ?? career.data.snapshot,
-      resources: draft.resources,
-      sources: draft.sources,
+      content: { resources: draft.resources, sources: draft.sources },
+      tasks: draftedTasks(draft.changes),
+      outlook: draftedOutlook(draft.changes),
+      roadmap: live.roadmap && applyRoadmapChanges(live.roadmap, draft.changes),
     });
   }
 
@@ -153,33 +173,39 @@ export function CareerEditorPage({
     );
   }
 
-  const initial: EditableCareer = saved
-    ? normalizeDraft(saved)
-    : career.data
-      ? seedFromDetail(career.data.detail, career.data.pathway)
-      : seedFromRow(row);
-
   return (
     <CareerEditor
       key={careerId}
       row={row}
       snapshot={started?.snapshot}
-      draftSessionId={draft.sessionId}
-      edits={started ? { resources: started.resources, sources: started.sources } : NO_EDITS}
+      initialContent={started?.content ?? NO_EDITS}
       resources={withPublicDetails(career.data?.resources ?? [], publicPathway.data)}
       resourcesLoading={published && publicPathway.isPending}
       sources={career.data?.sources ?? []}
+      initialRoadmap={started?.roadmap}
+      initialTasks={started?.tasks ?? {}}
+      initialOutlook={started?.outlook ?? {}}
+      liveOutlook={career.data?.outlook ?? []}
+      liveRoadmap={live.roadmap}
+      liveStepCount={career.data?.roadmap.steps.length ?? 0}
+      draftSessionId={draft.sessionId}
+      savedIds={draft.changes.map((c) => c.contentId)}
       createdCareer={draft.createdCareer}
       stale={draft.stale}
       reloadLive={async () => {
         const { data } = await career.refetch();
         if (!data) return undefined;
-        setStart({ careerId, snapshot: data.snapshot, ...NO_EDITS });
+        setStart({
+          careerId,
+          snapshot: data.snapshot,
+          content: NO_EDITS,
+          tasks: {},
+          outlook: {},
+          roadmap: live.roadmap,
+        });
         return data.snapshot;
       }}
-      initial={initial}
       initialTab={TABS.find((t) => t === initialTab) ?? "Details"}
-      savedAt={saved?.savedAt ?? null}
     />
   );
 }
@@ -195,15 +221,20 @@ function BackButton() {
 
 function CareerEditor({
   row,
-  initial,
   initialTab,
-  savedAt,
   snapshot,
-  draftSessionId,
-  edits: savedEdits,
+  initialContent,
   resources,
   resourcesLoading,
   sources,
+  initialRoadmap,
+  initialTasks,
+  initialOutlook,
+  liveOutlook,
+  liveRoadmap,
+  liveStepCount,
+  draftSessionId,
+  savedIds,
   createdCareer,
   stale,
   reloadLive,
@@ -211,75 +242,102 @@ function CareerEditor({
   row: AdminCareerRow;
   /** Missing for careers that only exist in this browser. */
   snapshot: CareerSnapshot | undefined;
-  draftSessionId: string | undefined;
   /** The resource and source changes saved in the draft. */
-  edits: ContentEdits;
+  initialContent: ContentEdits;
   /** The live resources and sources. */
   resources: CareerResource[];
   resourcesLoading: boolean;
   sources: CareerSource[];
+  /** Missing when the live stages can't be read. */
+  initialRoadmap: Roadmap | undefined;
+  liveRoadmap: Roadmap | undefined;
+  /** From the admin read, which has the steps even when the stages can't be read. */
+  liveStepCount: number;
+  initialTasks: TaskEdits;
+  initialOutlook: OutlookEdits;
+  liveOutlook: OutlookRow[];
+  draftSessionId: string | undefined;
+  /** The id of everything saved in the draft, including what has since been removed here. */
+  savedIds: string[];
   createdCareer: boolean;
   stale: boolean;
   /** Starts the form over from the live career, e.g. once its draft is gone. */
   reloadLive: () => Promise<CareerSnapshot | undefined>;
-  initial: EditableCareer;
   initialTab: Tab;
-  savedAt: string | null;
 }) {
-  const saveDraft = useAdminStore((s) => s.saveDraft);
   const actions = useCareerDraftActions(row.id, draftSessionId);
   const [basics, setBasics] = useState(() => snapshot && toBasicsForm(snapshot.career));
   const [skills, setSkills] = useState(snapshot?.skills ?? []);
   // What the server has: the details and skills share one CAREER snapshot.
   const [savedCareer, setSavedCareer] = useState(() => JSON.stringify({ basics, skills }));
   // Resources and sources: one RESOURCE or SOURCE revision for each changed one.
-  const [content, setContent] = useState<ContentEdits>(savedEdits);
-  const [savedContent, setSavedContent] = useState<ContentEdits>(savedEdits);
+  const [content, setContent] = useState(initialContent);
+  const [savedContent, setSavedContent] = useState(initialContent);
   const [saveProblems, setSaveProblems] = useState<string[]>([]);
+  const [roadmap, setRoadmap] = useState(initialRoadmap);
+  const [savedRoadmap, setSavedRoadmap] = useState(initialRoadmap);
+  const [taskEdits, setTaskEdits] = useState(initialTasks);
+  const [savedTasks, setSavedTasks] = useState(() => JSON.stringify(initialTasks));
+  const [outlookEdits, setOutlookEdits] = useState(initialOutlook);
+  const [savedOutlook, setSavedOutlook] = useState(() => JSON.stringify(initialOutlook));
   const catalogue = useSkillsCatalogue();
   const [saveError, setSaveError] = useState<string>();
   const [problems, setProblems] = useState<string[]>([]);
+  const [blockers, setBlockers] = useState<DiffNotice[]>([]);
   const [tab, setTab] = useState<Tab>(initialTab);
-  const [form, setForm] = useState<EditableCareer>(initial);
-  const [baseline, setBaseline] = useState(JSON.stringify(initial));
-  const [lastSavedAt, setLastSavedAt] = useState(savedAt);
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const [attempted, setAttempted] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const careerDirty = JSON.stringify({ basics, skills }) !== savedCareer;
   const contentDirty = JSON.stringify(content) !== JSON.stringify(savedContent);
-  const serverDirty = careerDirty || contentDirty;
-  const localDirty = JSON.stringify(form) !== baseline;
-  const dirty = serverDirty || localDirty;
+  const roadmapDirty = JSON.stringify(roadmap) !== JSON.stringify(savedRoadmap);
+  const tasksDirty = JSON.stringify(taskEdits) !== savedTasks;
+  const outlookDirty = JSON.stringify(outlookEdits) !== savedOutlook;
+  const dirty =
+    careerDirty ||
+    contentDirty ||
+    roadmapDirty ||
+    tasksDirty ||
+    outlookDirty;
   const errors = basics ? validateBasics(basics) : {};
   const shownErrors = attempted ? errors : {};
-
+  const skillName = (id: string) =>
+    catalogue.data?.find((s) => s.id === id)?.name ?? "Unknown skill";
+  const addedResources: CareerResource[] = Object.keys(content.resources)
+    .filter(isTempId)
+    .map((id) => ({
+      id,
+      stepTitles: roadmap?.steps.filter((s) => s.resourceIds.includes(id)).map((s) => s.title) ?? [],
+      live: emptyResource(),
+    }));
+  const allResources = [...resources, ...addedResources];
+  const resourceOptions = allResources
+    .map((r) => ({ id: r.id, ...(content.resources[r.id] ?? r.live) }))
+    .filter((r) => r.status !== "WITHDRAWN")
+    .map((r) => ({ id: r.id, name: r.title }));
   const nameOf: NameOf = (contentType, id) =>
     contentType === "RESOURCE"
       ? (content.resources[id] ?? resources.find((r) => r.id === id)?.live)?.title
       : contentType === "SOURCE"
         ? (content.sources[id] ?? sources.find((s) => s.id === id)?.live)?.name
         : undefined;
-  // The roadmap is still local; it only needs the chosen skills’ ids and names.
-  const roadmapSkills = skills.map(({ skillId, importance }) => ({
-    id: skillId,
-    name: catalogue.data?.find((s) => s.id === skillId)?.name ?? "Unknown skill",
-    description: "",
-    importance: importance === "REQUIRED" ? ("required" as const) : ("nice" as const),
-    topicIds: [],
-    source: "",
-    updatedAt: null,
-  }));
+  // Temporary ids are shared across a session, so a saved one is never given out again.
+  const tempIds = [
+    ...savedIds,
+    ...Object.keys(content.resources),
+    ...Object.keys(taskEdits),
+    ...Object.keys(outlookEdits),
+    ...(roadmap?.pathway ? [roadmap.pathway.id] : []),
+    ...(roadmap?.stages.map((s) => s.id) ?? []),
+    ...(roadmap?.steps.map((s) => s.id) ?? []),
+  ];
 
   const touched = () => {
     setSubmitted(false);
     setSaveError(undefined);
     setSaveProblems([]);
-  };
-  const edit = (next: EditableCareer) => {
-    setForm(next);
-    touched();
   };
   const editBasics = (patch: Partial<CareerBasicsForm>) => {
     setBasics((current) => current && { ...current, ...patch });
@@ -289,10 +347,40 @@ function CareerEditor({
     setSkills(next);
     touched();
   };
-  const editStages = (stages: RoadmapStage[]) => edit({ ...form, stages });
+  const editRoadmap = (next: Roadmap) => {
+    // A removed step takes its new tasks with it: they have nowhere to go.
+    const gone = (roadmap?.steps ?? [])
+      .filter((s) => !next.steps.some((x) => x.id === s.id))
+      .map((s) => s.id);
+    if (gone.length > 0) {
+      setTaskEdits((current) =>
+        Object.fromEntries(
+          Object.entries(current).filter(
+            ([, edit]) => isDeleted(edit) || !gone.includes(edit.stepId ?? ""),
+          ),
+        ),
+      );
+    }
+    setRoadmap(next);
+    touched();
+  };
   const editResource = (id: string, next: ResourceSnapshot | undefined) => {
     const live = resources.find((r) => r.id === id)?.live;
     setContent((current) => ({ ...current, resources: withEdit(current.resources, id, next, live) }));
+    // A deleted new resource can't stay attached to a step.
+    if (!next && isTempId(id)) {
+      setRoadmap(
+        (current) =>
+          current && {
+            ...current,
+            steps: current.steps.map((s) =>
+              s.resourceIds.includes(id)
+                ? { ...s, resourceIds: s.resourceIds.filter((r) => r !== id) }
+                : s,
+            ),
+          },
+      );
+    }
     touched();
   };
   const editSource = (id: string, next: SourceSnapshot | undefined) => {
@@ -300,25 +388,24 @@ function CareerEditor({
     setContent((current) => ({ ...current, sources: withEdit(current.sources, id, next, live) }));
     touched();
   };
-
-  /** What to send for resources and sources, and the saved ones to take back. */
-  const contentChanges = () => ({
-    changes: toContentChanges(content.resources, content.sources),
-    drop: [
-      ...Object.keys(savedContent.resources)
-        .filter((id) => !(id in content.resources))
-        .map((contentId) => ({ contentType: "RESOURCE" as const, contentId })),
-      ...Object.keys(savedContent.sources)
-        .filter((id) => !(id in content.sources))
-        .map((contentId) => ({ contentType: "SOURCE" as const, contentId })),
-    ] satisfies Pick<SessionChange, "contentType" | "contentId">[],
-  });
-
-  const saveLocal = () => {
-    const now = new Date().toISOString();
-    saveDraft(row.id, { ...form, savedAt: now });
-    setBaseline(JSON.stringify(form));
-    setLastSavedAt(now);
+  const editTasks = (next: TaskEdits) => {
+    setTaskEdits(next);
+    touched();
+  };
+  const editOutlook = (next: OutlookEdits) => {
+    setOutlookEdits(next);
+    touched();
+  };
+  /** Puts everything but the details and skills back to a starting point. */
+  const resetContent = () => {
+    setContent(NO_EDITS);
+    setSavedContent(NO_EDITS);
+    setRoadmap(liveRoadmap);
+    setSavedRoadmap(liveRoadmap);
+    setTaskEdits({});
+    setSavedTasks("{}");
+    setOutlookEdits({});
+    setSavedOutlook("{}");
   };
 
   /** Saves what changed, and submits it if asked. Failures keep the edits on the page. */
@@ -327,8 +414,8 @@ function CareerEditor({
     setSaveError(undefined);
     setSaveProblems([]);
     setSubmitted(false);
+    setBlockers([]);
     try {
-      if (localDirty) saveLocal();
       if (!basics) return;
       if (careerDirty && Object.keys(errors).length > 0) {
         setTab("Details"); // Where the problems are shown.
@@ -336,26 +423,65 @@ function CareerEditor({
       }
 
       let sessionId = actions.sessionId;
-      if (serverDirty) {
-        const sent = content;
+      if (dirty) {
+        const roadmapChanges = (next: Roadmap | undefined) =>
+          liveRoadmap && next ? toRoadmapChanges(row.id, liveRoadmap, next) : [];
+        const nextRoadmap = roadmapChanges(roadmap);
         const result = await actions.save({
           career: careerDirty ? toCareerSnapshot(basics, skills) : undefined,
-          ...contentChanges(),
+          changes: [
+            ...toContentChanges(content.resources, content.sources),
+            ...nextRoadmap,
+            ...toTaskChanges(taskEdits),
+            ...toOutlookChanges(outlookEdits),
+          ],
+          drop: [
+            // Resource and source changes that have since been undone or deleted.
+            ...Object.keys(savedContent.resources)
+              .filter((id) => !(id in content.resources))
+              .map((contentId) => ({ contentType: "RESOURCE" as const, contentId })),
+            ...Object.keys(savedContent.sources)
+              .filter((id) => !(id in content.sources))
+              .map((contentId) => ({ contentType: "SOURCE" as const, contentId })),
+            ...toTaskChanges(JSON.parse(savedTasks) as TaskEdits).filter(
+              (change) => !taskEdits[change.contentId],
+            ),
+            ...toOutlookChanges(JSON.parse(savedOutlook) as OutlookEdits).filter(
+              (change) => !outlookEdits[change.contentId],
+            ),
+            // Roadmap changes that were saved and have since been undone.
+            ...roadmapChanges(savedRoadmap).filter(
+              (old) =>
+                !nextRoadmap.some(
+                  (c) => c.contentType === old.contentType && c.contentId === old.contentId,
+                ),
+            ),
+          ] satisfies Pick<SessionChange, "contentType" | "contentId">[],
         });
         sessionId = result.sessionId;
         setProblems(describeWarnings(result.validation, nameOf));
         setSavedCareer(JSON.stringify({ basics, skills }));
-        setSavedContent(sent);
+        setSavedContent(content);
+        setSavedRoadmap(roadmap);
+        setSavedTasks(JSON.stringify(taskEdits));
+        setSavedOutlook(JSON.stringify(outlookEdits));
         setLastSavedAt(new Date().toISOString());
       }
+      // An unreadable roadmap can't be edited, so its live steps are all it has.
+      const stepCount = roadmap?.steps.length ?? liveStepCount;
+      if (submit && row.status === "draft" && stepCount === 0) {
+        setProblems(["Add at least one roadmap step: a career can’t be published without one."]);
+        return;
+      }
       if (submit && sessionId) {
-        await actions.submit(sessionId);
+        const blocking = await actions.submit(sessionId);
+        setBlockers(blocking);
+        if (blocking.length > 0) return;
         setProblems([]);
         setSubmitted(true);
         // They're in review now. Starting from the live values keeps them out of
-        // the next draft, where they would only go stale.
-        setContent(NO_EDITS);
-        setSavedContent(NO_EDITS);
+        // the next draft, where new items would be created a second time.
+        resetContent();
       }
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : "Please try again.");
@@ -368,22 +494,24 @@ function CareerEditor({
   const discarded = async () => {
     actions.forget();
     const live = (await reloadLive()) ?? snapshot;
+    resetContent();
     const next = { basics: live && toBasicsForm(live.career), skills: live?.skills ?? [] };
     setBasics(next.basics);
     setSkills(next.skills);
     setSavedCareer(JSON.stringify(next));
-    setContent(NO_EDITS);
-    setSavedContent(NO_EDITS);
     setAttempted(false);
     setProblems([]);
+    setBlockers([]);
     touched();
   };
 
   const copyChanges = async () => {
     try {
-      await navigator.clipboard.writeText(
-        JSON.stringify({ ...form, details: basics, skills, ...content }, null, 2),
-      );
+      await navigator.clipboard.writeText(JSON.stringify(
+          { details: basics, skills, ...content, roadmap, taskEdits, outlookEdits },
+          null,
+          2,
+        ));
       setCopied(true);
     } catch {
       setCopied(false);
@@ -448,18 +576,13 @@ function CareerEditor({
             )
           )}
           <Button
-            aria-describedby="submit-scope"
-            disabled={actions.isPending || !basics || (!serverDirty && !actions.sessionId)}
+            disabled={actions.isPending || !basics || (!dirty && !actions.sessionId)}
             onClick={() => void save({ submit: true })}
           >
             Submit changes for review
           </Button>
         </div>
       </div>
-
-      <p id="submit-scope" className="text-sm text-ink-muted sm:text-right">
-        The roadmap isn’t included when you submit changes for review.
-      </p>
 
       <div role="tablist" aria-label="Career sections" className="flex flex-wrap gap-x-6 border-b border-line">
         {TABS.map((t) => (
@@ -523,6 +646,26 @@ function CareerEditor({
           </Banner>
         )}
 
+        <SubmitBlockers
+          blockers={blockers}
+          canKeep={(id) =>
+            Boolean(taskEdits[id] && isDeleted(taskEdits[id])) ||
+            Boolean(
+              roadmap && liveRoadmap && restoreDeleted(liveRoadmap, roadmap, id) !== roadmap,
+            )
+          }
+          onKeep={(id) => {
+            if (taskEdits[id]) {
+              const next = { ...taskEdits };
+              delete next[id];
+              editTasks(next);
+            } else if (roadmap && liveRoadmap) {
+              editRoadmap(restoreDeleted(liveRoadmap, roadmap, id));
+            }
+            setBlockers((current) => current.filter((b) => b.entityId !== id));
+          }}
+        />
+
         {tab === "Details" &&
           (basics ? (
             <DetailsTab basics={basics} errors={shownErrors} onChange={editBasics} />
@@ -531,12 +674,6 @@ function CareerEditor({
               This career only exists in this browser, so its details can’t be edited.
             </p>
           ))}
-
-        {tab === "Roadmap" && (
-          <Banner tone="info" title="Not sent for review yet">
-            Changes on this tab are saved in this browser only.
-          </Banner>
-        )}
 
         {tab === "Skills" &&
           (basics ? (
@@ -553,22 +690,54 @@ function CareerEditor({
             </p>
           ))}
 
-        {tab === "Roadmap" && (
-          <RoadmapTab
-            stages={form.stages}
-            skills={roadmapSkills}
-            resources={form.resources}
-            onChange={editStages}
-          />
-        )}
+        {tab === "Roadmap" &&
+          (roadmap && liveRoadmap ? (
+            <RoadmapTab
+              careerName={title}
+              roadmap={roadmap}
+              live={liveRoadmap}
+              skills={skills.map(({ skillId }) => ({ id: skillId, name: skillName(skillId) }))}
+              resources={resourceOptions}
+              usedIds={tempIds}
+              tasks={taskEdits}
+              onChange={editRoadmap}
+              onTasksChange={editTasks}
+            />
+          ) : (
+            <p className="text-ink-muted">
+              {row.isLocal
+                ? "This career only exists in this browser, so its roadmap can’t be edited."
+                : "We couldn’t load this roadmap’s stages, so it can’t be edited right now."}
+            </p>
+          ))}
+
+        {tab === "Outlook" &&
+          (basics ? (
+            <OutlookTab
+              careerId={row.id}
+              rows={liveOutlook}
+              edits={outlookEdits}
+              sources={sources.map((s) => ({
+                id: s.id,
+                name: (content.sources[s.id] ?? s.live).name,
+              }))}
+              nextId={nextTempId(tempIds)}
+              onChange={editOutlook}
+            />
+          ) : (
+            <p className="text-ink-muted">
+              This career only exists in this browser, so its outlook can’t be edited.
+            </p>
+          ))}
 
         {tab === "Resources" &&
           (basics ? (
             <ResourcesTab
               careerName={title}
-              resources={resources}
+              resources={allResources}
               edits={content.resources}
               loading={resourcesLoading}
+              nextId={nextTempId(tempIds)}
               onEdit={editResource}
               onUndo={(id) => editResource(id, undefined)}
             />

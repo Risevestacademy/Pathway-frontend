@@ -1,27 +1,19 @@
 import type { ReactNode } from "react";
 import clsx from "clsx";
 import { Link, useRouterState } from "@tanstack/react-router";
+
 import deskSupplies from "../assets/images/desk-supplies.png";
 
 const logo = "/brand-logo-lavender.svg";
 const logoMark = "/favicon.svg";
 
-const PLAIN_SIDEBAR_ROUTES = [
-  "/careers/onboarding",
-  "/admin",
-  "/login",
-  "/signup",
-  "/reset-password",
-];
-
 /**
- * auto → logo-mark rail up to 1440px, full sidebar above (the `shell` breakpoint).
- * wide → always the full sidebar: logo, copyright and desk illustration.
+ * auto → the slim logo rail from `lg`, at every width.
+ * wide → the full sidebar with logo and copyright, for signing in.
+ * admin → the wide sidebar with the desk artwork, for the content admin’s doors.
  * none → no shell; the route renders its own chrome.
- *
- * Wider-than-1440 behaviour is pending designer confirmation.
  */
-export type AppShellVariant = "auto" | "wide" | "none";
+export type AppShellVariant = "auto" | "wide" | "admin" | "none";
 
 declare module "@tanstack/react-router" {
   interface StaticDataRouteOption {
@@ -35,41 +27,33 @@ interface AppShellProps {
   variant?: AppShellVariant;
 }
 
-// From `lg`, the full sidebar shows always for "wide" and only above 1440px for "auto".
+// How the sidebar looks from `lg`.
 const shellStyles = {
   wide: {
-    aside:
-      "lg:w-sidebar lg:items-start lg:justify-between lg:px-6 lg:pt-10 lg:pb-8",
+    aside: "lg:w-sidebar lg:items-start lg:justify-between lg:px-6 lg:pt-10 lg:pb-8",
     fullOnly: "hidden lg:block",
     logo: "",
     mark: "hidden",
   },
   auto: {
-    aside: clsx(
-      "lg:w-sidebar-slim lg:items-center lg:px-0 lg:pt-10",
-      "shell:w-sidebar shell:items-start shell:justify-between shell:px-6 shell:pb-8",
-    ),
-    fullOnly: "hidden shell:block",
-    logo: "lg:hidden shell:block",
-    mark: "hidden lg:block shell:hidden",
+    aside: "lg:w-sidebar-slim lg:items-center lg:px-0 lg:pt-10",
+    fullOnly: "hidden",
+    logo: "lg:hidden",
+    mark: "hidden lg:block",
   },
-} satisfies Record<Exclude<AppShellVariant, "none">, Record<string, string>>;
+} satisfies Record<Exclude<AppShellVariant, "none" | "admin">, Record<string, string>>;
 
 export default function AppShell({
   children,
   variant = "auto",
 }: AppShellProps) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const showIllustration = !PLAIN_SIDEBAR_ROUTES.some((route) =>
-    pathname.startsWith(route),
-  );
-
   if (variant === "none") {
     return <>{children}</>;
   }
 
   const isAuthRoute = pathname === "/login" || pathname === "/signup";
-  const styles = shellStyles[variant];
+  const styles = shellStyles[variant === "auto" ? "auto" : "wide"];
 
   return (
     <div
@@ -93,22 +77,6 @@ export default function AppShell({
             styles.aside,
           )}
         >
-          {showIllustration && (
-            <img
-              src={deskSupplies}
-              alt=""
-              aria-hidden
-              draggable={false}
-              // max-w-none: the base `img { max-width: 100% }` would otherwise
-              // squeeze it to the sidebar's width while its height stays fixed.
-              className={clsx(
-                "pointer-events-none absolute bottom-0 left-0 h-[min(819px,85svh)] w-auto max-w-none select-none",
-                "animate-in fade-in slide-in-from-bottom-6 duration-700 ease-out motion-reduce:animate-none",
-                styles.fullOnly,
-              )}
-            />
-          )}
-
           <Link
             to="/"
             aria-label="Pathway home"
@@ -126,11 +94,21 @@ export default function AppShell({
             />
           </Link>
 
-          <p
-            className={clsx("relative text-sm text-grey-600", styles.fullOnly)}
-          >
-            ©{new Date().getFullYear()} Pathway
-          </p>
+          {variant === "admin" && (
+            <img
+              src={deskSupplies}
+              alt=""
+              aria-hidden
+              draggable={false}
+              // max-w-none: the base `img { max-width: 100% }` would otherwise squeeze it.
+              className="pointer-events-none absolute bottom-0 left-0 hidden h-[min(819px,85svh)] w-auto max-w-none select-none lg:block"
+            />
+          )}
+          {variant !== "auto" && (
+            <p className={clsx("relative text-sm text-grey-600", styles.fullOnly)}>
+              ©{new Date().getFullYear()} Pathway
+            </p>
+          )}
         </aside>
 
         <div

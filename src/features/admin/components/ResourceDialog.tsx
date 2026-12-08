@@ -14,6 +14,7 @@ import {
   type ResourceKind,
   type ResourceSnapshot,
 } from "../careerContent";
+import { isTempId } from "../careerRoadmap";
 import { SelectField, TextAreaField, TextField } from "./FormFields";
 
 /** The resource being edited, with its values as they stand in the draft; null keeps the dialog closed. */
@@ -37,7 +38,7 @@ const KEEP_HINT = "We can’t show the current value here. Leave it blank to kee
 interface ResourceDialogProps {
   target: ResourceDialogTarget;
   onSave: (snapshot: ResourceSnapshot) => void;
-  /** Takes the resource back to its live values. */
+  /** Takes the resource back to its live values, or removes a new one. */
   onUndo: () => void;
   onClose: () => void;
 }
@@ -47,7 +48,7 @@ export function ResourceDialog({ target, onSave, onUndo, onClose }: ResourceDial
     <Dialog
       open={target !== null}
       onOpenChange={(open) => !open && onClose()}
-      title="Edit resource"
+      title={target && isTempId(target.resource.id) && !target.edited ? "Add resource" : "Edit resource"}
       description="Your changes go into this career’s draft when you save it, and reach learners once they’re reviewed and published."
     >
       {target && (
@@ -89,7 +90,9 @@ function ResourceForm({
   return (
     <form onSubmit={submit} noValidate className="mt-6 flex flex-col gap-5">
       <p className="text-sm text-ink-muted">
-        Used in {resource.stepTitles.join(", ")}. A change here shows wherever it’s used.
+        {resource.stepTitles.length > 0
+          ? `Used in ${resource.stepTitles.join(", ")}. A change here shows wherever it’s used.`
+          : "Not on a step yet. Attach it on the Roadmap tab."}
       </p>
       <TextField
         label="Title"
@@ -214,11 +217,25 @@ function ResourceForm({
         <Button isPrimary={false} onClick={onClose}>
           Cancel
         </Button>
-        {edited && (
-          <Button isPrimary={false} className="ml-auto" onClick={onUndo}>
-            Undo my changes
-          </Button>
-        )}
+        <div className="ml-auto flex flex-wrap gap-3">
+          {edited && !isTempId(resource.id) && (
+            <Button isPrimary={false} onClick={onUndo}>
+              Undo my changes
+            </Button>
+          )}
+          {/* A new resource is dropped from the draft; a live one is withdrawn. */}
+          {(isTempId(resource.id) ? edited : current.status === "ACTIVE") && (
+            <Button
+              isPrimary={false}
+              className="!text-danger-700"
+              onClick={() =>
+                isTempId(resource.id) ? onUndo() : onSave({ ...current, status: "WITHDRAWN" })
+              }
+            >
+              Delete resource
+            </Button>
+          )}
+        </div>
       </div>
     </form>
   );

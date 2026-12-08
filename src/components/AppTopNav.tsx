@@ -17,6 +17,7 @@ import { FeedbackButton } from "../features/feedback/components/FeedbackButton";
 
 import { CareerProgressPill } from "../features/pathwayRoadmap/components/CareerProgressPill";
 import { AccountMenu } from "./AccountMenu";
+import { XpStreakPill } from "./XpStreakPill";
 import { NotificationsBell } from "../features/notifications/components/NotificationsBell";
 
 type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
@@ -155,6 +156,8 @@ export default function AppTopNav() {
           />
         ) : signedIn ? (
           <>
+            {/* Narrower on pathway pages, which also carry the progress pill. */}
+            <XpStreakPill className={pathwayCareerId ? "hidden 2xl:flex" : "hidden lg:flex"} />
             <NotificationsBell />
             <AccountMenu />
           </>

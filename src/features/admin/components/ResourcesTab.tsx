@@ -8,10 +8,12 @@ import {
   COST_STATUS_LABEL,
   RESOURCE_KIND_LABEL,
   RESOURCE_STATUS_LABEL,
+  emptyResource,
   type CareerResource,
   type ResourceSnapshot,
 } from "../careerContent";
 import { formatDate, paginate } from "../admin.utils";
+import { isTempId } from "../careerRoadmap";
 import { Pagination } from "./Pagination";
 import { ResourceDialog } from "./ResourceDialog";
 
@@ -34,12 +36,14 @@ const pill = (active: boolean) =>
 
 interface ResourcesTabProps {
   careerName: string;
-  /** The live resources. */
+  /** The live resources, then the ones this draft adds. */
   resources: CareerResource[];
   /** This draft's changes, by resource id. */
   edits: Record<string, ResourceSnapshot>;
   /** True while the current descriptions and reasons are still loading. */
   loading: boolean;
+  /** The temporary id the next new resource gets. */
+  nextId: string;
   onEdit: (id: string, snapshot: ResourceSnapshot) => void;
   onUndo: (id: string) => void;
 }
@@ -49,6 +53,7 @@ export function ResourcesTab({
   resources,
   edits,
   loading,
+  nextId,
   onEdit,
   onUndo,
 }: ResourcesTabProps) {
@@ -70,22 +75,32 @@ export function ResourcesTab({
     (row) => matches(row, filter) && (!q || row.current.title.toLowerCase().includes(q)),
   );
   const current = paginate(filtered, page, PAGE_SIZE);
-  const target = rows.find((row) => row.resource.id === openId) ?? null;
+  // An id with no row yet is a resource being added.
+  const target =
+    rows.find((row) => row.resource.id === openId) ??
+    (openId
+      ? {
+          resource: { id: openId, stepTitles: [], live: emptyResource() },
+          current: emptyResource(),
+          edited: false,
+        }
+      : null);
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h2 className="font-display text-2xl font-semibold text-ink">
-          Resources for {careerName}
-        </h2>
-        <p className="mt-1 text-sm text-ink-muted">
+      <div className="flex flex-col items-start gap-3">
+        <div className="flex w-full flex-wrap items-start justify-between gap-4">
+          <h2 className="font-display text-2xl font-semibold text-ink">
+            Resources for {careerName}
+          </h2>
+          <Button disabled={loading} onClick={() => setOpenId(nextId)}>
+            Add resource
+          </Button>
+        </div>
+        <p className="text-sm text-ink-muted">
           The learning links on this career’s roadmap steps. Record why each one belongs and when
           you last checked its link; learners see both. Withdraw one that’s broken, or replace its
-          link.
-        </p>
-        <p className="mt-1 text-sm text-ink-muted">
-          New resources can’t be added here yet: the server can only change resources that
-          already exist.
+          link. Attach a new one to a step on the Roadmap tab.
         </p>
       </div>
 
@@ -133,7 +148,7 @@ export function ResourcesTab({
           <StateMessage
             kind="empty"
             title="No resources yet"
-            body="Resources show here once the roadmap’s steps link to them."
+            body="Add learning links for learners to use on roadmap steps."
           />
         ) : filtered.length === 0 ? (
           <StateMessage
@@ -179,7 +194,11 @@ export function ResourcesTab({
                             <Badge tone={r.status === "WITHDRAWN" ? "danger" : "success"}>
                               {RESOURCE_STATUS_LABEL[r.status]}
                             </Badge>
-                            {edited && <Badge tone="warning">Changed</Badge>}
+                            {edited && (
+                              <Badge tone="warning">
+                                {isTempId(resource.id) ? "New" : "Changed"}
+                              </Badge>
+                            )}
                           </span>
                         </td>
                         <td className="px-6 py-4 text-ink">{formatDate(r.lastCheckedDate)}</td>

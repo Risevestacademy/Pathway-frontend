@@ -25,7 +25,7 @@ export function TodaysGoalsCard({
         Today&apos;s Goals
       </h2>
       <div className="flex flex-col gap-4 rounded-2xl bg-grey-50 p-4">
-        <ol aria-label="This week" className="flex justify-between gap-2">
+        <ol aria-label="This week" className="flex justify-between gap-1 sm:gap-2">
           {buildWeekStrip(weekStrip.days, today).map((day, index) => (
             <li
               key={`${day.label}-${index}`}
@@ -35,7 +35,7 @@ export function TodaysGoalsCard({
               <span
                 aria-hidden
                 className={clsx(
-                  "grid size-10 place-items-center rounded-full",
+                  "grid size-7 place-items-center rounded-full min-[360px]:size-8 sm:size-10",
                   day.active
                     ? "bg-brand-500 text-white"
                     : day.isToday

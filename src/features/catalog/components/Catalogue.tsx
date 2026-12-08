@@ -1,9 +1,7 @@
 import { useDeferredValue, useState } from "react";
-import { Link, getRouteApi } from "@tanstack/react-router";
+import { getRouteApi } from "@tanstack/react-router";
 import clsx from "clsx";
-import { ArrowRightRegular } from "@mingcute/react/core-regular";
 import { Button } from "../../../components/ui/Button";
-import { Card } from "../../../components/ui/Card";
 import { Skeleton } from "../../../components/ui/Skeleton";
 import { StateMessage } from "../../../components/ui/StateMessage";
 import { CAREER_LEVELS, type CareerLevel } from "../../../types/career.types";
@@ -25,9 +23,11 @@ import { CatalogueEmptyState } from "./CatalogueEmptyState";
 import { CatalogueTabs } from "./CatalogueTabs";
 import { DiscoverHero } from "./DiscoverHero";
 import { FilterSelect } from "./FilterSelect";
+import { LazyPathwayCard } from "./LazyPathwayCard";
 import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 const route = getRouteApi("/careers/");
+const grid = "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3";
 
 export default function Catalogue() {
   usePageTitle("Discover pathways");
@@ -203,10 +203,10 @@ function CareerGrid({ careers }: { careers: CareerListItem[] }) {
       <p className="sr-only" aria-live="polite">
         {careers.length} {careers.length === 1 ? "career" : "careers"}
       </p>
-      <ul className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className={grid}>
         {careers.map((c) => (
           <li key={c.id}>
-            <CareerCard career={c} />
+            <LazyPathwayCard career={c} />
           </li>
         ))}
       </ul>
@@ -214,46 +214,14 @@ function CareerGrid({ careers }: { careers: CareerListItem[] }) {
   );
 }
 
-function CareerCard({ career }: { career: CareerListItem }) {
-  return (
-    <Link
-      to="/careers/$careerId"
-      params={{ careerId: career.id }}
-      className="group block h-full cursor-pointer rounded-lg focus-ring focus-visible:ring-offset-2"
-    >
-      <Card className="flex h-full flex-col p-6 transition-shadow group-hover:shadow-raised motion-reduce:transition-none">
-        <h2 className="font-display text-body-lg-bold text-ink">
-          {career.title}
-        </h2>
-        <p className="mt-2 flex-1 text-body-md text-ink-muted">
-          {career.description}
-        </p>
-        <span className="mt-4 inline-flex items-center gap-1.5 text-body-md text-brand-600">
-          Open Pathway
-          <ArrowRightRegular
-            size={18}
-            aria-hidden
-            className="transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
-          />
-        </span>
-      </Card>
-    </Link>
-  );
-}
-
 function LoadingGrid() {
   return (
     <div role="status">
       <p className="mb-4 text-body-md text-ink-muted">Loading careers…</p>
-      <ul aria-hidden className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+      <ul aria-hidden className={grid}>
         {Array.from({ length: 6 }, (_, i) => (
           <li key={i}>
-            <Card className="p-6">
-              <Skeleton className="h-5 w-2/3" />
-              <Skeleton className="mt-4 h-4 w-full" />
-              <Skeleton className="mt-2 h-4 w-4/5" />
-              <Skeleton className="mt-6 h-4 w-32" />
-            </Card>
+            <Skeleton className="h-64 rounded-3xl" />
           </li>
         ))}
       </ul>

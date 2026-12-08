@@ -39,7 +39,7 @@ export default function SettingsPage() {
         title="Settings"
         description="Manage your account and your data."
       />
-      <div className="grid gap-4 lg:grid-cols-[24rem_minmax(0,1fr)] lg:items-start">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[24rem_minmax(0,1fr)] lg:items-start">
         <SettingsCard
           aria-label="Settings sections"
           role="tablist"

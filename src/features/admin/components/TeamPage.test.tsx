@@ -57,10 +57,17 @@ describe("TeamPage", () => {
     expect(screen.getByText("Invites list")).toBeTruthy();
   });
 
-  it("offers Manage only for members who were not added by an invite", () => {
+  it("offers admins Manage for every member, however they joined", () => {
     render(<TeamPage />);
 
-    expect(screen.getAllByRole("link", { name: "Manage" })).toHaveLength(1);
+    expect(screen.getAllByRole("link", { name: "Manage" })).toHaveLength(2);
+  });
+
+  it("offers no Manage to non-admins", () => {
+    isAdmin = false;
+    render(<TeamPage />);
+
+    expect(screen.queryByRole("link", { name: "Manage" })).toBeNull();
   });
 
   it("hides the invite button and invites list from non-admins", () => {

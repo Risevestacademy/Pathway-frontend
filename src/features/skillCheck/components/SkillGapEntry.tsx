@@ -34,7 +34,7 @@ export function SkillGapEntry({
     <>
       <aside
         aria-labelledby="skill-gap-title"
-        className="order-first flex flex-col gap-4 rounded-[20px] border border-brand-100 bg-brand-50 p-6 lg:order-last"
+        className="flex flex-col gap-4 rounded-[20px] border border-brand-100 bg-brand-50 p-6 [&>button]:w-fit"
       >
         <h2 id="skill-gap-title" className="font-display text-2xl leading-6 font-medium text-ink">
           Check your skill gap

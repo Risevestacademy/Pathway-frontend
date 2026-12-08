@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { ChevronLeft } from "lucide-react";
-import { Button, LinkButton } from "../../../components/ui/Button";
+import { Button } from "../../../components/ui/Button";
 import { Dialog } from "../../../components/ui/Dialog";
+import { Skeleton } from "../../../components/ui/Skeleton";
 import { StateMessage } from "../../../components/ui/StateMessage";
 import { useAdminStore } from "../adminStore";
 import { useAdminCareers } from "../hooks/useAdminCareers";
+import { useCurrentMember } from "../hooks/useCurrentMember";
+import { useTeamMembers } from "../hooks/useTeamMembers";
 import {
   dayLabel,
   isLastAdmin,
@@ -14,6 +16,7 @@ import {
   type TeamMember,
 } from "../admin.workflow";
 import { formatDate } from "../admin.utils";
+import { BackLinkTo } from "../../skillCheck/components/BackLink";
 import { Banner } from "./Banner";
 import { CareerAccessPicker, RoleCards } from "./TeamFormParts";
 
@@ -39,15 +42,28 @@ function Card({
 
 function BackButton() {
   return (
-    <LinkButton isPrimary={false} to="/admin/team" className="self-start">
-      <ChevronLeft className="size-4" aria-hidden />
-      Back
-    </LinkButton>
+    // Its own margin is dropped: the page's gap spaces it.
+    <div className="-mb-4">
+      <BackLinkTo to="/admin/team" label="Back" />
+    </div>
   );
 }
 
 export function MemberPage({ memberId }: { memberId: string }) {
-  const member = useAdminStore((s) => s.members.find((m) => m.id === memberId));
+  const { isAdmin } = useCurrentMember();
+  // The same list as the Team page, so everyone listed there can be opened.
+  const { members, isLoadingInvites } = useTeamMembers(isAdmin);
+  const member = members.find((m) => m.id === memberId);
+
+  if (!member && isLoadingInvites) {
+    return (
+      <main id="main-content" aria-busy className="flex flex-1 flex-col gap-6 px-page-mobile py-6 sm:px-page-tablet lg:p-8">
+        <BackButton />
+        <Skeleton className="h-16 w-1/2" />
+        <Skeleton className="h-64 w-full" />
+      </main>
+    );
+  }
 
   if (!member) {
     return (
@@ -123,12 +139,16 @@ function MemberEditor({ member }: { member: TeamMember }) {
           <Button isPrimary={false} onClick={goBack}>
             Cancel
           </Button>
-          <Button onClick={save}>Save changes</Button>
+          <Button disabled={member.serverManaged} onClick={save}>
+            Save changes
+          </Button>
         </div>
       </div>
 
       <Banner tone="info" title="Not connected yet">
-        Changes to this person are saved in this browser only.
+        {member.serverManaged
+          ? "This person’s roles come from the server, so they can’t be changed here yet, and they can’t be removed."
+          : "Changes to this person are saved in this browser only."}
       </Banner>
 
       {attempted && error && (
@@ -137,7 +157,7 @@ function MemberEditor({ member }: { member: TeamMember }) {
         </Banner>
       )}
 
-      <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
+      <div className="grid items-start gap-4 lg:grid-cols-2">
         <Card title="Roles" subtitle="A person can hold more than one role.">
           <RoleCards value={roles} onChange={setRoles} />
         </Card>
@@ -157,6 +177,7 @@ function MemberEditor({ member }: { member: TeamMember }) {
           >
             <Button
               className="self-start !border-danger-700 !bg-danger-600"
+              disabled={member.serverManaged}
               onClick={() => setRemoving(true)}
             >
               Remove {member.name}
