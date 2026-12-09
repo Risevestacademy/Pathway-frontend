@@ -17,11 +17,11 @@ afterEach(() => {
 });
 afterAll(() => server.close());
 
-/** Only the wide sidebar, for signing in, carries the copyright line. */
+/** Only the wide sidebar, for the sign-in and onboarding forms, carries the copyright line. */
 const sidebar = () => within(screen.getByRole("complementary"));
 
 describe("App sidebar", () => {
-  it.each(["/careers", "/careers/onboarding", "/careers/compare"])(
+  it.each(["/careers", "/careers/compare"])(
     "is the slim rail on %s",
     async (path) => {
       await renderAt(path);
@@ -31,7 +31,14 @@ describe("App sidebar", () => {
     },
   );
 
-  it.each(["/login", "/signup"])("stays wide on %s", async (path) => {
+  it.each([
+    "/login",
+    "/signup",
+    "/reset-password",
+    "/careers/onboarding",
+    "/careers/onboarding/about",
+    "/careers/onboarding/goals",
+  ])("stays wide on %s", async (path) => {
     await renderAt(path);
 
     expect(sidebar().getByText(/©/)).toBeTruthy();
