@@ -125,7 +125,7 @@ export default function VerifyEmailForm({
   };
 
   return (
-    <main id="main-content" className="flex w-full flex-1 items-center justify-center overflow-y-auto px-4 py-8 sm:px-8">
+    <main id="main-content" className="flex w-full flex-1 items-center justify-center overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden px-4 py-8 sm:px-8">
       <form
         onSubmit={handleSubmit}
         aria-labelledby="verify-heading"
