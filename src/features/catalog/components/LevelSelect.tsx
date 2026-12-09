@@ -10,9 +10,18 @@ import { OnboardingLayout, StepDots, StepHeader } from "./OnboardingLayout";
 
 interface LevelSelectProps {
   onContinue: () => void;
+  /** Signed in, the answer is saved to the profile rather than kept for this session only. */
+  signedIn?: boolean;
+  saving?: boolean;
+  saveFailed?: boolean;
 }
 
-export default function LevelSelect({ onContinue }: LevelSelectProps) {
+export default function LevelSelect({
+  onContinue,
+  signedIn = false,
+  saving = false,
+  saveFailed = false,
+}: LevelSelectProps) {
   const { level, setLevel } = useSession();
 
   return (
@@ -87,18 +96,25 @@ export default function LevelSelect({ onContinue }: LevelSelectProps) {
 
       <Button
         size="lg"
-        disabled={!level}
+        disabled={!level || saving}
         aria-describedby={level ? undefined : "level-hint"}
         onClick={onContinue}
         className="mt-6 w-full"
       >
-        Next
+        {saving ? "Saving" : "Next"}
       </Button>
+      {saveFailed && (
+        <HelperText role="alert" className="mt-3 text-center">
+          We couldn’t save your answer. Try again.
+        </HelperText>
+      )}
       <p id="level-hint" className="sr-only">
         Choose an option to continue.
       </p>
       <HelperText className="mt-3 text-center">
-        No account needed. Your answers are kept only for this browsing session.
+        {signedIn
+          ? "We’ll save your answers to your profile. You can change them there any time."
+          : "No account needed. Your answers are kept only for this browsing session."}
       </HelperText>
 
       <StepDots step={1} />

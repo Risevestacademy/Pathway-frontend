@@ -1,5 +1,6 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import VerifyEmailForm from "../../features/auth/components/VerifyEmailForm";
+import { afterSignUpPath } from "../../features/auth/afterSignUp";
 import {
   clearPendingVerificationEmail,
   getPendingVerificationEmail,
@@ -35,7 +36,7 @@ function VerifyEmailRoute() {
     const { user, accessToken } = await verifyEmail(email, otp);
     clearPendingVerificationEmail();
     useAuthStore.getState().setAuth(user, accessToken);
-    await navigate({ to: "/careers", replace: true });
+    await navigate({ to: afterSignUpPath(user), replace: true });
   };
 
   return (

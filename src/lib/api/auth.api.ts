@@ -23,6 +23,9 @@ export interface AuthUser {
   name?: string;
   /** The account's analytics setting, when the backend sends it. Defaults to true server-side. */
   analyticsEnabled?: boolean;
+  /** API level, e.g. "RECENT_GRAD". Null until the person has been through onboarding or set it on their profile. */
+  careerStage?: string | null;
+  careerInterests?: Array<{ id: string; name: string; slug: string }> | null;
 }
 
 export interface RegisterResponse {

@@ -28,6 +28,18 @@ vi.mock("@/features/skillCheck/hooks/useSkillCheckActions", () => ({
   useAddMySkills: () => addSkills,
 }));
 
+const answers = vi.hoisted(() => ({
+  save: vi.fn(),
+  interestsWith: (slug: string) => [slug],
+  signedIn: false,
+  isPending: false,
+  isError: false,
+}));
+
+vi.mock("../hooks/useSaveOnboardingAnswers", () => ({
+  useSaveOnboardingAnswers: () => answers,
+}));
+
 vi.mock("../hooks/useOnboardingOptions", () => ({
   useOnboardingOptions: () => options,
 }));
@@ -48,6 +60,7 @@ beforeEach(() => {
   options.isError = false;
   addSkills.mutateAsync.mockReset().mockResolvedValue(undefined);
   addSkills.isError = false;
+  answers.save.mockReset().mockResolvedValue(undefined);
   useAuthStore.setState({ accessToken: null, user: null });
   useSession.getState().clearOptional();
   useSession.getState().clearFilters();
@@ -135,6 +148,34 @@ describe("AboutYou", () => {
     expect(useSession.getState().degree).toBe("BACHELOR");
     expect(navigate).toHaveBeenCalledWith({
       to: "/careers/onboarding/goals",
+    });
+  });
+
+  describe("profile", () => {
+    it("saves the chosen field and degree before moving on", async () => {
+      const user = userEvent.setup();
+      useSession.getState().setDegree("BACHELOR");
+      useSession.getState().setInterest("design");
+      render(<AboutYou />);
+
+      await user.click(screen.getByRole("button", { name: "Next" }));
+
+      expect(answers.save).toHaveBeenCalledWith({
+        careerInterests: ["design"],
+        educationLevel: "BACHELOR",
+      });
+      expect(navigate).toHaveBeenCalledWith({ to: "/careers/onboarding/goals" });
+    });
+
+    it("stays on the step when the answers do not save", async () => {
+      const user = userEvent.setup();
+      useSession.getState().setInterest("design");
+      answers.save.mockRejectedValue(new Error("offline"));
+      render(<AboutYou />);
+
+      await user.click(screen.getByRole("button", { name: "Next" }));
+
+      expect(navigate).not.toHaveBeenCalled();
     });
   });
 
