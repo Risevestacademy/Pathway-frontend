@@ -7,6 +7,7 @@ import { selectIsAuthenticated, useAuthStore } from "@/lib/stores/authStore";
 import { useAddMySkills } from "@/features/skillCheck/hooks/useSkillCheckActions";
 import { NO_INTEREST, type OnboardingOption } from "../catalog.types";
 import { useOnboardingOptions } from "../hooks/useOnboardingOptions";
+import { useSaveOnboardingAnswers } from "../hooks/useSaveOnboardingAnswers";
 import { FIELD_OF_STUDY_OPTIONS, JOB_TYPE_OPTIONS } from "../onboarding.mock";
 import { HelperText } from "./HelperText";
 import { OnboardingLayout, StepDots, StepHeader } from "./OnboardingLayout";
@@ -27,6 +28,7 @@ export default function AboutYou() {
   const experienceRef = useRef<HTMLDivElement>(null);
   const signedIn = useAuthStore(selectIsAuthenticated);
   const addSkills = useAddMySkills();
+  const answers = useSaveOnboardingAnswers();
 
   const data = options.data;
   const ready = Boolean(data);
@@ -63,8 +65,17 @@ export default function AboutYou() {
         return;
       }
     }
+    try {
+      await answers.save({
+        ...(profile.interest && { careerInterests: answers.interestsWith(profile.interest) }),
+        ...(profile.degree && { educationLevel: profile.degree }),
+      });
+    } catch {
+      return;
+    }
     navigate({ to: "/careers/onboarding/goals" });
   };
+  const saving = addSkills.isPending || answers.isPending;
 
   const removeEntry = (index: number) => {
     profile.removeExperience(index);
@@ -251,12 +262,17 @@ export default function AboutYou() {
         <Button
           size="lg"
           onClick={() => void next()}
-          disabled={addSkills.isPending}
+          disabled={saving}
           className="flex-1"
         >
-          {addSkills.isPending ? "Saving" : "Next"}
+          {saving ? "Saving" : "Next"}
         </Button>
       </div>
+      {answers.isError && (
+        <HelperText role="alert" className="mt-3 text-center">
+          We couldn’t save your answers. Try again.
+        </HelperText>
+      )}
 
       <div className="mt-3">
         <StepDots step={2} />

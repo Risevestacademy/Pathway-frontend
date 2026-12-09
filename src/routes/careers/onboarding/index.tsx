@@ -5,6 +5,8 @@ import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { onboardingOptionsQuery } from "../../../features/catalog/hooks/useOnboardingOptions";
 import { usePageTitle } from "@/lib/a11y/usePageTitle";
+import { toApiLevel } from "../../../features/catalog/catalog.types";
+import { useSaveOnboardingAnswers } from "../../../features/catalog/hooks/useSaveOnboardingAnswers";
 
 
 export const Route = createFileRoute("/careers/onboarding/")({
@@ -16,17 +18,29 @@ function OnboardingIndex() {
   usePageTitle("Your career stage");
   const navigate = useNavigate();
   const { level } = useSession();
+  const answers = useSaveOnboardingAnswers();
 
   const queryClient = useQueryClient();
   useEffect(() => {
     void queryClient.prefetchQuery(onboardingOptionsQuery);
   }, [queryClient]);
 
-  const handleContinue = () => {
-    if (level) {
-      navigate({ to: "/careers/onboarding/about" });
+  const handleContinue = async () => {
+    if (!level) return;
+    try {
+      await answers.save({ careerStage: toApiLevel(level) });
+    } catch {
+      return;
     }
+    navigate({ to: "/careers/onboarding/about" });
   };
 
-  return <LevelSelect onContinue={handleContinue} />;
+  return (
+    <LevelSelect
+      onContinue={() => void handleContinue()}
+      signedIn={answers.signedIn}
+      saving={answers.isPending}
+      saveFailed={answers.isError}
+    />
+  );
 }

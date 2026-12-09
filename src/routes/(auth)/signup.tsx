@@ -1,5 +1,6 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import SignupForm from "../../features/auth/components/SignupForm";
+import { afterSignUpPath } from "../../features/auth/afterSignUp";
 import { useSignup } from "../../features/auth/hooks/useSignup";
 import { setPendingVerificationEmail } from "../../features/auth/pendingVerification";
 import { loginWithGoogle, type SignupCredentials } from "../../lib/api/auth.api";
@@ -37,7 +38,7 @@ function SignupRoute() {
   const handleGoogleAuth = async (idToken: string) => {
     const response = await loginWithGoogle(idToken);
     useAuthStore.getState().setAuth(response.user, response.accessToken);
-    await navigate({ to: "/careers", replace: true });
+    await navigate({ to: afterSignUpPath(response.user), replace: true });
   };
 
   return <SignupForm onSubmit={handleSignup} onGoogleAuth={handleGoogleAuth} />;
