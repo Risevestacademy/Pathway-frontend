@@ -74,9 +74,11 @@ const career = {
     id: "path-1",
     title: "QA roadmap",
     description: "From zero to tester.",
+    stages: [],
     steps: [
       {
         id: "step-1",
+        stageId: null,
         order: 1,
         title: "Testing basics",
         description: null,
@@ -88,38 +90,18 @@ const career = {
           {
             id: "res-1",
             title: "Intro to testing",
+            description: "A first course.",
             url: "https://example.com/testing",
             type: "COURSE",
             provider: "Example",
             costStatus: "FREE",
-            status: "ACTIVE",
-            lastCheckedDate: "2025-01-10T09:30:00.000Z",
-          },
-        ],
-      },
-    ],
-  },
-};
-
-/** The public pathway: it adds a resource's reason, description and certification cost. */
-const publicPathway = {
-  pathway: {
-    id: "path-1",
-    careerId: "career-1",
-    title: "QA roadmap",
-    description: "From zero to tester.",
-    steps: [
-      {
-        ...career.pathway.steps[0],
-        description: "",
-        resources: [
-          {
-            ...career.pathway.steps[0].resources[0],
-            description: "A first course.",
             certificationCost: null,
             certificationCurrency: null,
             curationRationale: "Covers the basics.",
-            skills: [],
+            status: "ACTIVE",
+            lastCheckedDate: "2025-01-10T09:30:00.000Z",
+            estimatedWeeks: null,
+            outcomes: [],
           },
         ],
       },
@@ -181,7 +163,6 @@ function serve({
       HttpResponse.json({ items: [career], total: 1, page: 1, limit: 100 }),
     ),
     http.get("*/admin/careers/career-1", () => HttpResponse.json(career)),
-    http.get("*/careers/career-1/pathway", () => HttpResponse.json(publicPathway)),
     http.get("*/admin/sessions", () =>
       HttpResponse.json({ data: open ? session("DRAFT", createdCareer) : null }),
     ),
@@ -275,19 +256,18 @@ describe("CareerEditorPage basics", () => {
     expect(await screen.findByText("Submitted for review")).toBeTruthy();
   });
 
-  it("won’t submit a draft career with no steps, even when its stages can’t be read", async () => {
+  it("won’t submit a draft career with no steps", async () => {
     serve();
     const draftCareer = {
       ...career,
       status: "DRAFT",
-      pathway: { id: "path-1", title: "Roadmap", steps: [] },
+      pathway: { id: "path-1", title: "Roadmap", description: null, stages: [], steps: [] },
     };
     server.use(
       http.get("*/admin/careers", () =>
         HttpResponse.json({ items: [draftCareer], total: 1, page: 1, limit: 100 }),
       ),
       http.get("*/admin/careers/career-1", () => HttpResponse.json(draftCareer)),
-      http.get("*/pathways/path-1", () => HttpResponse.json({}, { status: 404 })),
     );
     renderPage();
 
@@ -520,6 +500,8 @@ describe("CareerEditorPage resources", () => {
         description: "A first course.",
         certificationCost: null,
         certificationCurrency: null,
+        estimatedWeeks: null,
+        outcomes: [],
       },
     });
   });
@@ -652,7 +634,7 @@ describe("CareerEditorPage resources", () => {
             {
               contentType: "RESOURCE",
               contentId: "res-1",
-              snapshot: { ...publicPathway.pathway.steps[0].resources[0], schemaVersion: 1, status: "WITHDRAWN" },
+              snapshot: { ...career.pathway.steps[0].resources[0], schemaVersion: 1, status: "WITHDRAWN" },
             },
           ],
         }),

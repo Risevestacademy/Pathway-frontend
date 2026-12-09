@@ -2,7 +2,6 @@ import { useState } from "react";
 import clsx from "clsx";
 import { Badge } from "../../../components/ui/Badge";
 import { Button } from "../../../components/ui/Button";
-import { Skeleton } from "../../../components/ui/Skeleton";
 import { StateMessage } from "../../../components/ui/StateMessage";
 import {
   COST_STATUS_LABEL,
@@ -40,8 +39,6 @@ interface ResourcesTabProps {
   resources: CareerResource[];
   /** This draft's changes, by resource id. */
   edits: Record<string, ResourceSnapshot>;
-  /** True while the current descriptions and reasons are still loading. */
-  loading: boolean;
   /** The temporary id the next new resource gets. */
   nextId: string;
   onEdit: (id: string, snapshot: ResourceSnapshot) => void;
@@ -52,7 +49,6 @@ export function ResourcesTab({
   careerName,
   resources,
   edits,
-  loading,
   nextId,
   onEdit,
   onUndo,
@@ -93,7 +89,7 @@ export function ResourcesTab({
           <h2 className="font-display text-2xl font-semibold text-ink">
             Resources for {careerName}
           </h2>
-          <Button disabled={loading} onClick={() => setOpenId(nextId)}>
+          <Button onClick={() => setOpenId(nextId)}>
             Add resource
           </Button>
         </div>
@@ -136,15 +132,9 @@ export function ResourcesTab({
 
       <section
         aria-label="Resources"
-        aria-busy={loading || undefined}
         className="overflow-hidden rounded-3xl border border-line-strong"
       >
-        {loading ? (
-          <div className="flex flex-col gap-3 p-6">
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-          </div>
-        ) : resources.length === 0 ? (
+        {resources.length === 0 ? (
           <StateMessage
             kind="empty"
             title="No resources yet"

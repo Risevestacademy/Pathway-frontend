@@ -26,13 +26,13 @@ export function toAdminCareerView(raw: AdminCareerDetailResponse): AdminCareerVi
       .map((resource) => ({
         id: resource.id,
         title: resource.title,
-        description: null,
+        description: resource.description,
         url: resource.url,
         type: resource.type as PathwayStepDto["resources"][number]["type"],
         provider: resource.provider,
         costStatus: resource.costStatus as PathwayStepDto["resources"][number]["costStatus"],
-        certificationCost: null,
-        curationRationale: "",
+        certificationCost: resource.certificationCost,
+        curationRationale: resource.curationRationale,
         lastCheckedDate: resource.lastCheckedDate,
         skills: [],
       })),
@@ -68,7 +68,7 @@ export function toAdminCareerView(raw: AdminCareerDetailResponse): AdminCareerVi
         id: raw.pathway.id,
         careerId: raw.id,
         title: raw.pathway.title,
-        description: raw.pathway.description,
+        description: raw.pathway.description ?? "",
         steps,
       }
     : null;
@@ -124,12 +124,14 @@ export function toAdminCareerView(raw: AdminCareerDetailResponse): AdminCareerVi
             description: raw.pathway.description ?? null,
           }
         : null,
-      stages: [],
+      stages: [...(raw.pathway?.stages ?? [])]
+        .sort((a, b) => a.order - b.order)
+        .map(({ id, title, description, order }) => ({ id, title, description, order })),
       steps: [...(raw.pathway?.steps ?? [])]
         .sort((a, b) => a.order - b.order)
         .map((step) => ({
           id: step.id,
-          stageId: null,
+          stageId: step.stageId ?? null,
           order: step.order,
           title: step.title,
           description: step.description ?? null,

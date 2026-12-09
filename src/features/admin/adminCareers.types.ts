@@ -89,9 +89,12 @@ export interface AdminCareerDetailResponse {
   pathway: {
     id: string;
     title: string;
-    description: string;
+    description: string | null;
+    stages: { id: string; title: string; description: string | null; order: number }[];
     steps: {
       id: string;
+      /** Null for a step in no stage. */
+      stageId: string | null;
       order: number;
       title: string;
       description: string | null;
@@ -102,12 +105,18 @@ export interface AdminCareerDetailResponse {
       resources: {
         id: string;
         title: string;
+        description: string | null;
         url: string;
         type: string;
         provider: string;
         costStatus: string;
+        certificationCost: string | null;
+        certificationCurrency: string | null;
+        curationRationale: string;
         status: string;
         lastCheckedDate: string;
+        estimatedWeeks: number | null;
+        outcomes: string[];
       }[];
     }[];
   } | null;
