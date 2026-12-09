@@ -13,7 +13,14 @@ export function useUpdateProfile() {
       queryClient.setQueryData(queryKeys.profile(userId), profile);
       useAuthStore.setState((state) =>
         state.user
-          ? { user: { ...state.user, fullName: profile.fullName ?? state.user.fullName } }
+          ? {
+              user: {
+                ...state.user,
+                fullName: profile.fullName ?? state.user.fullName,
+                careerStage: profile.careerStage ?? null,
+                careerInterests: profile.careerInterests ?? state.user.careerInterests,
+              },
+            }
           : state,
       );
     },
