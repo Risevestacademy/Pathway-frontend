@@ -5,9 +5,7 @@
  * A new resource is sent under a temporary "new-<n>" id, as the API docs
  * describe. Sources can only be updated.
  *
- * A snapshot field left out keeps its live value. GET /admin/careers/{id} doesn't
- * return every resource field, so the ones it can't show stay out of a snapshot
- * until someone types a value for them.
+ * A snapshot field left out keeps its live value.
  */
 import { isValidUrl } from "./admin.editor.validation";
 import type { AdminCareerDetailResponse } from "./adminCareers.types";
@@ -16,7 +14,6 @@ import type {
   SessionChange,
   SessionContentType,
 } from "./adminSessions.types";
-import type { CareerPathwayDto } from "../../lib/api/pathways.api";
 import { isTempId } from "./careerRoadmap";
 
 export type ResourceKind = "COURSE" | "CERTIFICATION" | "ARTICLE" | "VIDEO" | "BOOK";
@@ -130,38 +127,17 @@ export function listCareerResources(raw: AdminCareerDetailResponse): CareerResou
           costStatus: r.costStatus as ResourceCostStatus,
           status: r.status === "WITHDRAWN" ? "WITHDRAWN" : "ACTIVE",
           lastCheckedDate: r.lastCheckedDate,
+          curationRationale: r.curationRationale,
+          description: r.description,
+          certificationCost: r.certificationCost,
+          certificationCurrency: r.certificationCurrency,
+          estimatedWeeks: r.estimatedWeeks,
+          outcomes: r.outcomes,
         },
       });
     }
   }
   return [...byId.values()];
-}
-
-/**
- * Adds the fields the public pathway shows and the admin read leaves out. The
- * public pathway only exists for a published career and leaves out withdrawn
- * resources, so those keep their gaps.
- */
-export function withPublicDetails(
-  resources: CareerResource[],
-  pathway: CareerPathwayDto["pathway"] | null | undefined,
-): CareerResource[] {
-  if (!pathway) return resources;
-  const extra = new Map(pathway.steps.flatMap((s) => s.resources.map((r) => [r.id, r] as const)));
-  return resources.map((resource) => {
-    const found = extra.get(resource.id);
-    if (!found) return resource;
-    return {
-      ...resource,
-      live: {
-        ...resource.live,
-        description: found.description,
-        certificationCost: found.certificationCost,
-        certificationCurrency: found.certificationCurrency,
-        curationRationale: found.curationRationale,
-      },
-    };
-  });
 }
 
 const OUTLOOK_USE: Record<string, string> = {

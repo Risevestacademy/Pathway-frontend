@@ -81,11 +81,14 @@ export const queryKeys = {
         ["admin", "invites", params] as const,
       accepted: ["admin", "invites", "accepted"] as const,
     },
+    team: {
+      members: ["admin", "team", "members"] as const,
+    },
     careers: {
       all: ["admin", "careers"] as const,
       list: ["admin", "careers", "list"] as const,
-      stages: (pathwayId: string) => ["admin", "careers", "stages", pathwayId] as const,
       tasks: (pathwayId: string) => ["admin", "careers", "tasks", pathwayId] as const,
+      history: (careerId: string) => ["admin", "careers", "history", careerId] as const,
       detail: (careerId: string) =>
         ["admin", "careers", "detail", careerId] as const,
     },
@@ -107,6 +110,9 @@ export const queryKeys = {
       openDraft: (contextType: SessionContentType, contextId: string) =>
         ["admin", "sessions", "open-draft", contextType, contextId] as const,
       detail: (sessionId: string) => ["admin", "sessions", "detail", sessionId] as const,
+      mine: (contextType: SessionContentType, contextId: string) =>
+        ["admin", "sessions", "mine", contextType, contextId] as const,
+      reviews: (sessionId: string) => ["admin", "sessions", "reviews", sessionId] as const,
       diff: (sessionId: string) => ["admin", "sessions", "diff", sessionId] as const,
       snapshots: (sessionId: string) => ["admin", "sessions", "snapshots", sessionId] as const,
     },

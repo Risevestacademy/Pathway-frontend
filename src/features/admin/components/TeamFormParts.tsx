@@ -110,10 +110,12 @@ export function RoleRadioCards({
   value,
   onChange,
   name = "role",
+  disabled,
 }: {
   value: Role | null;
   onChange: (role: Role) => void;
   name?: string;
+  disabled?: boolean;
 }) {
   return (
     <div role="radiogroup" aria-label="Role" className="flex flex-col gap-3">
@@ -123,7 +125,8 @@ export function RoleRadioCards({
           <label
             key={role.id}
             className={clsx(
-              "flex cursor-pointer gap-3 rounded-xl border px-4 py-2.5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500",
+              "flex gap-3 rounded-xl border px-4 py-2.5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500",
+              disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer",
               checked ? "border-brand-500 bg-brand-50" : "border-line-strong hover:border-brand-300",
             )}
           >
@@ -131,6 +134,7 @@ export function RoleRadioCards({
               type="radio"
               name={name}
               checked={checked}
+              disabled={disabled}
               onChange={() => onChange(role.id)}
               className="sr-only"
             />

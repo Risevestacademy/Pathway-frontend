@@ -9,7 +9,6 @@ import {
   PERMISSIONS,
   ROLES,
   ROLE_LABEL,
-  careerAccessLabel,
   dayLabel,
   initials,
   type Role,
@@ -106,27 +105,27 @@ export function TeamPage() {
 
 /** People on the team: the local list plus everyone who accepted an invite. */
 function MembersTab({ canManage }: { canManage: boolean }) {
-  const { members, invitesFailed, refetchInvites } = useTeamMembers(canManage);
+  const { members, failed, refetch } = useTeamMembers(canManage);
   const [page, setPage] = useState(1);
 
   const current = paginate(members, page, PAGE_SIZE);
 
   return (
     <div className="flex flex-col gap-4">
-      {invitesFailed && (
+      {failed && (
         <p role="alert" className="flex flex-wrap items-center gap-3 text-sm text-danger-700">
-          Couldn’t load people who accepted invites.
-          <Button isPrimary={false} onClick={() => void refetchInvites()}>
+          Couldn’t load the team.
+          <Button isPrimary={false} onClick={() => void refetch()}>
             Try again
           </Button>
         </p>
       )}
       <section className="overflow-hidden rounded-3xl border border-line-strong">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] text-left text-sm">
+          <table className="w-full min-w-[640px] text-left text-sm">
             <thead className="bg-surface-muted text-ink-muted">
               <tr>
-                {["Person", "Roles", "Career access", "Last active"].map((h) => (
+                {["Person", "Roles", "Last active"].map((h) => (
                   <th key={h} scope="col" className="px-6 py-4 font-medium">
                     {h}
                   </th>
@@ -163,7 +162,6 @@ function MembersTab({ canManage }: { canManage: boolean }) {
                         ))}
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-ink">{careerAccessLabel(m.careerAccess)}</td>
                     <td className="px-6 py-4 text-ink">
                       {m.lastActive ? dayLabel(m.lastActive) : "—"}
                     </td>
@@ -187,8 +185,7 @@ function MembersTab({ canManage }: { canManage: boolean }) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="flex items-center gap-2 px-6 py-4 text-sm text-ink-subtle">
             <Info className="size-4 shrink-0" aria-hidden />
-            {members.length} {members.length === 1 ? "person" : "people"}. People appear here once
-            they accept an invite. Admins manage the team and roles.
+            {members.length} {members.length === 1 ? "person" : "people"}. Admins manage the team and roles.
           </p>
         </div>
         <Pagination
@@ -253,17 +250,13 @@ function RolesTab() {
           </table>
         </div>
         <p className="flex items-center gap-2 border-t border-line px-6 py-4 text-sm text-ink-subtle">
-          <Info className="size-4 shrink-0" aria-hidden />A person can hold more than one role.
+          <Info className="size-4 shrink-0" aria-hidden />Each person has one role.
           Admins hold every permission.
         </p>
       </section>
 
-      <Banner tone="info" title="Not connected yet">
-        Changing someone’s roles here isn’t saved to the server.
-      </Banner>
-
       <Banner tone="info" title="Roles are assigned per person">
-        Open a person under Members and choose their roles and which careers they can edit.
+        Open a person under Members to change their role or remove them from the team.
       </Banner>
     </div>
   );

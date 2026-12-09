@@ -169,6 +169,7 @@ function serveResources() {
   serve();
   const step = (id: string) => ({
     id,
+    stageId: "stage-1",
     order: 1,
     title: id,
     skills: [],
@@ -178,7 +179,13 @@ function serveResources() {
     http.get("*/admin/careers/career-1", () =>
       HttpResponse.json({
         ...career,
-        pathway: { id: "path-1", title: "Roadmap", steps: [step("step-1"), step("step-2")] },
+        pathway: {
+          id: "path-1",
+          title: "Roadmap",
+          description: null,
+          stages: [{ id: "stage-1", title: "Foundations", description: null, order: 1 }],
+          steps: [step("step-1"), step("step-2")],
+        },
       }),
     ),
   );
@@ -187,22 +194,6 @@ function serveResources() {
 /** A published career with one stage holding both steps. */
 function serveRoadmap() {
   serveResources();
-  server.use(
-    http.get("*/pathways/path-1", () =>
-      HttpResponse.json({
-        id: "path-1",
-        stages: [
-          {
-            id: "stage-1",
-            title: "Foundations",
-            description: "",
-            order: 1,
-            steps: [{ id: "step-1" }, { id: "step-2" }],
-          },
-        ],
-      }),
-    ),
-  );
 }
 
 const openRoadmap = async () => {

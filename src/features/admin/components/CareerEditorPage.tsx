@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
 import clsx from "clsx";
@@ -8,7 +8,6 @@ import { Skeleton } from "../../../components/ui/Skeleton";
 import { StateMessage } from "../../../components/ui/StateMessage";
 import { fetchAdminCareer } from "../../../lib/api/adminCareers.api";
 import { EditSessionError } from "../../../lib/api/adminSessions.api";
-import { fetchPathwayOrNull } from "../../../lib/api/pathways.api";
 import { queryKeys } from "../../../lib/queryKeys";
 import { STATUS_LABEL, formatDate, type AdminCareerRow } from "../admin.utils";
 import { LOCAL_ID_PREFIX } from "../adminStore";
@@ -26,7 +25,6 @@ import {
   emptyResource,
   sameSnapshot,
   toContentChanges,
-  withPublicDetails,
   type CareerResource,
   type CareerSource,
   type NameOf,
@@ -41,7 +39,6 @@ import {
   toRoadmapChanges,
   type Roadmap,
 } from "../careerRoadmap";
-import { useLiveRoadmap } from "../hooks/useLiveRoadmap";
 import { draftedTasks, toTaskChanges, type TaskEdits } from "../careerTasks";
 import {
   draftedOutlook,
@@ -54,6 +51,7 @@ import type { DiffNotice, SessionChange } from "../adminSessions.types";
 import { useSkillsCatalogue } from "../../skillCheck/hooks/useSkillCheck";
 import { useCareerDraft, useCareerDraftActions } from "../hooks/useCareerDraft";
 import { Banner } from "./Banner";
+import { ChangesRequestedNotice } from "./ChangesRequestedNotice";
 import { DetailsTab } from "./DetailsTab";
 import { DiscardDraftButton, StaleDraftBanner } from "./DraftControls";
 import { HistoryTab } from "./HistoryTab";
@@ -111,18 +109,8 @@ export function CareerEditorPage({
     refetchOnWindowFocus: false,
   });
 
-  // The admin read leaves out a resource's description, certification cost and
-  // why it was chosen. The public pathway has them, for a published career.
-  const published = career.data?.detail.status === "PUBLISHED";
-  const publicPathway = useQuery({
-    queryKey: queryKeys.pathway(careerId),
-    queryFn: () => fetchPathwayOrNull(careerId),
-    enabled: !isLocal && published,
-    refetchOnWindowFocus: false,
-  });
-
   const draft = useCareerDraft(isLocal ? undefined : careerId);
-  const live = useLiveRoadmap(career.data?.roadmap);
+  const liveRoadmap = career.data?.roadmap;
   const row = rows.find((r) => r.id === careerId);
 
   // Fixed once loaded: saving changes the queries, which must not reset the form.
@@ -135,14 +123,14 @@ export function CareerEditorPage({
     outlook: OutlookEdits;
   }>();
   const started = start?.careerId === careerId ? start : undefined;
-  if (!started && career.data && draft.ready && !draft.isError && !live.isPending) {
+  if (!started && career.data && draft.ready && !draft.isError) {
     setStart({
       careerId,
       snapshot: draft.snapshot ?? career.data.snapshot,
       content: { resources: draft.resources, sources: draft.sources },
       tasks: draftedTasks(draft.changes),
       outlook: draftedOutlook(draft.changes),
-      roadmap: live.roadmap && applyRoadmapChanges(live.roadmap, draft.changes),
+      roadmap: liveRoadmap && applyRoadmapChanges(liveRoadmap, draft.changes),
     });
   }
 
@@ -179,19 +167,23 @@ export function CareerEditorPage({
       row={row}
       snapshot={started?.snapshot}
       initialContent={started?.content ?? NO_EDITS}
-      resources={withPublicDetails(career.data?.resources ?? [], publicPathway.data)}
-      resourcesLoading={published && publicPathway.isPending}
+      resources={career.data?.resources ?? []}
       sources={career.data?.sources ?? []}
       initialRoadmap={started?.roadmap}
       initialTasks={started?.tasks ?? {}}
       initialOutlook={started?.outlook ?? {}}
       liveOutlook={career.data?.outlook ?? []}
-      liveRoadmap={live.roadmap}
+      liveRoadmap={liveRoadmap}
       liveStepCount={career.data?.roadmap.steps.length ?? 0}
       draftSessionId={draft.sessionId}
       savedIds={draft.changes.map((c) => c.contentId)}
       createdCareer={draft.createdCareer}
       stale={draft.stale}
+      notice={
+        isLocal ? null : (
+          <ChangesRequestedNotice careerId={careerId} onStarted={() => setStart(undefined)} />
+        )
+      }
       reloadLive={async () => {
         const { data } = await career.refetch();
         if (!data) return undefined;
@@ -201,7 +193,7 @@ export function CareerEditorPage({
           content: NO_EDITS,
           tasks: {},
           outlook: {},
-          roadmap: live.roadmap,
+          roadmap: liveRoadmap,
         });
         return data.snapshot;
       }}
@@ -225,7 +217,6 @@ function CareerEditor({
   snapshot,
   initialContent,
   resources,
-  resourcesLoading,
   sources,
   initialRoadmap,
   initialTasks,
@@ -237,6 +228,7 @@ function CareerEditor({
   savedIds,
   createdCareer,
   stale,
+  notice,
   reloadLive,
 }: {
   row: AdminCareerRow;
@@ -246,7 +238,6 @@ function CareerEditor({
   initialContent: ContentEdits;
   /** The live resources and sources. */
   resources: CareerResource[];
-  resourcesLoading: boolean;
   sources: CareerSource[];
   /** Missing when the live stages can't be read. */
   initialRoadmap: Roadmap | undefined;
@@ -261,6 +252,8 @@ function CareerEditor({
   savedIds: string[];
   createdCareer: boolean;
   stale: boolean;
+  /** Shown above the tabs, e.g. that changes were sent back. */
+  notice: ReactNode;
   /** Starts the form over from the live career, e.g. once its draft is gone. */
   reloadLive: () => Promise<CareerSnapshot | undefined>;
   initialTab: Tab;
@@ -606,6 +599,8 @@ function CareerEditor({
         ))}
       </div>
 
+      {notice}
+
       {stale && actions.sessionId && <StaleDraftBanner sessionId={actions.sessionId} />}
 
       {saveError && (
@@ -736,7 +731,6 @@ function CareerEditor({
               careerName={title}
               resources={allResources}
               edits={content.resources}
-              loading={resourcesLoading}
               nextId={nextTempId(tempIds)}
               onEdit={editResource}
               onUndo={(id) => editResource(id, undefined)}
@@ -761,7 +755,9 @@ function CareerEditor({
             </p>
           ))}
 
-        {tab === "History" && <HistoryTab />}
+        {tab === "History" && (
+          <HistoryTab careerId={row.id.startsWith(LOCAL_ID_PREFIX) ? undefined : row.id} />
+        )}
       </div>
     </main>
   );

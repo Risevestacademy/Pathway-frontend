@@ -89,9 +89,12 @@ export interface AdminCareerDetailResponse {
   pathway: {
     id: string;
     title: string;
-    description: string;
+    description: string | null;
+    stages: { id: string; title: string; description: string | null; order: number }[];
     steps: {
       id: string;
+      /** Null for a step in no stage. */
+      stageId: string | null;
       order: number;
       title: string;
       description: string | null;
@@ -102,12 +105,18 @@ export interface AdminCareerDetailResponse {
       resources: {
         id: string;
         title: string;
+        description: string | null;
         url: string;
         type: string;
         provider: string;
         costStatus: string;
+        certificationCost: string | null;
+        certificationCurrency: string | null;
+        curationRationale: string;
         status: string;
         lastCheckedDate: string;
+        estimatedWeeks: number | null;
+        outcomes: string[];
       }[];
     }[];
   } | null;
@@ -129,4 +138,26 @@ export interface AdminCareerView {
   resources: import("./careerContent").CareerResource[];
   /** The sources behind the outlook figures. */
   sources: import("./careerContent").CareerSource[];
+}
+
+/** One published version of a career, from GET /admin/careers/{id}/history. */
+export interface CareerVersion {
+  version: number;
+  publishedAt: string;
+  /** Only the newest version is live. */
+  isLive: boolean;
+  /** The edit session that was published. */
+  sessionId: string;
+  submittedBy: string | null;
+  approvedBy: string | null;
+  revisionCount: number;
+  /** e.g. "1 career, 1 pathway, 2 stages published". */
+  changeSummary: string;
+}
+
+export interface CareerHistoryPage {
+  /** Newest first. */
+  versions: CareerVersion[];
+  /** Null on the last page. */
+  nextCursor: string | null;
 }
