@@ -139,3 +139,25 @@ export interface AdminCareerView {
   /** The sources behind the outlook figures. */
   sources: import("./careerContent").CareerSource[];
 }
+
+/** One published version of a career, from GET /admin/careers/{id}/history. */
+export interface CareerVersion {
+  version: number;
+  publishedAt: string;
+  /** Only the newest version is live. */
+  isLive: boolean;
+  /** The edit session that was published. */
+  sessionId: string;
+  submittedBy: string | null;
+  approvedBy: string | null;
+  revisionCount: number;
+  /** e.g. "1 career, 1 pathway, 2 stages published". */
+  changeSummary: string;
+}
+
+export interface CareerHistoryPage {
+  /** Newest first. */
+  versions: CareerVersion[];
+  /** Null on the last page. */
+  nextCursor: string | null;
+}

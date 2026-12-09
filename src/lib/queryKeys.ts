@@ -88,6 +88,7 @@ export const queryKeys = {
       all: ["admin", "careers"] as const,
       list: ["admin", "careers", "list"] as const,
       tasks: (pathwayId: string) => ["admin", "careers", "tasks", pathwayId] as const,
+      history: (careerId: string) => ["admin", "careers", "history", careerId] as const,
       detail: (careerId: string) =>
         ["admin", "careers", "detail", careerId] as const,
     },

@@ -755,7 +755,9 @@ function CareerEditor({
             </p>
           ))}
 
-        {tab === "History" && <HistoryTab />}
+        {tab === "History" && (
+          <HistoryTab careerId={row.id.startsWith(LOCAL_ID_PREFIX) ? undefined : row.id} />
+        )}
       </div>
     </main>
   );
