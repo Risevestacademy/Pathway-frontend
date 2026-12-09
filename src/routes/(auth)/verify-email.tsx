@@ -13,6 +13,7 @@ import { selectIsAuthenticated, useAuthStore } from "../../lib/stores/authStore"
 import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 export const Route = createFileRoute("/(auth)/verify-email")({
+  staticData: { shellVariant: "wide" },
   beforeLoad: async () => {
     await ensureAuthHydrated();
     if (selectIsAuthenticated(useAuthStore.getState())) {

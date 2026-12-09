@@ -9,7 +9,7 @@ const logoMark = "/favicon.svg";
 
 /**
  * auto → the slim logo rail from `lg`, at every width.
- * wide → the full sidebar with logo and copyright, for signing in.
+ * wide → the full sidebar with logo and copyright, for the sign-in and onboarding forms.
  * admin → the wide sidebar with the desk artwork, for the content admin’s doors.
  * none → no shell; the route renders its own chrome.
  */
@@ -17,7 +17,7 @@ export type AppShellVariant = "auto" | "wide" | "admin" | "none";
 
 declare module "@tanstack/react-router" {
   interface StaticDataRouteOption {
-    /** Routes that always need the full sidebar (e.g. auth) set "wide". */
+    /** Sign-in and onboarding forms set "wide"; everything else keeps the slim rail. */
     shellVariant?: AppShellVariant;
   }
 }
