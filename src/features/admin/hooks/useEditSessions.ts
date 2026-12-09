@@ -49,6 +49,9 @@ export function useMySessions(contextType: SessionContentType, contextId: string
   return useQuery({
     queryKey: queryKeys.admin.sessions.mine(contextType, contextId ?? ""),
     queryFn: () => fetchMySessions(contextType, contextId ?? ""),
+    // Newest first whatever order the server answers in: callers read the first.
+    select: (sessions) =>
+      [...sessions].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)),
     enabled: Boolean(contextId),
   });
 }

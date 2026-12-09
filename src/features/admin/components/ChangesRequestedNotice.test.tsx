@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
@@ -33,12 +33,16 @@ const mine = (status: string) => ({
 });
 
 let opened: unknown;
+let mineReads: number;
 let seeded: { changes: unknown[] } | null;
 const onStarted = vi.fn();
 
 function serve(sessions: unknown[]) {
   server.use(
-    http.get("*/admin/sessions/mine", () => HttpResponse.json({ sessions })),
+    http.get("*/admin/sessions/mine", () => {
+      mineReads += 1;
+      return HttpResponse.json({ sessions });
+    }),
     http.get("*/admin/sessions/ses-old/reviews", () =>
       HttpResponse.json({
         sessionId: "ses-old",
@@ -92,6 +96,7 @@ function serve(sessions: unknown[]) {
 
 beforeEach(() => {
   opened = null;
+  mineReads = 0;
   seeded = null;
   onStarted.mockReset();
 });
@@ -103,6 +108,12 @@ function renderNotice() {
       <ChangesRequestedNotice careerId="career-1" onStarted={onStarted} />
     </QueryClientProvider>,
   );
+}
+
+/** Waits for the sessions list to arrive and be drawn, so "nothing shown" means something. */
+async function listLoaded() {
+  await waitFor(() => expect(mineReads).toBeGreaterThan(0));
+  await act(async () => {});
 }
 
 describe("ChangesRequestedNotice", () => {
@@ -118,8 +129,9 @@ describe("ChangesRequestedNotice", () => {
   it("shows nothing when the newest session isn't waiting on changes", async () => {
     serve([mine("DRAFT"), { ...mine("CHANGES_REQUESTED"), id: "older" }]);
     renderNotice();
+    await listLoaded();
 
-    await waitFor(() => expect(screen.queryByText("Changes requested")).toBeNull());
+    expect(screen.queryByText("Changes requested")).toBeNull();
     expect(screen.queryByRole("button", { name: "Start a new draft from these changes" })).toBeNull();
   });
 
@@ -160,5 +172,86 @@ describe("ChangesRequestedNotice", () => {
 
     expect((await screen.findByRole("alert")).textContent).toMatch(/already have an open draft/);
     expect(onStarted).not.toHaveBeenCalled();
+  });
+
+  it("goes by creation time, not by the order the server lists them in", async () => {
+    serve([
+      { ...mine("CHANGES_REQUESTED"), id: "old", createdAt: "2026-11-01T10:00:00.000Z" },
+      { ...mine("DRAFT"), id: "new", createdAt: "2026-12-05T10:00:00.000Z" },
+    ]);
+    renderNotice();
+    await listLoaded();
+
+    expect(screen.queryByText("Changes requested")).toBeNull();
+  });
+
+  it("tells assistive tech whether the reviews are showing", async () => {
+    serve([mine("CHANGES_REQUESTED")]);
+    renderNotice();
+    const toggle = await screen.findByRole("button", { name: "See all reviews" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+
+    await userEvent.click(toggle);
+
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("opens no new draft when the saved changes can't be read", async () => {
+    serve([mine("CHANGES_REQUESTED")]);
+    server.use(
+      http.get("*/admin/sessions/ses-old/snapshots", () => new HttpResponse(null, { status: 500 })),
+    );
+    renderNotice();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Start a new draft from these changes" }),
+    );
+
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(opened).toBeNull();
+    expect(onStarted).not.toHaveBeenCalled();
+  });
+
+  it("discards the empty draft when copying fails, so trying again works", async () => {
+    serve([mine("CHANGES_REQUESTED")]);
+    let discarded = 0;
+    let opens = 0;
+    let failSave = true;
+    server.use(
+      http.post("*/admin/sessions", () => {
+        opens += 1;
+        return HttpResponse.json({
+          id: "ses-new",
+          contextType: "CAREER",
+          contextId: "career-1",
+          status: "DRAFT",
+          revisions: [],
+        });
+      }),
+      http.post("*/admin/sessions/ses-new/draft", () =>
+        failSave
+          ? new HttpResponse(null, { status: 500 })
+          : HttpResponse.json({ id: "ses-new", status: "DRAFT", revisions: [], validation: [] }),
+      ),
+      http.delete("*/admin/sessions/ses-new", () => {
+        discarded += 1;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    renderNotice();
+    const start = async () =>
+      userEvent.click(
+        await screen.findByRole("button", { name: "Start a new draft from these changes" }),
+      );
+
+    await start();
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(discarded).toBe(1);
+    expect(onStarted).not.toHaveBeenCalled();
+
+    failSave = false;
+    await start();
+
+    await waitFor(() => expect(onStarted).toHaveBeenCalled());
+    expect(opens).toBe(2);
   });
 });

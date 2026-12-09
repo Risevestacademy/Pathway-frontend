@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "../../../components/ui/Button";
 import {
+  discardEditSession,
   fetchSessionSnapshots,
   openEditSession,
   saveSessionDraft,
@@ -32,20 +33,29 @@ export function ChangesRequestedNotice({
 
   const start = useMutation({
     mutationFn: async (fromId: string) => {
-      const session = await openEditSession({ contextType: "CAREER", contextId: careerId });
+      // Read first, so a failed read leaves nothing behind.
       const saved = await fetchSessionSnapshots(fromId);
-      if (saved.length > 0) {
-        await saveSessionDraft(
-          session.id,
-          saved.map(({ contentType, contentId, snapshot }) => ({
-            contentType,
-            contentId,
-            snapshot,
-          })),
-        );
+      const session = await openEditSession({ contextType: "CAREER", contextId: careerId });
+      try {
+        if (saved.length > 0) {
+          await saveSessionDraft(
+            session.id,
+            saved.map(({ contentType, contentId, snapshot }) => ({
+              contentType,
+              contentId,
+              snapshot,
+            })),
+          );
+        }
+      } catch (error) {
+        // An empty draft would block opening another, so take it back.
+        await discardEditSession(session.id).catch(() => undefined);
+        throw error;
       }
       return session;
     },
+    // Show what the server now has, e.g. if that empty draft couldn't be taken back.
+    onError: () => queryClient.invalidateQueries({ queryKey: queryKeys.admin.sessions.all }),
     onSuccess: async (session) => {
       // Only now, so the editor never fills its form from a draft that is still empty.
       queryClient.setQueryData(
@@ -69,8 +79,8 @@ export function ChangesRequestedNotice({
           <Button disabled={start.isPending} onClick={() => start.mutate(latest.id)}>
             {start.isPending ? "Starting..." : "Start a new draft from these changes"}
           </Button>
-          <Button isPrimary={false} onClick={() => setShowAll((v) => !v)}>
-            {showAll ? "Hide reviews" : "See all reviews"}
+          <Button isPrimary={false} aria-expanded={showAll} onClick={() => setShowAll((v) => !v)}>
+            See all reviews
           </Button>
         </>
       }
