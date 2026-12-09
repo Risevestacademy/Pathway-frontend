@@ -2,40 +2,45 @@ import { useState, type FormEvent } from "react";
 import { Button } from "../../../components/ui/Button";
 import { Dialog } from "../../../components/ui/Dialog";
 import {
-  SOURCE_TYPES,
-  SOURCE_USED_FOR,
-  isValidUrl,
-  newId,
-  type SourceItem,
-} from "../admin.editor";
-import { SelectField, TextField } from "./FormFields";
+  todayInput,
+  toSourceForm,
+  toSourceSnapshot,
+  validateSourceForm,
+  type CareerSource,
+  type SourceFormValues,
+  type SourceSnapshot,
+} from "../careerContent";
+import { TextField } from "./FormFields";
 
-/** "new" adds a source; a SourceItem edits it; null keeps the dialog closed. */
-export type SourceDialogTarget = SourceItem | "new" | null;
-
-const toOptions = (values: string[]) => values.map((v) => ({ value: v, label: v }));
+/** The source being edited, with its values as they stand in the draft; null keeps the dialog closed. */
+export type SourceDialogTarget = {
+  source: CareerSource;
+  current: SourceSnapshot;
+  edited: boolean;
+} | null;
 
 interface SourceDialogProps {
   target: SourceDialogTarget;
-  onSave: (source: SourceItem) => void;
-  onDelete: (id: string) => void;
+  onSave: (snapshot: SourceSnapshot) => void;
+  /** Takes the source back to its live values. */
+  onUndo: () => void;
   onClose: () => void;
 }
 
-export function SourceDialog({ target, onSave, onDelete, onClose }: SourceDialogProps) {
+export function SourceDialog({ target, onSave, onUndo, onClose }: SourceDialogProps) {
   return (
     <Dialog
       open={target !== null}
       onOpenChange={(open) => !open && onClose()}
-      title={target === "new" ? "Add a source" : "Edit source"}
-      description="Learners see sources under “Where this comes from”. A source needs a link so they can check it."
+      title="Edit source"
+      description="Learners see the source’s name, link and checked date beside the career’s figures. Your changes go into this career’s draft when you save it, and reach learners once they’re reviewed and published."
     >
       {target && (
         <SourceForm
-          key={target === "new" ? "new" : target.id}
-          source={target === "new" ? null : target}
+          key={target.source.id}
+          target={target}
           onSave={onSave}
-          onDelete={onDelete}
+          onUndo={onUndo}
           onClose={onClose}
         />
       )}
@@ -44,75 +49,62 @@ export function SourceDialog({ target, onSave, onDelete, onClose }: SourceDialog
 }
 
 function SourceForm({
-  source,
+  target: { source, current, edited },
   onSave,
-  onDelete,
+  onUndo,
   onClose,
-}: Omit<SourceDialogProps, "target"> & { source: SourceItem | null }) {
-  const [title, setTitle] = useState(source?.title ?? "");
-  const [link, setLink] = useState(source?.link ?? "");
-  const [usedFor, setUsedFor] = useState(source?.usedFor ?? SOURCE_USED_FOR[0]);
-  const [type, setType] = useState(source?.type ?? SOURCE_TYPES[0]);
+}: Omit<SourceDialogProps, "target"> & { target: NonNullable<SourceDialogTarget> }) {
+  const [values, setValues] = useState<SourceFormValues>(() => toSourceForm(current));
   const [attempted, setAttempted] = useState(false);
 
-  const titleError = title.trim() ? undefined : "Give the source a name. Required.";
-  // A link is optional here, but it blocks submitting until one is added.
-  const linkError =
-    link.trim() && !isValidUrl(link) ? "Enter a full link starting with https://" : undefined;
+  const errors = validateSourceForm(values, source.live);
+  const shown = attempted ? errors : {};
+  const set = (patch: Partial<SourceFormValues>) => setValues((v) => ({ ...v, ...patch }));
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     setAttempted(true);
-    if (titleError || linkError) return;
-    const linkChanged = link.trim() !== (source?.link ?? "");
-    onSave({
-      id: source?.id ?? newId("source"),
-      title: title.trim(),
-      link: link.trim(),
-      usedFor,
-      type,
-      // A new or changed link hasn't been checked yet.
-      lastChecked: linkChanged ? (link.trim() ? new Date().toISOString() : null) : source?.lastChecked ?? null,
-    });
+    if (Object.keys(errors).length > 0) return;
+    onSave(toSourceSnapshot(values, current));
   };
 
   return (
     <form onSubmit={submit} noValidate className="mt-6 flex flex-col gap-5">
+      <p className="text-sm text-ink-muted">
+        Used for {source.usedFor.join("; ")}. A change here shows wherever it’s used.
+      </p>
       <TextField
         label="Source name"
-        value={title}
-        onChange={setTitle}
-        error={attempted ? titleError : undefined}
+        value={values.name}
+        onChange={(name) => set({ name })}
+        error={shown.name}
       />
       <TextField
         label="Link"
         type="url"
-        value={link}
-        onChange={setLink}
+        value={values.url}
+        onChange={(url) => set({ url })}
         placeholder="https://"
-        error={attempted ? linkError : undefined}
+        error={shown.url}
+        hint="Learners can’t check a source without a link."
       />
-      <div className="grid gap-5 sm:grid-cols-2">
-        <SelectField
-          label="Used for"
-          value={usedFor}
-          onChange={setUsedFor}
-          options={toOptions(SOURCE_USED_FOR)}
-        />
-        <SelectField label="Type" value={type} onChange={setType} options={toOptions(SOURCE_TYPES)} />
-      </div>
+      <TextField
+        label="Link last checked"
+        type="date"
+        max={todayInput()}
+        value={values.lastChecked}
+        onChange={(lastChecked) => set({ lastChecked })}
+        error={shown.lastChecked}
+        hint="Change it when you’ve opened the link and the figures still match."
+      />
       <div className="flex flex-wrap gap-3">
-        <Button type="submit">{source ? "Save source" : "Add source"}</Button>
+        <Button type="submit">Apply changes</Button>
         <Button isPrimary={false} onClick={onClose}>
           Cancel
         </Button>
-        {source && (
-          <Button
-            isPrimary={false}
-            className="ml-auto !text-danger-700"
-            onClick={() => onDelete(source.id)}
-          >
-            Delete source
+        {edited && (
+          <Button isPrimary={false} className="ml-auto" onClick={onUndo}>
+            Undo my changes
           </Button>
         )}
       </div>

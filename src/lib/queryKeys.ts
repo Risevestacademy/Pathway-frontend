@@ -1,6 +1,7 @@
 import type { SessionContentType } from "../features/admin/adminSessions.types";
 import type { FetchCareersParams } from "../features/careerDetail/career.types";
 import type { FetchInvitesParams } from "./api/adminInvites.api";
+import type { FetchAdminOpportunitiesParams } from "./api/adminOpportunities.api";
 import type { FetchOpportunitiesParams } from "@/features/opportunities/opportunities.type";
 
 /**
@@ -56,6 +57,7 @@ export const queryKeys = {
     all: ["progress"] as const,
     active: (userId: string) => ["progress", userId, "active"] as const,
     saved: (userId: string) => ["progress", userId, "saved"] as const,
+    savedCareers: (userId: string) => ["progress", userId, "careers"] as const,
     dashboard: (userId: string) => ["progress", userId, "dashboard"] as const,
     /** One pathway's progress read, including the step the server suggests next. */
     pathway: (userId: string, pathwayId: string) => ["progress", userId, "pathway", pathwayId] as const,
@@ -79,21 +81,38 @@ export const queryKeys = {
         ["admin", "invites", params] as const,
       accepted: ["admin", "invites", "accepted"] as const,
     },
+    team: {
+      members: ["admin", "team", "members"] as const,
+    },
     careers: {
       all: ["admin", "careers"] as const,
       list: ["admin", "careers", "list"] as const,
+      tasks: (pathwayId: string) => ["admin", "careers", "tasks", pathwayId] as const,
+      history: (careerId: string) => ["admin", "careers", "history", careerId] as const,
       detail: (careerId: string) =>
         ["admin", "careers", "detail", careerId] as const,
+    },
+    opportunities: {
+      all: ["admin", "opportunities"] as const,
+      lists: ["admin", "opportunities", "list"] as const,
+      list: (params: FetchAdminOpportunitiesParams) =>
+        ["admin", "opportunities", "list", params] as const,
+      /** One listing as the editor knows it (see OpportunityRecord). */
+      detail: (id: string) => ["admin", "opportunities", "detail", id] as const,
     },
     /** Edit sessions (drafts of content), not sign-in sessions. */
     sessions: {
       all: ["admin", "sessions"] as const,
       reviewQueue: ["admin", "sessions", "in-review"] as const,
       approved: (contextId: string) => ["admin", "sessions", "approved", contextId] as const,
+      approvedQueue: ["admin", "sessions", "approved-queue"] as const,
       openDrafts: ["admin", "sessions", "open-draft"] as const,
       openDraft: (contextType: SessionContentType, contextId: string) =>
         ["admin", "sessions", "open-draft", contextType, contextId] as const,
       detail: (sessionId: string) => ["admin", "sessions", "detail", sessionId] as const,
+      mine: (contextType: SessionContentType, contextId: string) =>
+        ["admin", "sessions", "mine", contextType, contextId] as const,
+      reviews: (sessionId: string) => ["admin", "sessions", "reviews", sessionId] as const,
       diff: (sessionId: string) => ["admin", "sessions", "diff", sessionId] as const,
       snapshots: (sessionId: string) => ["admin", "sessions", "snapshots", sessionId] as const,
     },

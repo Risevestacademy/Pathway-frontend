@@ -104,6 +104,17 @@ describe("useResourceTicks", () => {
     expect(result.current.countTicked(["r1", "r2", "elsewhere"])).toBe(1);
   });
 
+  it("refreshes the XP and streak once a tick is saved", async () => {
+    setResourceCompletion.mockResolvedValue(confirmed("r2", true));
+    const dashboardKey = queryKeys.progress.dashboard("u1");
+    queryClient.setQueryData(dashboardKey, { totals: { xp: 0 } });
+    const { result } = await loaded();
+
+    act(() => result.current.toggle("r2"));
+
+    await waitFor(() => expect(queryClient.getQueryState(dashboardKey)?.isInvalidated).toBe(true));
+  });
+
   it("has nothing ticked until the pathway's resources arrive", () => {
     fetchPathwayResources.mockReturnValue(new Promise(() => {}));
 

@@ -50,6 +50,14 @@ export function buildPathwayCards({
       if (step) currentStep = { title: step.title, description: describe(step) };
     }
 
-    return { careerId: career.id, title: career.title, isActive, currentStep, xp: 0 };
+    // The API has no XP per pathway, only the account's total, so the card shows none.
+    return {
+      careerId: career.id,
+      title: career.title,
+      isActive,
+      currentStep,
+      xp: null,
+      retired: career.retired,
+    };
   });
 }

@@ -16,9 +16,9 @@ vi.mock("../hooks/useCurrentMember", () => ({
 vi.mock("../hooks/useTeamMembers", () => ({
   useTeamMembers: () => ({
     members,
-    isLoadingInvites: false,
-    invitesFailed: false,
-    refetchInvites: vi.fn(),
+    isLoading: false,
+    failed: false,
+    refetch: vi.fn(),
   }),
 }));
 vi.mock("../hooks/useAdminCareers", () => ({
@@ -57,10 +57,25 @@ describe("TeamPage", () => {
     expect(screen.getByText("Invites list")).toBeTruthy();
   });
 
-  it("offers Manage only for members who were not added by an invite", () => {
+  it("offers admins Manage for every member, however they joined", () => {
     render(<TeamPage />);
 
-    expect(screen.getAllByRole("link", { name: "Manage" })).toHaveLength(1);
+    expect(screen.getAllByRole("link", { name: "Manage" })).toHaveLength(2);
+  });
+
+  it("shows when someone was last active, and a dash when that isn't known", () => {
+    members = [member("amaka", { lastActive: null }), member("ada")];
+    render(<TeamPage />);
+
+    expect(screen.getByRole("columnheader", { name: "Last active" })).toBeTruthy();
+    expect(screen.getAllByText("—")).toHaveLength(1);
+  });
+
+  it("offers no Manage to non-admins", () => {
+    isAdmin = false;
+    render(<TeamPage />);
+
+    expect(screen.queryByRole("link", { name: "Manage" })).toBeNull();
   });
 
   it("hides the invite button and invites list from non-admins", () => {

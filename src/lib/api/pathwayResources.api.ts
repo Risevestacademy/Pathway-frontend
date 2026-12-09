@@ -13,6 +13,10 @@ export interface PathwayResourceItemDto {
   provider: string;
   type: PathwayResourceType;
   costStatus: PathwayCostStatus;
+  /** A certification's exam cost, e.g. "150.00", or null. */
+  certificationCost?: string | null;
+  /** ISO 4217 code, set whenever certificationCost is. */
+  certificationCurrency?: string | null;
   estimatedWeeks: number;
   lastCheckedDate: string;
   isCompleted: boolean;

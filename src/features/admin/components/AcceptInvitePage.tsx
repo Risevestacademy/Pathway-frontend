@@ -1,19 +1,56 @@
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
+import clsx from "clsx";
 import { Button, LinkButton } from "../../../components/ui/Button";
 import { StateMessage } from "../../../components/ui/StateMessage";
 import { useAuthStore } from "../../../lib/stores/authStore";
 import { useAcceptInvite } from "../hooks/useAcceptInvite";
 
-const shell = "mx-auto flex w-full max-w-md flex-1 items-center px-page-mobile py-10 sm:px-page-tablet";
+const shell = "flex flex-1 flex-col items-center justify-center px-4 py-10";
 
 /** Shown while the session is checked, which can take a moment if the backend is waking up. */
 export function AcceptInvitePending() {
   return (
     <main id="main-content" className={shell}>
-      <section className="w-full rounded-3xl border border-line-strong">
+      <section className="w-full max-w-sm">
         <StateMessage kind="loading" title="Loading your invite" />
       </section>
     </main>
+  );
+}
+
+/** An invite that can't be used any more, and the way on from it. */
+function Spent({
+  tone,
+  title,
+  body,
+  action,
+  children,
+}: {
+  tone: "warning" | "brand";
+  title: string;
+  body: string;
+  action: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div role="alert" className="flex flex-col items-center text-center">
+      <span
+        aria-hidden
+        className={clsx(
+          "grid size-20 place-items-center rounded-3xl font-display text-4xl",
+          tone === "warning" ? "bg-warning-50 text-warning-700" : "bg-brand-50 text-brand-500",
+        )}
+      >
+        !
+      </span>
+      <h1 className="mt-6 font-display text-2xl font-medium text-ink">{title}</h1>
+      <p className="mt-2 text-sm text-grey-600">{body}</p>
+      <LinkButton to="/admin-login" size="lg" className="mt-8 w-full">
+        {action}
+      </LinkButton>
+      {children}
+    </div>
   );
 }
 
@@ -30,6 +67,7 @@ export function AcceptInvitePage({
   const accept = useAcceptInvite();
   const [switching, setSwitching] = useState(false);
   const [switchFailed, setSwitchFailed] = useState(false);
+  const errorCode = (accept.error as { code?: string } | null)?.code;
 
   const switchAccount = async () => {
     setSwitching(true);
@@ -45,7 +83,7 @@ export function AcceptInvitePage({
 
   return (
     <main id="main-content" className={shell}>
-      <section className="w-full rounded-3xl border border-line-strong">
+      <section className="w-full max-w-sm">
         {!token ? (
           <StateMessage
             kind="error"
@@ -64,15 +102,34 @@ export function AcceptInvitePage({
             body="Your invite is accepted. You can now open the admin area."
             action={<LinkButton to="/admin">Go to admin</LinkButton>}
           />
+        ) : errorCode === "INVITE_EXPIRED" ? (
+          <Spent
+            tone="warning"
+            title="This invite has expired"
+            body="Invites only last for a limited time. Ask the admin who invited you to send a new one."
+            action="Back to log in"
+          />
+        ) : errorCode === "INVITE_ALREADY_ACCEPTED" ? (
+          <Spent
+            tone="brand"
+            title="This invite was already used"
+            body="It has already been accepted. Log in to the content admin to carry on."
+            action="Log in"
+          >
+            <Link
+              to="/reset-password"
+              className="focus-ring mt-6 rounded text-sm font-medium text-brand-600 hover:underline"
+            >
+              Forgot password?
+            </Link>
+          </Spent>
         ) : (
-          <div className="flex flex-col gap-5 p-8">
+          <div className="flex flex-col gap-5 text-center">
             <div>
-              <h1 className="font-display text-2xl font-semibold text-ink">
-                Join the Pathway team
-              </h1>
+              <h1 className="font-display text-2xl font-medium text-ink">Accept your invite</h1>
               <p className="mt-2 text-sm text-ink-muted">
-                You’ve been invited to help manage careers on Pathway. Accepting adds you to the
-                team with the role you were invited as.
+                You’ve been invited to join Pathway content admin. Accepting adds you to the team
+                with the role you were invited as.
               </p>
               {email && (
                 <p className="mt-3 text-sm text-ink-muted">
@@ -95,7 +152,7 @@ export function AcceptInvitePage({
             )}
 
             <div className="flex flex-col gap-3">
-              <Button disabled={accept.isPending || switching} onClick={() => accept.mutate(token)}>
+              <Button size="lg" disabled={accept.isPending || switching} onClick={() => accept.mutate(token)}>
                 {accept.isPending ? "Accepting..." : "Accept invite"}
               </Button>
               <Button

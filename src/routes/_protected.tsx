@@ -9,7 +9,7 @@ export const Route = createFileRoute("/_protected")({
 
     if (!isAuthenticated) {
       throw redirect({
-        to: "/login",
+        to: location.pathname.startsWith("/admin") ? "/admin-login" : "/login",
         search: {
           redirect: location.href,
         },

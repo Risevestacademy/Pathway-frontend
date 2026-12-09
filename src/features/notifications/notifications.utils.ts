@@ -22,6 +22,7 @@ export function toAppNotification(item: NotificationItemDto): AppNotification {
     body: item.body,
     createdAt: item.createdAt,
     read: item.isRead,
+    careerId: item.type === "ROADMAP_UPDATED" ? (item.metadata?.careerId ?? null) : null,
   };
 }
 

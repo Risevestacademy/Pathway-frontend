@@ -8,9 +8,11 @@ import OpportunitiesSkeleton from "./OpportunitySkeleton";
 import type { OpportunityType } from "../opportunities.type";
 import { OpportunitiesUnknownError } from "./ErrorComponents";
 import { usePageTitle } from "@/lib/a11y/usePageTitle";
+import { getRouteApi } from "@tanstack/react-router";
 
-const TYPES: ("ALL" | OpportunityType)[] = [
+const TYPES: ("ALL" | "SAVED" | OpportunityType)[] = [
   "ALL",
+  "SAVED",
   "INTERNSHIP",
   "JOB",
   "FELLOWSHIP",
@@ -21,15 +23,21 @@ const TYPES: ("ALL" | OpportunityType)[] = [
 
 export default function OpportunitiesPage() {
   usePageTitle("Opportunities");
-  const [activeType, setActiveType] = useState<"ALL" | OpportunityType>("ALL");
+  const routeApi = getRouteApi("/_protected/opportunities/");
+  const tab = routeApi.useSearch({ select: (s) => s.t });
+  // const [activeType, setActiveType] = useState<
+  //   "ALL" | "SAVED" | OpportunityType
+  // >("ALL");
   const [debouncedSearch, setDebouncedSearch] = useState<string>("");
   const [searching, setSearching] = useState<boolean>(false);
   const {
     data: opportunities,
     isPending,
     isError,
+    isPlaceholderData,
   } = useOpportunities({
-    ...(!searching && activeType !== "ALL" && { type: activeType }),
+    ...(!searching && tab !== "ALL" && tab !== "SAVED" && { type: tab }),
+    ...(!searching && tab === "SAVED" && { saved: true }),
     ...(searching && debouncedSearch.trim() && { search: debouncedSearch }),
   });
 
@@ -47,14 +55,17 @@ export default function OpportunitiesPage() {
         setSearching={setSearching}
         searching={searching}
         types={TYPES}
-        active={activeType}
-        setActive={setActiveType}
+        active={tab || "ALL"}
       />
 
       {isPending ? (
         <OpportunitiesSkeleton />
       ) : (
-        <Opportunities opportunities={opportunities} />
+        <Opportunities
+          opportunities={opportunities}
+          isPlaceholderData={isPlaceholderData}
+          isSaved={tab === "SAVED"}
+        />
       )}
     </OpportunitiesFrame>
   );

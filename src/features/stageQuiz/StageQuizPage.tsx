@@ -30,6 +30,8 @@ export function StageQuizPage({ careerId, stageId }: { careerId: string; stageId
       void queryClient.invalidateQueries({ queryKey: queryKeys.stageQuiz.result(pathwayId, stageId) });
       // The stage's quiz status lives on the pathway read.
       void queryClient.invalidateQueries({ queryKey: queryKeys.pathwayDetail(pathwayId) });
+      // XP, streak and today's goals come with the dashboard.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.progress.all });
       void navigate({
         to: "/my-pathway/$careerId/quiz/$stageId/result",
         params: { careerId, stageId },

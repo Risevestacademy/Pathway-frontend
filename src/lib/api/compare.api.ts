@@ -3,6 +3,8 @@ import { api } from "./axios";
 export interface ComparisonSourceDto {
   name: string;
   url: string | null;
+  /** When the source was last checked. Older responses leave it out. */
+  lastCheckedAt?: string | null;
 }
 
 /** The salary the backend compares: the entry-level one, else the earliest. */

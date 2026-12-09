@@ -156,6 +156,75 @@ describe("toCareer", () => {
     expect(career.entryConsiderations).toContainEqual({ label: "Courses", detail: "The Odin Project" });
     expect(career.entryConsiderations).toContainEqual({ label: "Certifications", detail: "Backend Expert: Level 1" });
   });
+
+  it("starts with the career's education note, and puts its certifications note before the examples", () => {
+    const dto = publicDetail(FRONTEND);
+    const career = toCareer(
+      {
+        ...dto,
+        overview: {
+          ...dto.overview,
+          typicalEducationNote: "Degree in computing, or a bootcamp.",
+          certificationsNote: "Rarely required",
+        },
+        requirements: {
+          courses: [],
+          certifications: [{ id: "c2", title: "AWS Developer", provider: "", url: "", costStatus: "PAID", estimatedWeeks: null, badgeImageUrl: null }],
+        },
+      },
+      FRONTEND,
+    );
+
+    expect(career.entryConsiderations[0]).toEqual({
+      label: "Typical education",
+      detail: "Degree in computing, or a bootcamp.",
+    });
+    expect(career.entryConsiderations).toContainEqual({
+      label: "Certifications",
+      detail: "Rarely required. For example: AWS Developer.",
+    });
+  });
+
+  it("leaves out notes the career doesn't have", () => {
+    const dto = publicDetail(FRONTEND);
+    const career = toCareer(
+      { ...dto, overview: { ...dto.overview, typicalEducationNote: null, certificationsNote: "  " } },
+      FRONTEND,
+    );
+
+    expect(career.entryConsiderations.map((item) => item.label)).not.toContain("Typical education");
+  });
+
+  it("names each figure's source, with its link and check date", () => {
+    const row: PublicCareerOutlookDto = {
+      id: "o1",
+      type: "DEMAND",
+      geography: "Nigeria",
+      sourceId: "s1",
+      source: { id: "s1", name: "Local Tech Report", url: "https://example.com/report", lastCheckedAt: "2026-10-14T00:00:00.000Z" },
+      period: "2025",
+      currency: null,
+      payPeriod: null,
+      grossOrNet: null,
+      experienceLevel: null,
+      baseYear: null,
+      baseValue: null,
+      projectedYear: null,
+      projectedValue: null,
+      growthPercent: null,
+      demandLevel: "HIGH",
+    };
+    const [stat] = toCareer({ ...publicDetail(DATA), projection: [row] }, DATA).stats;
+
+    expect(stat).toMatchObject({
+      source: "Local Tech Report",
+      sourceUrl: "https://example.com/report",
+      sourceCheckedAt: "2026-10-14T00:00:00.000Z",
+    });
+    const unsourced = toCareer({ ...publicDetail(DATA), projection: [{ ...row, sourceId: null, source: null }] }, DATA)
+      .stats[0];
+    expect(unsourced).toMatchObject({ source: "", sourceUrl: null, sourceCheckedAt: null });
+  });
 });
 
 describe("describeSource", () => {

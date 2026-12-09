@@ -128,6 +128,7 @@ export function NotificationsButton({
             onMarkRead={onMarkRead}
             status={status}
             onRetry={onRetry}
+            onOpenLink={() => setOpen(false)}
           />
           <div className="border-t border-line px-6 py-4">
             <Link

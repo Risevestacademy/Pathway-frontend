@@ -17,7 +17,7 @@ export function SettledPanel({
     <>
       <div className="flex flex-col gap-3">
         <Tag tone="brand" className="font-medium">
-          Your starting point
+          Suggested starting point
         </Tag>
         <h2 className="font-display text-xl leading-6 font-medium text-ink">
           Step {startStep.order}, {startStep.title}

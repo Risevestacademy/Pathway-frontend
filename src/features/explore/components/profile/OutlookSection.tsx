@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import { Info, MapPin, TrendingDown, TrendingUp } from "lucide-react";
-import { describeSource, formatMoney } from "@/features/careerDetail/careerDetail.utils";
+import { formatMoney } from "@/features/careerDetail/careerDetail.utils";
+import { SourceLine } from "@/features/careerDetail/components/SourceCredit";
 import type {
   Career,
   DemandStat,
@@ -27,7 +28,9 @@ function Source({ stat }: { stat: Statistic }) {
   return (
     <p className={sourceNote}>
       <Info aria-hidden className="size-3.5 shrink-0" strokeWidth={1.75} />
-      {describeSource(stat)}
+      <span>
+        <SourceLine stat={stat} />
+      </span>
     </p>
   );
 }
@@ -38,7 +41,7 @@ function Unavailable({ text }: { text: string }) {
   );
 }
 
-function SalaryCard({ median, range }: { median: SalaryMedianStat; range: SalaryRangeStat | undefined }) {
+export function SalaryCard({ median, range }: { median: SalaryMedianStat; range: SalaryRangeStat | undefined }) {
   const basis = payBasisLabel(median.basis);
   const experience = experienceLabel(median.experienceLevel);
   const isEntry = median.experienceLevel === "entry-level";
@@ -79,7 +82,7 @@ function SalaryCard({ median, range }: { median: SalaryMedianStat; range: Salary
 
 const chip = "inline-flex h-7 items-center rounded-[6px] bg-grey-50 px-2 font-landing-body text-[14px] text-grey-600";
 
-function OutlookCard({
+export function OutlookCard({
   geography,
   projection,
   demand,

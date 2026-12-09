@@ -84,10 +84,10 @@ describe("buildPathwayCards", () => {
     ]);
   });
 
-  it("shows 0 XP, since there is no XP data", () => {
+  it("has no XP, since the API only gives an account total", () => {
     const [card] = buildPathwayCards({ saved: [saved("c1", "Frontend Developer", true)], active: undefined, pathways: {} });
 
-    expect(card.xp).toBe(0);
+    expect(card.xp).toBeNull();
   });
 
   describe("where they are, for the active pathway", () => {

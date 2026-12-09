@@ -8,6 +8,7 @@ import { usePageTitle } from "@/lib/a11y/usePageTitle";
 
 
 export const Route = createFileRoute("/careers/onboarding/")({
+  staticData: { shellVariant: "wide" },
   component: OnboardingIndex,
 });
 

@@ -1,5 +1,5 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
@@ -14,10 +14,16 @@ vi.mock("./AdminLayout", () => ({
   PageHeader: ({ title }: { title: string }) => <h1>{title}</h1>,
 }));
 
+let canPublish = false;
+vi.mock("../hooks/useCurrentMember", () => ({
+  useCurrentMember: () => ({ canPublish }),
+}));
+
 const server = setupServer();
 
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
 afterEach(() => {
+  canPublish = false;
   cleanup();
   server.resetHandlers();
 });
@@ -136,5 +142,83 @@ describe("ReviewsPage", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
 
     expect(await screen.findByText("Career a")).toBeTruthy();
+  });
+});
+
+describe("ReviewsPage ready to publish", () => {
+  const approved = (id: string, over = {}) => ({
+    ...row(id),
+    approvedAt: "2026-10-29T10:00:00.000Z",
+    approvedBy: "Tolu Ade",
+    ...over,
+  });
+  const serveApproved = (sessions: unknown[], nextCursor: string | null = null) =>
+    server.use(
+      http.get("*/admin/sessions/approved", () => HttpResponse.json({ sessions, nextCursor })),
+    );
+  const section = () => screen.findByRole("region", { name: "Ready to publish" });
+
+  beforeEach(() => {
+    canPublish = true;
+    queue([]);
+  });
+
+  it("lists approved changes, each with a way to open it", async () => {
+    serveApproved([approved("a")]);
+    renderPage();
+
+    const list = within(await section());
+    expect(await list.findByText("Career a")).toBeTruthy();
+    expect(list.getByText("Tolu Ade")).toBeTruthy();
+    expect(list.getByRole("link", { name: "Open" })).toBeTruthy();
+  });
+
+  it("marks approved changes that are now out of date", async () => {
+    serveApproved([approved("a", { stale: true })]);
+    renderPage();
+
+    expect(await within(await section()).findByText("Out of date")).toBeTruthy();
+  });
+
+  it("says when nothing is waiting to be published", async () => {
+    serveApproved([]);
+    renderPage();
+
+    expect(await within(await section()).findByText("Nothing to publish")).toBeTruthy();
+  });
+
+  it("loads more", async () => {
+    server.use(
+      http.get("*/admin/sessions/approved", ({ request }) =>
+        new URL(request.url).searchParams.has("cursor")
+          ? HttpResponse.json({ sessions: [approved("b")], nextCursor: null })
+          : HttpResponse.json({ sessions: [approved("a")], nextCursor: "next-1" }),
+      ),
+    );
+    renderPage();
+
+    fireEvent.click(await within(await section()).findByRole("button", { name: "Load more" }));
+
+    expect(await screen.findByText("Career b")).toBeTruthy();
+    expect(screen.getByText("Career a")).toBeTruthy();
+  });
+
+  it("shows an error with a way to retry", async () => {
+    server.use(
+      http.get("*/admin/sessions/approved", () => HttpResponse.json({}, { status: 500 })),
+    );
+    renderPage();
+
+    const list = within(await section());
+    expect(await list.findByRole("button", { name: "Try again" })).toBeTruthy();
+    expect(list.queryByText("Nothing to publish")).toBeNull();
+  });
+
+  it("is left out for people who can’t publish", async () => {
+    canPublish = false;
+    renderPage();
+
+    expect(await screen.findByText("You’re all caught up")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Ready to publish" })).toBeNull();
   });
 });

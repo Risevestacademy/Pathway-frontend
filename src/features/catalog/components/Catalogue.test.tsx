@@ -38,6 +38,14 @@ describe("Careers page", () => {
     expect(await screen.findByText("Builds what people see.")).toBeTruthy();
   });
 
+  it("shows each career's first skills and a link to open it", async () => {
+    await renderAt("/careers");
+
+    expect(await screen.findByText("JavaScript · Git · CSS")).toBeTruthy();
+    const open = screen.getByRole("link", { name: "Open Pathway for Frontend Developer" });
+    expect(open.getAttribute("href")).toBe("/careers/11111111-1111-4111-8111-111111111111");
+  });
+
   it("finds a career by words in its description", async () => {
     await renderAt("/careers");
     await screen.findByText("Frontend Developer");

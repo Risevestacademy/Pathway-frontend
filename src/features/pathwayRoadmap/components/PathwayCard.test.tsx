@@ -55,10 +55,22 @@ describe("PathwayCard", () => {
     expect(within(screen.getByRole("group", { name: "Currently at" })).getByText("100 XP")).toBeTruthy();
   });
 
-  it("shows 0 XP when there is none to show", () => {
+  it("shows 0 XP when the pathway has none yet", () => {
     card({ xp: 0 });
 
     expect(screen.getByText("0 XP")).toBeTruthy();
+  });
+
+  it("marks a retired career", () => {
+    card({ retired: true });
+
+    expect(screen.getByText("Retired")).toBeTruthy();
+  });
+
+  it("shows no XP when the pathway's XP isn't known", () => {
+    card({ xp: null });
+
+    expect(screen.queryByText(/XP$/)).toBeNull();
   });
 
   it("says so when there is no step to show", () => {

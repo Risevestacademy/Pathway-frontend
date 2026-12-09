@@ -23,7 +23,7 @@ export default function OpportunityCard({
   if (opportunity.deadline) daysLeft = getDaysLeft(opportunity.deadline);
 
   return (
-    <div className="h-full rounded-2xl border p-6 border-grey-100">
+    <div className="h-full rounded-2xl border p-6 border-grey-100 shadow-card transition-shadow hover:shadow-raised">
       <div className="h-full flex flex-col gap-4">
         <div className="flex justify-between pb-3">
           <div className="w-10 h-10 flex justify-center items-center border-[0.36px] rounded-[10px] p-2">
@@ -57,6 +57,19 @@ export default function OpportunityCard({
         <p className="leading-5 tracking-tight text-grey-500">
           {opportunity.summary}
         </p>
+        {/* The careers it relates to (PRD FR-12). */}
+        {opportunity.careers && opportunity.careers.length > 0 && (
+          <ul aria-label="Related careers" className="flex flex-wrap gap-1.5">
+            {opportunity.careers.map((career) => (
+              <li
+                key={career.id}
+                className="rounded-full border border-brand-100 bg-brand-50 px-2.5 py-1 text-[12px] leading-4 text-brand-700"
+              >
+                {career.title}
+              </li>
+            ))}
+          </ul>
+        )}
         {/* The date, or that it isn't announced, not only "Open" (PRD FR-12). */}
         <p className="text-[14px] leading-5 text-grey-500">
           {deadlineLabel(opportunity.deadline, opportunity.status === "CLOSED")}
