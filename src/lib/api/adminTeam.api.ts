@@ -53,3 +53,64 @@ export async function fetchAllTeamMembers(): Promise<TeamMemberDto[]> {
   }
   return [...all.values()];
 }
+
+interface ErrorBody {
+  code?: unknown;
+  details?: { sessionIds?: unknown };
+}
+
+/** Plain words for a refused role change or removal. */
+function explainChange(error: unknown, action: "change" | "remove"): Error {
+  if (!isAxiosError(error)) return new Error(FALLBACK[action]);
+  if (!error.response) {
+    return new Error("We couldn’t reach the server. Check your connection and try again.");
+  }
+  const { status } = error.response;
+  const body = error.response.data as ErrorBody | undefined;
+
+  switch (body?.code) {
+    case "LAST_ADMIN":
+      return new Error("They’re the only admin. Make someone else an admin first.");
+    case "CANNOT_CHANGE_OWN_ROLE":
+      return new Error("You can’t change your own role or remove yourself.");
+    case "MEMBER_NOT_FOUND":
+      return new Error("They’re no longer on the team. Go back to the team list.");
+    case "MEMBER_HAS_OPEN_SESSIONS": {
+      const count = Array.isArray(body.details?.sessionIds) ? body.details.sessionIds.length : 0;
+      const drafts = count === 1 ? "1 draft" : count > 1 ? `${count} drafts` : "unfinished drafts";
+      return new Error(
+        `They have ${drafts} still open or waiting for review. Ask them to finish or discard ${count === 1 ? "it" : "them"} first.`,
+      );
+    }
+  }
+  if (status === 401) return new Error("Your session has expired. Sign in again to continue.");
+  if (status === 403) return new Error("Only admins can manage the team.");
+  if (status === 404) return new Error("They’re no longer on the team. Go back to the team list.");
+  return new Error(FALLBACK[action]);
+}
+
+const FALLBACK = {
+  change: "We couldn’t change their role. Please try again.",
+  remove: "We couldn’t remove them. Please try again.",
+};
+
+/** PATCH /admin/teams/members/{userId}. Admins only. Takes effect on their next request. */
+export async function updateTeamMemberRole(
+  userId: string,
+  role: TeamMemberDto["role"],
+): Promise<void> {
+  try {
+    await api.patch(`/admin/teams/members/${encodeURIComponent(userId)}`, { role });
+  } catch (error) {
+    throw explainChange(error, "change");
+  }
+}
+
+/** DELETE /admin/teams/members/{userId}. Admins only. They keep their account, as a learner. */
+export async function removeTeamMember(userId: string): Promise<void> {
+  try {
+    await api.delete(`/admin/teams/members/${encodeURIComponent(userId)}`);
+  } catch (error) {
+    throw explainChange(error, "remove");
+  }
+}

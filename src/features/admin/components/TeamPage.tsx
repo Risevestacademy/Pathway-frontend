@@ -250,17 +250,13 @@ function RolesTab() {
           </table>
         </div>
         <p className="flex items-center gap-2 border-t border-line px-6 py-4 text-sm text-ink-subtle">
-          <Info className="size-4 shrink-0" aria-hidden />A person can hold more than one role.
+          <Info className="size-4 shrink-0" aria-hidden />Each person has one role.
           Admins hold every permission.
         </p>
       </section>
 
-      <Banner tone="info" title="Not connected yet">
-        Changing someone’s roles here isn’t saved to the server.
-      </Banner>
-
       <Banner tone="info" title="Roles are assigned per person">
-        Open a person under Members and choose their roles and which careers they can edit.
+        Open a person under Members to change their role or remove them from the team.
       </Banner>
     </div>
   );

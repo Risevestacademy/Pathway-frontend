@@ -23,6 +23,14 @@ const ROLE: Record<TeamMemberDto["role"], Role> = {
   ADMIN: "admin",
 };
 
+/** The server's role for each role the app shows. */
+export const ROLE_TO_STAFF: Record<Role, TeamMemberDto["role"]> = {
+  editor: "EDITOR",
+  reviewer: "REVIEWER",
+  publisher: "PUBLISHER",
+  admin: "ADMIN",
+};
+
 /**
  * A staff member for the Team screens. The server sends one role and no
  * last-active time, so those are all it has to show.
