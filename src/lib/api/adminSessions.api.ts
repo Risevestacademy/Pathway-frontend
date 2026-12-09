@@ -11,8 +11,10 @@ import type {
   SavedDraft,
   SessionChange,
   SessionContentType,
+  MineSession,
   SessionDiff,
   SessionReview,
+  SessionReviewRow,
   SessionSnapshot,
 } from "../../features/admin/adminSessions.types";
 
@@ -358,6 +360,48 @@ export async function saveSessionDraft(
       },
       byStatus: {
         400: "We couldn’t save these changes. Check them and try again.",
+        404: "This draft no longer exists.",
+      },
+    });
+  }
+}
+
+/**
+ * GET /admin/sessions/mine. Editors and above. The signed-in person's own
+ * sessions for this content in every status, newest first, each with its latest
+ * review.
+ */
+export async function fetchMySessions(
+  contextType: SessionContentType,
+  contextId: string,
+): Promise<MineSession[]> {
+  try {
+    const { data } = await api.get<unknown>("/admin/sessions/mine", {
+      params: { contextType, contextId },
+    });
+    return requireResult<{ sessions: MineSession[] }>(data, "sessions").sessions;
+  } catch (error) {
+    throw toSessionError(error, {
+      fallback: "We couldn’t check your earlier drafts. Please try again.",
+    });
+  }
+}
+
+/**
+ * GET /admin/sessions/{sessionId}/reviews. The creator, or a reviewer and above.
+ * Every review of a session, newest first.
+ */
+export async function fetchSessionReviews(sessionId: string): Promise<SessionReviewRow[]> {
+  try {
+    const { data } = await api.get<unknown>(
+      `/admin/sessions/${encodeURIComponent(sessionId)}/reviews`,
+    );
+    return requireResult<{ reviews: SessionReviewRow[] }>(data, "reviews").reviews;
+  } catch (error) {
+    throw toSessionError(error, {
+      fallback: "We couldn’t load the reviews. Please try again.",
+      byStatus: {
+        403: "Only the person who made this draft, or a reviewer, can see its reviews.",
         404: "This draft no longer exists.",
       },
     });

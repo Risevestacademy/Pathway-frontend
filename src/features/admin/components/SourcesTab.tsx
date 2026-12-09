@@ -3,7 +3,12 @@ import { Badge } from "../../../components/ui/Badge";
 import { Button } from "../../../components/ui/Button";
 import { StateMessage } from "../../../components/ui/StateMessage";
 import { displayLink } from "../admin.editor";
-import type { CareerSource, SourceSnapshot } from "../careerContent";
+import {
+  toDateInput,
+  todayInput,
+  type CareerSource,
+  type SourceSnapshot,
+} from "../careerContent";
 import { formatDate, paginate } from "../admin.utils";
 import { Banner } from "./Banner";
 import { Pagination } from "./Pagination";
@@ -46,11 +51,26 @@ export function SourcesTab({ sources, edits, onEdit, onUndo }: SourcesTabProps) 
   const current = paginate(rows, page, PAGE_SIZE);
   const missing = rows.filter((row) => !row.current.url);
   const target = rows.find((row) => row.source.id === openId) ?? null;
+  const uncheckedToday = rows.filter(
+    ({ current: s }) => s.url && toDateInput(s.lastCheckedAt) !== todayInput(),
+  );
+
+  const markAllChecked = () => {
+    const now = new Date().toISOString();
+    for (const row of uncheckedToday) {
+      onEdit(row.source.id, { ...row.current, lastCheckedAt: now });
+    }
+  };
 
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h2 className="font-display text-2xl font-semibold text-ink">Sources</h2>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <h2 className="font-display text-2xl font-semibold text-ink">Sources</h2>
+          <Button isPrimary={false} disabled={uncheckedToday.length === 0} onClick={markAllChecked}>
+            Mark all as checked
+          </Button>
+        </div>
         <p className="mt-1 text-sm text-ink-muted">
           Where this career’s salary, growth and demand figures come from. Learners see each
           source’s name, link and checked date beside the figures.

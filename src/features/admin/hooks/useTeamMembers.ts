@@ -1,37 +1,34 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { fetchAllAdminInvites } from "../../../lib/api/adminInvites.api";
+import { fetchAllTeamMembers } from "../../../lib/api/adminTeam.api";
 import { useAuthStore } from "../../../lib/stores/authStore";
-import { mergeTeamMembers, sessionToMember } from "../adminInvites.types";
-import { useAdminStore } from "../adminStore";
+import { sessionToMember } from "../adminInvites.types";
+import { toTeamMember } from "../adminTeam.types";
 import { queryKeys } from "../../../lib/queryKeys";
 import { useCurrentMember } from "./useCurrentMember";
 
 /**
- * The Members list: the local team list, the signed-in person (so it is never
- * empty) and everyone who accepted an invite.
- * Accepted invites are admin-only on the server, so pass `enabled` false for
- * anyone else.
+ * The Members list. Admins get every staff member from the server. Anyone else
+ * can't read the team, so they see only themselves and nothing is requested.
  */
 export function useTeamMembers(enabled = true) {
-  const local = useAdminStore((s) => s.members);
   const user = useAuthStore((s) => s.user);
   const { fullName } = useCurrentMember();
   const current = useMemo(
     () => (user ? sessionToMember(user, fullName) : null),
     [user, fullName],
   );
-  const accepted = useQuery({
-    queryKey: queryKeys.admin.invites.accepted,
-    queryFn: () => fetchAllAdminInvites("ACCEPTED"),
+  const staff = useQuery({
+    queryKey: queryKeys.admin.team.members,
+    queryFn: async () => (await fetchAllTeamMembers()).map(toTeamMember),
     enabled,
     staleTime: 60 * 1000,
   });
 
   return {
-    members: mergeTeamMembers(local, accepted.data ?? [], current),
-    isLoadingInvites: enabled && accepted.isPending,
-    invitesFailed: accepted.isError,
-    refetchInvites: accepted.refetch,
+    members: enabled ? (staff.data ?? []) : current ? [current] : [],
+    isLoading: enabled && staff.isPending,
+    failed: enabled && staff.isError,
+    refetch: staff.refetch,
   };
 }

@@ -29,6 +29,8 @@ export function useSetTaskCompletion(pathwayId: string) {
         queryKeys.pathwayTask(userId, pathwayId, response.taskId),
         (data) => applyCompletionToDetail(data, response),
       );
+      // XP, streak and today's goals come with the dashboard.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.progress.all });
     },
   });
 }

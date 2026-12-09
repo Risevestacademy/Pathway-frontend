@@ -10,7 +10,9 @@ import {
   fetchApprovedSessions,
   fetchEditSession,
   fetchOpenDraftSession,
+  fetchMySessions,
   fetchReviewQueue,
+  fetchSessionReviews,
   fetchSessionDiff,
   fetchSessionSnapshots,
   openEditSession,
@@ -42,6 +44,27 @@ export function useOpenDraftSession(
   });
 }
 
+/** The signed-in person's own sessions for this content, newest first. */
+export function useMySessions(contextType: SessionContentType, contextId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.admin.sessions.mine(contextType, contextId ?? ""),
+    queryFn: () => fetchMySessions(contextType, contextId ?? ""),
+    // Newest first whatever order the server answers in: callers read the first.
+    select: (sessions) =>
+      [...sessions].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)),
+    enabled: Boolean(contextId),
+  });
+}
+
+/** Every review of a session, newest first. */
+export function useSessionReviews(sessionId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.admin.sessions.reviews(sessionId ?? ""),
+    queryFn: () => fetchSessionReviews(sessionId ?? ""),
+    enabled: enabled && Boolean(sessionId),
+  });
+}
+
 export function useEditSession(sessionId: string | undefined) {
   return useQuery({
     queryKey: queryKeys.admin.sessions.detail(sessionId ?? ""),
@@ -65,6 +88,17 @@ export function useReviewQueue({ enabled = true }: { enabled?: boolean } = {}) {
     enabled,
     queryKey: queryKeys.admin.sessions.reviewQueue,
     queryFn: ({ pageParam }) => fetchReviewQueue({ cursor: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
+    select: ({ pages }) => pages.flatMap((page) => page.sessions),
+  });
+}
+
+/** Sessions approved and not yet published, oldest approval first. Publishers and above. */
+export function useApprovedQueue() {
+  return useInfiniteQuery({
+    queryKey: queryKeys.admin.sessions.approvedQueue,
+    queryFn: ({ pageParam }) => fetchApprovedSessions({ cursor: pageParam }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.nextCursor ?? undefined,
     select: ({ pages }) => pages.flatMap((page) => page.sessions),

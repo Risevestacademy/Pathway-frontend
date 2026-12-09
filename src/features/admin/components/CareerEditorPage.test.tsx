@@ -74,9 +74,11 @@ const career = {
     id: "path-1",
     title: "QA roadmap",
     description: "From zero to tester.",
+    stages: [],
     steps: [
       {
         id: "step-1",
+        stageId: null,
         order: 1,
         title: "Testing basics",
         description: null,
@@ -88,38 +90,18 @@ const career = {
           {
             id: "res-1",
             title: "Intro to testing",
+            description: "A first course.",
             url: "https://example.com/testing",
             type: "COURSE",
             provider: "Example",
             costStatus: "FREE",
-            status: "ACTIVE",
-            lastCheckedDate: "2025-01-10T09:30:00.000Z",
-          },
-        ],
-      },
-    ],
-  },
-};
-
-/** The public pathway: it adds a resource's reason, description and certification cost. */
-const publicPathway = {
-  pathway: {
-    id: "path-1",
-    careerId: "career-1",
-    title: "QA roadmap",
-    description: "From zero to tester.",
-    steps: [
-      {
-        ...career.pathway.steps[0],
-        description: "",
-        resources: [
-          {
-            ...career.pathway.steps[0].resources[0],
-            description: "A first course.",
             certificationCost: null,
             certificationCurrency: null,
             curationRationale: "Covers the basics.",
-            skills: [],
+            status: "ACTIVE",
+            lastCheckedDate: "2025-01-10T09:30:00.000Z",
+            estimatedWeeks: null,
+            outcomes: [],
           },
         ],
       },
@@ -181,7 +163,6 @@ function serve({
       HttpResponse.json({ items: [career], total: 1, page: 1, limit: 100 }),
     ),
     http.get("*/admin/careers/career-1", () => HttpResponse.json(career)),
-    http.get("*/careers/career-1/pathway", () => HttpResponse.json(publicPathway)),
     http.get("*/admin/sessions", () =>
       HttpResponse.json({ data: open ? session("DRAFT", createdCareer) : null }),
     ),
@@ -273,6 +254,28 @@ describe("CareerEditorPage basics", () => {
 
     await waitFor(() => expect(calls).toEqual(["open", "save", "submit"]));
     expect(await screen.findByText("Submitted for review")).toBeTruthy();
+  });
+
+  it("won’t submit a draft career with no steps", async () => {
+    serve();
+    const draftCareer = {
+      ...career,
+      status: "DRAFT",
+      pathway: { id: "path-1", title: "Roadmap", description: null, stages: [], steps: [] },
+    };
+    server.use(
+      http.get("*/admin/careers", () =>
+        HttpResponse.json({ items: [draftCareer], total: 1, page: 1, limit: 100 }),
+      ),
+      http.get("*/admin/careers/career-1", () => HttpResponse.json(draftCareer)),
+    );
+    renderPage();
+
+    await userEvent.type(await title(), " II");
+    await userEvent.click(screen.getByRole("button", { name: "Submit changes for review" }));
+
+    expect(await screen.findByText(/Add at least one roadmap step/)).toBeTruthy();
+    expect(calls).toEqual(["open", "save"]);
   });
 
   it("does not save fields the server would refuse", async () => {
@@ -456,18 +459,14 @@ const openResource = async () => {
 };
 
 describe("CareerEditorPage resources", () => {
-  it("submits resources and sources for review; only the roadmap stays out", async () => {
+  it("sends everything for review, with no note about what stays out", async () => {
     serve();
     renderPage();
     await title();
 
-    expect(
-      screen.getByText("The roadmap isn’t included when you submit changes for review."),
-    ).toBeTruthy();
-    expect(screen.queryByText(/resources and sources aren’t included/)).toBeNull();
+    expect(screen.queryByText(/included when you submit changes for review/)).toBeNull();
     await userEvent.click(screen.getByRole("tab", { name: "Resources" }));
     expect(screen.queryByText("Not sent for review yet")).toBeNull();
-    expect(screen.queryByRole("button", { name: /Add resource/ })).toBeNull();
   });
 
   it("saves an edited resource as a RESOURCE change, keeping its reason", async () => {
@@ -501,6 +500,8 @@ describe("CareerEditorPage resources", () => {
         description: "A first course.",
         certificationCost: null,
         certificationCurrency: null,
+        estimatedWeeks: null,
+        outcomes: [],
       },
     });
   });
@@ -515,6 +516,20 @@ describe("CareerEditorPage resources", () => {
     await click("Save draft");
 
     await waitFor(() => expect(sentOf("RESOURCE")?.snapshot.status).toBe("WITHDRAWN"));
+  });
+
+  it("deletes a live resource by withdrawing it", async () => {
+    serve();
+    renderPage();
+    await openResource();
+
+    await click("Delete resource");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await click("Save draft");
+
+    await waitFor(() => expect(sentOf("RESOURCE")?.snapshot.status).toBe("WITHDRAWN"));
+    await userEvent.click(screen.getByRole("button", { name: "Edit Intro to testing" }));
+    expect(screen.queryByRole("button", { name: "Delete resource" })).toBeNull();
   });
 
   it("needs a currency with a certification cost", async () => {
@@ -619,7 +634,7 @@ describe("CareerEditorPage resources", () => {
             {
               contentType: "RESOURCE",
               contentId: "res-1",
-              snapshot: { ...publicPathway.pathway.steps[0].resources[0], schemaVersion: 1, status: "WITHDRAWN" },
+              snapshot: { ...career.pathway.steps[0].resources[0], schemaVersion: 1, status: "WITHDRAWN" },
             },
           ],
         }),
@@ -640,7 +655,79 @@ describe("CareerEditorPage resources", () => {
   });
 });
 
+const addResource = async () => {
+  await title();
+  await userEvent.click(screen.getByRole("tab", { name: "Resources" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Add resource" }));
+  const dialog = await screen.findByRole("dialog");
+  // Pasted: typing every key makes the test slow enough to time out.
+  const type = async (label: string, value: string) => {
+    await userEvent.click(within(dialog).getByLabelText(label));
+    await userEvent.paste(value);
+  };
+  await type("Title", "Testing in practice");
+  await type("Provider", "Example");
+  await type("Link", "https://example.com/practice");
+  await type("Why this resource", "Hands-on work.");
+  fireEvent.change(within(dialog).getByLabelText("Link last checked"), {
+    target: { value: "2025-06-01" },
+  });
+  await click("Apply changes");
+};
+
+describe("CareerEditorPage adding a resource", () => {
+  it("saves it as a RESOURCE change under a temporary id", async () => {
+    serve();
+    renderPage();
+    await addResource();
+
+    expect(screen.getByText("Testing in practice")).toBeTruthy();
+    expect(screen.getByText("New")).toBeTruthy();
+    await click("Save draft");
+
+    await waitFor(() => expect(calls).toEqual(["open", "save"]));
+    expect(sentOf("RESOURCE")).toMatchObject({
+      contentId: "new-1",
+      snapshot: {
+        schemaVersion: 1,
+        id: "new-1",
+        title: "Testing in practice",
+        url: "https://example.com/practice",
+        status: "ACTIVE",
+        lastCheckedDate: "2025-06-01T00:00:00.000Z",
+        curationRationale: "Hands-on work.",
+      },
+    });
+  });
+
+  it("can be deleted again before it is submitted", async () => {
+    serve();
+    renderPage();
+    await addResource();
+
+    await click("Edit Testing in practice");
+    await click("Delete resource");
+
+    expect(screen.queryByText("Testing in practice")).toBeNull();
+    expect(screen.queryByText("Unsaved changes")).toBeNull();
+  });
+});
+
 describe("CareerEditorPage sources", () => {
+  it("marks every source with a link as checked today", async () => {
+    serve();
+    renderPage();
+    await title();
+    await userEvent.click(screen.getByRole("tab", { name: "Sources" }));
+
+    await click("Mark all as checked");
+    await click("Save draft");
+
+    await waitFor(() => expect(calls).toEqual(["open", "save"]));
+    const today = new Date().toISOString().slice(0, 10);
+    expect(sentOf("SOURCE")?.snapshot.lastCheckedAt).toMatch(new RegExp(`^${today}T`));
+  });
+
   it("saves an edited source as a SOURCE change", async () => {
     serve();
     renderPage();

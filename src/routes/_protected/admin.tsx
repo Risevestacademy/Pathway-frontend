@@ -2,6 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useAuthStore } from "../../lib/stores/authStore";
 import { isAdminRole } from "../../features/admin/admin.utils";
 import { AdminLayout } from "../../features/admin/components/AdminLayout";
+import { DesktopOnly } from "../../features/admin/components/DesktopOnly";
 
 export const Route = createFileRoute("/_protected/admin")({
   beforeLoad: () => {
@@ -9,5 +10,9 @@ export const Route = createFileRoute("/_protected/admin")({
       throw redirect({ to: "/" });
     }
   },
-  component: AdminLayout,
+  component: () => (
+    <DesktopOnly>
+      <AdminLayout />
+    </DesktopOnly>
+  ),
 });

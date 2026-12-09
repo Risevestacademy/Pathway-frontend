@@ -98,15 +98,27 @@ describe("AcceptInvitePage", () => {
   });
 
   it("shows why it failed and lets them try again", () => {
+    acceptState = { ...acceptState, isError: true, error: new Error("We couldn’t reach the server.") };
+    page();
+
+    expect(screen.getByRole("alert").textContent).toContain("reach the server");
+    expect(screen.getByRole("button", { name: "Accept invite" })).toBeTruthy();
+  });
+
+  it.each([
+    ["INVITE_EXPIRED", "This invite has expired", "Back to log in"],
+    ["INVITE_ALREADY_ACCEPTED", "This invite was already used", "Log in"],
+  ])("gives %s its own screen, with no way to accept again", (code, title, action) => {
     acceptState = {
       ...acceptState,
       isError: true,
-      error: new Error("This invite has already been accepted."),
+      error: Object.assign(new Error("failed"), { code }),
     };
     page();
 
-    expect(screen.getByRole("alert").textContent).toContain("already been accepted");
-    expect(screen.getByRole("button", { name: "Accept invite" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: title })).toBeTruthy();
+    expect(screen.getByRole("link", { name: action })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Accept invite" })).toBeNull();
   });
 
   it("confirms they joined and links to the admin area", () => {

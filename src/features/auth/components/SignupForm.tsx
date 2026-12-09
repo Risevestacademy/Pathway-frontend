@@ -7,7 +7,8 @@ import AuthLayout from "./AuthLayout";
 import AuthGoogleButton from "./AuthGoogleButton";
 
 interface SignupValues {
-  fullName: string;
+  firstName: string;
+  lastName?: string;
   email: string;
   password: string;
 }
@@ -38,18 +39,20 @@ export default function SignupForm({
     const form = event.currentTarget;
     const formData = new FormData(form);
     // `required` lets a name of only spaces through, and the backend needs a first name.
-    const fullName = String(formData.get("fullName") ?? "").trim();
-    if (!fullName) {
-      setErrorMessage("Enter your name.");
+    const firstName = String(formData.get("firstName") ?? "").trim();
+    const lastName = String(formData.get("lastName") ?? "").trim();
+    if (!firstName) {
+      setErrorMessage("Enter your first name.");
       setNameMissing(true);
-      form.querySelector<HTMLInputElement>("#fullName")?.focus();
+      form.querySelector<HTMLInputElement>("#firstName")?.focus();
       return;
     }
 
     setIsSubmitting(true);
     try {
       await onSubmit({
-        fullName,
+        firstName,
+        ...(lastName && { lastName }),
         email: String(formData.get("email") ?? "").trim(),
         password: String(formData.get("password") ?? ""),
       });
@@ -78,20 +81,32 @@ export default function SignupForm({
         >
           Create an account
         </h1>
-        <label htmlFor="fullName" className="sr-only">
-          Full name
+        <label htmlFor="firstName" className="sr-only">
+          First name
         </label>
         <input
-          id="fullName"
-          name="fullName"
+          id="firstName"
+          name="firstName"
           type="text"
           required
-          // The backend allows 100 characters for each of the first and last name.
+          // The backend allows 100 characters for each name.
           maxLength={100}
-          placeholder="Full name"
+          placeholder="First name"
           className="auth-input"
-          autoComplete="name"
+          autoComplete="given-name"
           {...errorFor(nameMissing)}
+        />
+        <label htmlFor="lastName" className="sr-only">
+          Last name (optional)
+        </label>
+        <input
+          id="lastName"
+          name="lastName"
+          type="text"
+          maxLength={100}
+          placeholder="Last name"
+          className="auth-input"
+          autoComplete="family-name"
         />
         <label htmlFor="signup-email" className="sr-only">
           Email address

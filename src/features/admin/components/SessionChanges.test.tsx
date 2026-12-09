@@ -5,7 +5,7 @@ import { SessionChanges } from "./SessionChanges";
 
 afterEach(cleanup);
 
-function renderChange(before: unknown, after: unknown) {
+function renderChange(before: unknown, after: unknown, field = "roleSummary") {
   const diff = {
     blockers: [],
     advisories: [],
@@ -19,7 +19,7 @@ function renderChange(before: unknown, after: unknown) {
             entityTitle: "Webmaster",
             changes: [
               {
-                field: "roleSummary",
+                field,
                 label: "Role Summary",
                 before: before as DiffValue,
                 after: after as DiffValue,
@@ -59,6 +59,15 @@ describe("SessionChanges values", () => {
     renderChange(null, { text: "Keep up" });
 
     expect(screen.getByText('{"text":"Keep up"}')).toBeTruthy();
+  });
+});
+
+describe("SessionChanges quiz answers", () => {
+  it("says an answer changed without showing either one", () => {
+    renderChange({ value: 1 }, { value: 3 }, "correctIndex");
+
+    expect(screen.getByText("Answer changed")).toBeTruthy();
+    expect(screen.queryAllByRole("definition")).toHaveLength(0);
   });
 });
 

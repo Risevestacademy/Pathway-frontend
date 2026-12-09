@@ -21,7 +21,7 @@ async function submitWith(error: Error) {
       onGoogleAuth={vi.fn()}
     />,
   );
-  await userEvent.type(screen.getByPlaceholderText("Full name"), "Ada Lovelace");
+  await userEvent.type(screen.getByPlaceholderText("First name"), "Ada");
   await userEvent.type(screen.getByPlaceholderText("Email address"), "ada@example.com");
   await userEvent.type(screen.getByPlaceholderText("Password"), "password123");
   await userEvent.click(screen.getByRole("button", { name: "Create account" }));
@@ -39,13 +39,15 @@ describe("SignupForm", () => {
     const onSubmit = vi.fn(() => Promise.resolve());
     render(<SignupForm onSubmit={onSubmit} onGoogleAuth={vi.fn()} />);
 
-    await userEvent.type(screen.getByPlaceholderText("Full name"), "  Ada Lovelace  ");
+    await userEvent.type(screen.getByPlaceholderText("First name"), "  Mary Jane  ");
+    await userEvent.type(screen.getByPlaceholderText("Last name"), " Watson ");
     await userEvent.type(screen.getByPlaceholderText("Email address"), "ada@example.com");
     await userEvent.type(screen.getByPlaceholderText("Password"), "password123");
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
 
     expect(onSubmit).toHaveBeenCalledWith({
-      fullName: "Ada Lovelace",
+      firstName: "Mary Jane",
+      lastName: "Watson",
       email: "ada@example.com",
       password: "password123",
     });
@@ -55,20 +57,22 @@ describe("SignupForm", () => {
     const onSubmit = vi.fn(() => Promise.resolve());
     render(<SignupForm onSubmit={onSubmit} onGoogleAuth={vi.fn()} />);
 
-    await userEvent.type(screen.getByPlaceholderText("Full name"), "   ");
+    await userEvent.type(screen.getByPlaceholderText("First name"), "   ");
     await userEvent.type(screen.getByPlaceholderText("Email address"), "ada@example.com");
     await userEvent.type(screen.getByPlaceholderText("Password"), "password123");
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
 
-    expect((await screen.findByRole("alert")).textContent).toBe("Enter your name.");
+    expect((await screen.findByRole("alert")).textContent).toBe("Enter your first name.");
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(screen.getByPlaceholderText("Full name"));
+    expect(document.activeElement).toBe(screen.getByPlaceholderText("First name"));
   });
 
   it("keeps the name within what the backend accepts", () => {
     render(<SignupForm onSubmit={vi.fn()} onGoogleAuth={vi.fn()} />);
 
-    expect(screen.getByPlaceholderText("Full name").getAttribute("maxlength")).toBe("100");
+    for (const name of ["First name", "Last name"]) {
+      expect(screen.getByPlaceholderText(name).getAttribute("maxlength")).toBe("100");
+    }
   });
 
   it("goes by the error type, not by its text", async () => {

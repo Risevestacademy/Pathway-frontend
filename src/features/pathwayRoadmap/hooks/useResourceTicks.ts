@@ -91,6 +91,8 @@ export function useResourceTicks(careerId: string) {
             applyResourceCompletion(data, response),
           );
           settleTick(key, resourceId);
+          // XP, streak and today's goals come with the dashboard.
+          void queryClient.invalidateQueries({ queryKey: queryKeys.progress.all });
         },
         (error: unknown) => {
           if (!isLatestSave(key, resourceId, sent)) return;

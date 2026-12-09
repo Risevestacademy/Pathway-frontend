@@ -14,6 +14,7 @@ const acceptInviteSearchSchema = z.object({
 });
 
 export const Route = createFileRoute("/accept-invite")({
+  staticData: { shellVariant: "admin" },
   validateSearch: acceptInviteSearchSchema,
   beforeLoad: async ({ location, search }) => {
     // An invite is for a signed-in person: send everyone else to sign in and bring them back here.

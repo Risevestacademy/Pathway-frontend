@@ -143,13 +143,3 @@ export interface TeamMember {
 
 /** Id of the team entry created from VITE_ADMIN_OWNER_EMAIL. */
 export const OWNER_MEMBER_ID = "member-owner";
-
-// ---------------------------------------------------------------- History
-
-export interface CareerVersion {
-  version: number;
-  summary: string;
-  editedBy: string;
-  approvedBy: string;
-  publishedAt: string;
-}

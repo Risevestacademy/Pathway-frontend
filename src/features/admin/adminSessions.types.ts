@@ -222,3 +222,27 @@ export interface ApprovedPage {
   /** Null on the last page. */
   nextCursor: string | null;
 }
+
+/** A review decision as the author sees it. */
+export interface LatestReview {
+  decision: ReviewDecision;
+  note: string | null;
+  /** The reviewer's display name, or null when their profile has none. */
+  reviewer: string | null;
+  createdAt: string;
+}
+
+/** One of the signed-in person's own sessions for a piece of content. */
+export interface MineSession {
+  id: string;
+  status: EditSessionStatus;
+  createdAt: string;
+  submittedAt: string | null;
+  publishedAt: string | null;
+  revisionCount: number;
+  latestReview: LatestReview | null;
+}
+
+export interface SessionReviewRow extends LatestReview {
+  id: string;
+}

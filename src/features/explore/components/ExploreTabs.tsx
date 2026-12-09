@@ -21,17 +21,9 @@ export default function ExploreTabs({ current }: { current: ExploreTab }) {
           </TabLink>
         </li>
         <li>
-          <span
-            aria-disabled="true"
-            title="Coming soon"
-            className={clsx(
-              tabBase,
-              "cursor-not-allowed border border-grey-50 bg-surface text-grey-500",
-            )}
-          >
+          <TabLink to="/careers/saved" active={current === "saved"}>
             {COMPARE.tabs.saved}
-            <span className="sr-only"> (coming soon)</span>
-          </span>
+          </TabLink>
         </li>
       </ul>
     </nav>
@@ -43,7 +35,7 @@ function TabLink({
   active,
   children,
 }: {
-  to: "/careers" | "/careers/compare";
+  to: "/careers" | "/careers/compare" | "/careers/saved";
   active: boolean;
   children: string;
 }) {

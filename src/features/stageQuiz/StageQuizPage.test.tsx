@@ -230,6 +230,19 @@ describe("StageQuizPage", () => {
     await waitFor(() => expect(queryClient.getQueryState(resultKey)?.isInvalidated).toBe(true));
   });
 
+  it("refreshes the XP and streak once the answers are in", async () => {
+    have(ready);
+    submitQuiz.mockResolvedValue(submission);
+    const dashboardKey = queryKeys.progress.dashboard("u1");
+    queryClient.setQueryData(dashboardKey, { totals: { xp: 0 } });
+    renderPage();
+    await answerEverything();
+
+    await finish();
+
+    await waitFor(() => expect(queryClient.getQueryState(dashboardKey)?.isInvalidated).toBe(true));
+  });
+
   it("shows it is sending while it waits", async () => {
     have(ready);
     submitQuiz.mockReturnValue(new Promise(() => {}));

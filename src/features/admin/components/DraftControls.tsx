@@ -50,7 +50,7 @@ export function DiscardDraftButton({
         description={
           createdCareer
             ? "This draft created the career, so discarding it deletes the career too. It can’t be undone."
-            : "Your saved and unsaved changes to the details, skills, resources and sources are lost, and the live version stays as it is. It can’t be undone."
+            : "Your saved and unsaved changes to the details, skills, roadmap, outlook, resources and sources are lost, and the live version stays as it is. It can’t be undone."
         }
       >
         {discard.isError && (

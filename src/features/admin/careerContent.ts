@@ -2,13 +2,10 @@
  * A career's resources and sources as edit sessions change them: one RESOURCE
  * or SOURCE revision per changed row, saved with the career's draft.
  *
- * The server can only update resources and sources that already exist (an
- * unknown id is a RESOURCE_NOT_FOUND or SOURCE_NOT_FOUND blocker), so nothing
- * here creates one.
+ * A new resource is sent under a temporary "new-<n>" id, as the API docs
+ * describe. Sources can only be updated.
  *
- * A snapshot field left out keeps its live value. GET /admin/careers/{id} doesn't
- * return every resource field, so the ones it can't show stay out of a snapshot
- * until someone types a value for them.
+ * A snapshot field left out keeps its live value.
  */
 import { isValidUrl } from "./admin.editor.validation";
 import type { AdminCareerDetailResponse } from "./adminCareers.types";
@@ -17,7 +14,7 @@ import type {
   SessionChange,
   SessionContentType,
 } from "./adminSessions.types";
-import type { CareerPathwayDto } from "../../lib/api/pathways.api";
+import { isTempId } from "./careerRoadmap";
 
 export type ResourceKind = "COURSE" | "CERTIFICATION" | "ARTICLE" | "VIDEO" | "BOOK";
 export type ResourceCostStatus = "FREE" | "PAID" | "UNKNOWN";
@@ -87,6 +84,26 @@ export interface CareerSource {
   live: SourceSnapshot;
 }
 
+/** What the form for a new resource starts from. */
+export function emptyResource(): ResourceSnapshot {
+  return {
+    schemaVersion: 1,
+    title: "",
+    url: "",
+    type: "COURSE",
+    provider: "",
+    costStatus: "FREE",
+    status: "ACTIVE",
+    lastCheckedDate: "",
+    curationRationale: "",
+    description: null,
+    certificationCost: null,
+    certificationCurrency: null,
+    estimatedWeeks: null,
+    outcomes: [],
+  };
+}
+
 /** Every resource the career's steps link to, withdrawn ones included, each once. */
 export function listCareerResources(raw: AdminCareerDetailResponse): CareerResource[] {
   const byId = new Map<string, CareerResource>();
@@ -110,38 +127,17 @@ export function listCareerResources(raw: AdminCareerDetailResponse): CareerResou
           costStatus: r.costStatus as ResourceCostStatus,
           status: r.status === "WITHDRAWN" ? "WITHDRAWN" : "ACTIVE",
           lastCheckedDate: r.lastCheckedDate,
+          curationRationale: r.curationRationale,
+          description: r.description,
+          certificationCost: r.certificationCost,
+          certificationCurrency: r.certificationCurrency,
+          estimatedWeeks: r.estimatedWeeks,
+          outcomes: r.outcomes,
         },
       });
     }
   }
   return [...byId.values()];
-}
-
-/**
- * Adds the fields the public pathway shows and the admin read leaves out. The
- * public pathway only exists for a published career and leaves out withdrawn
- * resources, so those keep their gaps.
- */
-export function withPublicDetails(
-  resources: CareerResource[],
-  pathway: CareerPathwayDto["pathway"] | null | undefined,
-): CareerResource[] {
-  if (!pathway) return resources;
-  const extra = new Map(pathway.steps.flatMap((s) => s.resources.map((r) => [r.id, r] as const)));
-  return resources.map((resource) => {
-    const found = extra.get(resource.id);
-    if (!found) return resource;
-    return {
-      ...resource,
-      live: {
-        ...resource.live,
-        description: found.description,
-        certificationCost: found.certificationCost,
-        certificationCurrency: found.certificationCurrency,
-        curationRationale: found.curationRationale,
-      },
-    };
-  });
 }
 
 const OUTLOOK_USE: Record<string, string> = {
@@ -196,7 +192,11 @@ export function toContentChanges(
   const change = (contentType: SessionContentType) => ([contentId, snapshot]: [string, object]) => ({
     contentType,
     contentId,
-    snapshot: snapshot as Record<string, unknown>,
+    // A new row's snapshot must carry the same temporary id as the change.
+    snapshot: { ...snapshot, ...(isTempId(contentId) && { id: contentId }) } as Record<
+      string,
+      unknown
+    >,
   });
   return [
     ...Object.entries(resources).map(change("RESOURCE")),

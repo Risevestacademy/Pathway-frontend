@@ -8,7 +8,9 @@ export interface RegisterCredentials {
 }
 
 export interface SignupCredentials extends RegisterCredentials {
-  fullName: string;
+  firstName: string;
+  /** Optional; the backend rejects an empty string, so leave it out instead. */
+  lastName?: string;
 }
 
 export interface AuthUser {
@@ -45,6 +47,13 @@ export class InvalidCredentialsError extends Error {
   constructor() {
     super("Invalid email or password, or your email hasn't been verified yet.");
     this.name = "InvalidCredentialsError";
+  }
+}
+
+export class StaffAccessError extends Error {
+  constructor(cause: unknown) {
+    super("This account doesn’t have staff access.", { cause });
+    this.name = "StaffAccessError";
   }
 }
 
@@ -100,25 +109,11 @@ function getGoogleAuthError(error: unknown): Error {
   }
 }
 
-/**
- * The backend takes a first name (required) and an optional last name, and
- * rejects any other field. The form has one name box, so the first word is the
- * first name and the rest is the last name.
- */
-function splitFullName(fullName: string): { firstName: string; lastName?: string } {
-  const [firstName = "", ...rest] = fullName.trim().split(/\s+/);
-  const lastName = rest.join(" ");
-  return lastName ? { firstName, lastName } : { firstName };
-}
-
-export async function registerUser({
-  fullName,
-  ...credentials
-}: SignupCredentials): Promise<RegisterResponse> {
+export async function registerUser(credentials: SignupCredentials): Promise<RegisterResponse> {
   try {
     const { data } = await api.post<RegisterResponse | { data: RegisterResponse }>(
       "/auth/register",
-      { ...splitFullName(fullName), ...credentials },
+      credentials,
       { skipAuthRefresh: true },
     );
 
@@ -140,6 +135,24 @@ export async function loginUser(
 
     return "data" in data ? data.data : data;
   } catch (error) {
+    throw getAuthRequestError(error, "We couldn't log you in. Please try again.");
+  }
+}
+
+/** Like loginUser, but the backend lets only staff roles in. */
+export async function loginStaff(credentials: RegisterCredentials): Promise<AuthResponse> {
+  try {
+    const { data } = await api.post<AuthResponse | { data: AuthResponse }>(
+      "/auth/admin/login",
+      credentials,
+      { skipAuthRefresh: true },
+    );
+
+    return "data" in data ? data.data : data;
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.status === 403) {
+      throw new StaffAccessError(error);
+    }
     throw getAuthRequestError(error, "We couldn't log you in. Please try again.");
   }
 }

@@ -7,6 +7,7 @@ import type {
   AdminCareerListItem,
   AdminCareerPage,
   AdminCareerView,
+  CareerHistoryPage,
   CreateCareerInput,
 } from "../../features/admin/adminCareers.types";
 import type { EditSession } from "../../features/admin/adminSessions.types";
@@ -201,4 +202,39 @@ export async function fetchAdminCareer(id: string): Promise<AdminCareerView> {
     `/admin/careers/${encodeURIComponent(id)}`,
   );
   return toAdminCareerView("data" in data ? data.data : data);
+}
+
+/**
+ * GET /admin/careers/{careerId}/history. Reviewers and above. One row per
+ * published version, newest first, paginated with an opaque cursor.
+ */
+export async function fetchCareerHistory(
+  careerId: string,
+  params: { limit?: number; cursor?: string } = {},
+): Promise<CareerHistoryPage> {
+  try {
+    const { data } = await api.get<CareerHistoryPage | { data: CareerHistoryPage }>(
+      `/admin/careers/${encodeURIComponent(careerId)}/history`,
+      { params },
+    );
+    const body = "data" in data ? data.data : data;
+    return {
+      versions: Array.isArray(body?.versions) ? body.versions : [],
+      nextCursor: body?.nextCursor || null,
+    };
+  } catch (error) {
+    const status = isAxiosError(error) ? error.response?.status : undefined;
+    const messages: Record<number, string> = {
+      401: "Your session has expired. Sign in again to continue.",
+      403: "Only reviewers and above can see a career’s history.",
+      404: "This career no longer exists.",
+    };
+    throw new Error(
+      (status && messages[status]) ||
+        (isAxiosError(error) && !error.response
+          ? "We couldn’t reach the server. Check your connection and try again."
+          : "We couldn’t load this career’s history. Please try again."),
+      { cause: error },
+    );
+  }
 }

@@ -2,6 +2,7 @@ import type { ApiCareerDetail } from "../careerDetail/career.types";
 import type { CareerPathwayDto, PathwayStepDto } from "../../lib/api/pathways.api";
 import type { AdminCareerDetailResponse, AdminCareerView } from "./adminCareers.types";
 import { listCareerResources, listCareerSources } from "./careerContent";
+import type { OutlookRow } from "./careerOutlook";
 
 /**
  * GET /admin/careers/{id} works for a career in any status, but its shape
@@ -25,13 +26,13 @@ export function toAdminCareerView(raw: AdminCareerDetailResponse): AdminCareerVi
       .map((resource) => ({
         id: resource.id,
         title: resource.title,
-        description: null,
+        description: resource.description,
         url: resource.url,
         type: resource.type as PathwayStepDto["resources"][number]["type"],
         provider: resource.provider,
         costStatus: resource.costStatus as PathwayStepDto["resources"][number]["costStatus"],
-        certificationCost: null,
-        curationRationale: "",
+        certificationCost: resource.certificationCost,
+        curationRationale: resource.curationRationale,
         lastCheckedDate: resource.lastCheckedDate,
         skills: [],
       })),
@@ -67,7 +68,7 @@ export function toAdminCareerView(raw: AdminCareerDetailResponse): AdminCareerVi
         id: raw.pathway.id,
         careerId: raw.id,
         title: raw.pathway.title,
-        description: raw.pathway.description,
+        description: raw.pathway.description ?? "",
         steps,
       }
     : null;
@@ -95,5 +96,52 @@ export function toAdminCareerView(raw: AdminCareerDetailResponse): AdminCareerVi
     snapshot,
     resources: listCareerResources(raw),
     sources: listCareerSources(raw),
+    outlook: raw.outlook.map((row) => ({
+      id: row.id,
+      type: row.type as OutlookRow["type"],
+      geography: row.geography,
+      period: row.period,
+      sourceId: row.source?.id ?? null,
+      median: row.median,
+      percentile25: row.percentile25,
+      percentile75: row.percentile75,
+      currency: row.currency,
+      payPeriod: row.payPeriod,
+      grossOrNet: row.grossOrNet,
+      experienceLevel: row.experienceLevel,
+      baseYear: row.baseYear,
+      baseValue: row.baseValue,
+      projectedYear: row.projectedYear,
+      projectedValue: row.projectedValue,
+      growthPercent: row.growthPercent,
+      demandLevel: row.demandLevel as OutlookRow["demandLevel"],
+    })),
+    roadmap: {
+      pathway: raw.pathway
+        ? {
+            id: raw.pathway.id,
+            title: raw.pathway.title,
+            description: raw.pathway.description ?? null,
+          }
+        : null,
+      stages: [...(raw.pathway?.stages ?? [])]
+        .sort((a, b) => a.order - b.order)
+        .map(({ id, title, description, order }) => ({ id, title, description, order })),
+      steps: [...(raw.pathway?.steps ?? [])]
+        .sort((a, b) => a.order - b.order)
+        .map((step) => ({
+          id: step.id,
+          stageId: step.stageId ?? null,
+          order: step.order,
+          title: step.title,
+          description: step.description ?? null,
+          learningObjective: step.learningObjective,
+          prerequisites: step.prerequisites ?? null,
+          expectedActivity: step.expectedActivity,
+          skillIds: step.skills.map((s) => s.id),
+          // Withdrawn ones too: leaving one out of a change would unlink it.
+          resourceIds: step.resources.map((r) => r.id),
+        })),
+    },
   };
 }

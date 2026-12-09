@@ -12,7 +12,6 @@ import {
   toSourceSnapshot,
   validateResourceForm,
   validateSourceForm,
-  withPublicDetails,
   type ResourceSnapshot,
   type SourceSnapshot,
 } from "./careerContent";
@@ -210,14 +209,39 @@ describe("listing a career's resources and sources", () => {
     ]);
   });
 
-  it("fills in what the public pathway shows", () => {
-    const pathway = {
-      steps: [{ resources: [{ id: "res-1", curationRationale: "Why", description: null }] }],
-    } as never;
-    const [first, second] = withPublicDetails(listCareerResources(raw), pathway);
+  it("keeps the fields the admin read has, so nothing is blank to start with", () => {
+    const [first] = listCareerResources({
+      pathway: {
+        steps: [
+          {
+            order: 1,
+            title: "Basics",
+            resources: [
+              {
+                ...live,
+                id: "res-1",
+                status: "ACTIVE",
+                curationRationale: "Why",
+                description: "About it",
+                certificationCost: "10.00",
+                certificationCurrency: "USD",
+                estimatedWeeks: 3,
+                outcomes: ["One"],
+              },
+            ],
+          },
+        ],
+      },
+    } as unknown as AdminCareerDetailResponse);
 
-    expect(first.live.curationRationale).toBe("Why");
-    expect(second.live.curationRationale).toBeUndefined();
+    expect(first.live).toMatchObject({
+      curationRationale: "Why",
+      description: "About it",
+      certificationCost: "10.00",
+      certificationCurrency: "USD",
+      estimatedWeeks: 3,
+      outcomes: ["One"],
+    });
   });
 
   it("lists each source once with what it's used for", () => {
