@@ -71,7 +71,7 @@ export default function HeroSection() {
       {/* Below 900px the stage crops from the centre instead of shrinking. */}
       <div aria-hidden className="relative mt-8 w-full overflow-hidden lg:mt-10 laptop:mt-6">
         <div
-          className="relative left-1/2 w-[max(100%,900px)] -translate-x-1/2 [container-type:inline-size] laptop:w-[max(900px,min(100%,calc((100svh-360px)*3.064)))]"
+          className="relative left-1/2 w-[max(100%,900px)] -translate-x-1/2 [container-type:inline-size]"
         >
           <div className="relative" style={{ height: cqw(STAGE_HEIGHT) }}>
             <img
