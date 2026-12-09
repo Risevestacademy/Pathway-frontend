@@ -52,10 +52,10 @@ function BackButton() {
 export function MemberPage({ memberId }: { memberId: string }) {
   const { isAdmin } = useCurrentMember();
   // The same list as the Team page, so everyone listed there can be opened.
-  const { members, isLoadingInvites } = useTeamMembers(isAdmin);
+  const { members, isLoading } = useTeamMembers(isAdmin);
   const member = members.find((m) => m.id === memberId);
 
-  if (!member && isLoadingInvites) {
+  if (!member && isLoading) {
     return (
       <main id="main-content" aria-busy className="flex flex-1 flex-col gap-6 px-page-mobile py-6 sm:px-page-tablet lg:p-8">
         <BackButton />

@@ -81,6 +81,9 @@ export const queryKeys = {
         ["admin", "invites", params] as const,
       accepted: ["admin", "invites", "accepted"] as const,
     },
+    team: {
+      members: ["admin", "team", "members"] as const,
+    },
     careers: {
       all: ["admin", "careers"] as const,
       list: ["admin", "careers", "list"] as const,

@@ -4,7 +4,7 @@ import type { TeamMember } from "../admin.workflow";
 import { MemberPage } from "./MemberPage";
 
 let members: TeamMember[] = [];
-let isLoadingInvites = false;
+let isLoading = false;
 
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => vi.fn(),
@@ -14,7 +14,7 @@ vi.mock("../hooks/useCurrentMember", () => ({
   useCurrentMember: () => ({ isAdmin: true }),
 }));
 vi.mock("../hooks/useTeamMembers", () => ({
-  useTeamMembers: () => ({ members, isLoadingInvites }),
+  useTeamMembers: () => ({ members, isLoading }),
 }));
 vi.mock("../hooks/useAdminCareers", () => ({
   useAdminCareers: () => ({ rows: [] }),
@@ -35,7 +35,7 @@ const button = (name: string) => screen.getByRole<HTMLButtonElement>("button", {
 afterEach(() => {
   cleanup();
   members = [];
-  isLoadingInvites = false;
+  isLoading = false;
 });
 
 describe("MemberPage", () => {
@@ -50,7 +50,7 @@ describe("MemberPage", () => {
   });
 
   it("waits for the invites before saying someone isn’t there", () => {
-    isLoadingInvites = true;
+    isLoading = true;
     render(<MemberPage memberId="invite-1" />);
 
     expect(screen.queryByText("Person not found")).toBeNull();
