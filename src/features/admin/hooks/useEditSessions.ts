@@ -10,7 +10,9 @@ import {
   fetchApprovedSessions,
   fetchEditSession,
   fetchOpenDraftSession,
+  fetchMySessions,
   fetchReviewQueue,
+  fetchSessionReviews,
   fetchSessionDiff,
   fetchSessionSnapshots,
   openEditSession,
@@ -39,6 +41,24 @@ export function useOpenDraftSession(
     queryKey: queryKeys.admin.sessions.openDraft(contextType, contextId ?? ""),
     queryFn: () => fetchOpenDraftSession(contextType, contextId ?? ""),
     enabled: Boolean(contextId),
+  });
+}
+
+/** The signed-in person's own sessions for this content, newest first. */
+export function useMySessions(contextType: SessionContentType, contextId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.admin.sessions.mine(contextType, contextId ?? ""),
+    queryFn: () => fetchMySessions(contextType, contextId ?? ""),
+    enabled: Boolean(contextId),
+  });
+}
+
+/** Every review of a session, newest first. */
+export function useSessionReviews(sessionId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.admin.sessions.reviews(sessionId ?? ""),
+    queryFn: () => fetchSessionReviews(sessionId ?? ""),
+    enabled: enabled && Boolean(sessionId),
   });
 }
 

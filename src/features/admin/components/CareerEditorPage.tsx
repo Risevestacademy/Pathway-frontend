@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
 import clsx from "clsx";
@@ -54,6 +54,7 @@ import type { DiffNotice, SessionChange } from "../adminSessions.types";
 import { useSkillsCatalogue } from "../../skillCheck/hooks/useSkillCheck";
 import { useCareerDraft, useCareerDraftActions } from "../hooks/useCareerDraft";
 import { Banner } from "./Banner";
+import { ChangesRequestedNotice } from "./ChangesRequestedNotice";
 import { DetailsTab } from "./DetailsTab";
 import { DiscardDraftButton, StaleDraftBanner } from "./DraftControls";
 import { HistoryTab } from "./HistoryTab";
@@ -192,6 +193,11 @@ export function CareerEditorPage({
       savedIds={draft.changes.map((c) => c.contentId)}
       createdCareer={draft.createdCareer}
       stale={draft.stale}
+      notice={
+        isLocal ? null : (
+          <ChangesRequestedNotice careerId={careerId} onStarted={() => setStart(undefined)} />
+        )
+      }
       reloadLive={async () => {
         const { data } = await career.refetch();
         if (!data) return undefined;
@@ -237,6 +243,7 @@ function CareerEditor({
   savedIds,
   createdCareer,
   stale,
+  notice,
   reloadLive,
 }: {
   row: AdminCareerRow;
@@ -261,6 +268,8 @@ function CareerEditor({
   savedIds: string[];
   createdCareer: boolean;
   stale: boolean;
+  /** Shown above the tabs, e.g. that changes were sent back. */
+  notice: ReactNode;
   /** Starts the form over from the live career, e.g. once its draft is gone. */
   reloadLive: () => Promise<CareerSnapshot | undefined>;
   initialTab: Tab;
@@ -605,6 +614,8 @@ function CareerEditor({
           </button>
         ))}
       </div>
+
+      {notice}
 
       {stale && actions.sessionId && <StaleDraftBanner sessionId={actions.sessionId} />}
 
