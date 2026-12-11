@@ -71,7 +71,7 @@ export function CareersTable({ rows, onPublish, onRetire, onDelete }: CareersTab
                   <span
                     aria-hidden
                     className={clsx(
-                      "grid size-11 shrink-0 place-items-center rounded-lg font-display font-semibold text-brand-700",
+                      "grid size-11 shrink-0 place-items-center rounded-lg font-sans font-semibold text-brand-700",
                       TILES[i % TILES.length],
                     )}
                   >

@@ -52,12 +52,15 @@ describe("BeginRoadmapLink", () => {
     expect(useCareerProgress).toHaveBeenCalledWith("c1");
   });
 
-  it("opens My Pathway, where their active pathway is, when this career is their active one", () => {
+  it("offers to continue, and opens this career's own pathway, when it is their active one", () => {
     have(active);
 
     render(<BeginRoadmapLink careerId="c1" hasRoadmap />);
 
-    expect(screen.getByRole("link", { name: /Begin roadmap/ }).getAttribute("href")).toBe("/my-pathway");
+    expect(screen.getByRole("link", { name: /Continue roadmap/ }).getAttribute("href")).toBe(
+      "/my-pathway/c1/overview",
+    );
+    expect(screen.queryByRole("link", { name: /Begin roadmap/ })).toBeNull();
   });
 
   it.each<[string, CareerProgress]>([

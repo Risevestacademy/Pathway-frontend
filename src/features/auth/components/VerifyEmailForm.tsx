@@ -125,15 +125,15 @@ export default function VerifyEmailForm({
   };
 
   return (
-    <main id="main-content" className="flex w-full flex-1 items-center justify-center overflow-y-auto px-4 py-8 sm:px-8">
+    <main id="main-content" className="flex w-full flex-1 items-center justify-center overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden px-4 py-8 sm:px-8">
       <form
         onSubmit={handleSubmit}
         aria-labelledby="verify-heading"
-        className="w-full max-w-93.75 flex flex-col gap-6 items-center text-center font-display animate-in fade-in slide-in-from-bottom-3 duration-500 ease-out motion-reduce:animate-none"
+        className="w-full max-w-93.75 flex flex-col gap-6 items-center text-center animate-in fade-in slide-in-from-bottom-3 duration-500 ease-out motion-reduce:animate-none"
       >
         <div className="flex flex-col gap-4 items-center">
           <img alt="" src={mailBox} />
-          <h1 id="verify-heading" className="text-heading">
+          <h1 id="verify-heading" className="font-display text-heading">
             Verify your email!
           </h1>
         </div>

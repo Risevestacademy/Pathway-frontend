@@ -38,7 +38,7 @@ function Spent({
       <span
         aria-hidden
         className={clsx(
-          "grid size-20 place-items-center rounded-3xl font-display text-4xl",
+          "grid size-20 place-items-center rounded-3xl font-sans text-4xl",
           tone === "warning" ? "bg-warning-50 text-warning-700" : "bg-brand-50 text-brand-500",
         )}
       >

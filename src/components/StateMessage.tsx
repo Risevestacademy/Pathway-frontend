@@ -36,7 +36,7 @@ export default function StateMessage({
       >
         <Icon className="size-6" aria-hidden />
       </div>
-      <Heading className="font-display text-lg font-semibold text-ink">{title}</Heading>
+      <Heading className="font-sans text-lg font-semibold text-ink">{title}</Heading>
       {body && <p className="mt-1 max-w-sm text-sm text-ink-muted">{body}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>

@@ -111,6 +111,7 @@ export function NotificationsButton({
           aria-label="Notifications"
           align="end"
           sideOffset={8}
+          collisionPadding={16}
           onPointerEnter={hoverOpen}
           onPointerLeave={hoverClose}
           onOpenAutoFocus={(event) => {
@@ -120,7 +121,7 @@ export function NotificationsButton({
             if (openedByHover.current) event.preventDefault();
             openedByHover.current = false;
           }}
-          className="z-30 w-[27.5rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-grey-100 bg-surface shadow-[0_12px_32px_rgba(0,0,0,0.12)] outline-none"
+          className="z-30 w-[calc(100vw-2rem)] sm:w-[27.5rem] overflow-hidden rounded-2xl border border-grey-100 bg-surface shadow-[0_12px_32px_rgba(0,0,0,0.12)] outline-none"
         >
           <NotificationsPanel
             notifications={notifications}

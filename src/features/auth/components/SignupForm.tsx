@@ -77,7 +77,7 @@ export default function SignupForm({
       >
         <h1
           id="signup-heading"
-          className="mb-8 text-center font-display text-xl font-semibold text-ink"
+          className="mb-8 text-center font-sans text-xl font-semibold text-ink"
         >
           Create an account
         </h1>

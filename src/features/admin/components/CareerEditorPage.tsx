@@ -522,7 +522,7 @@ function CareerEditor({
         <div className="flex items-center gap-4">
           <span
             aria-hidden
-            className="grid size-[72px] shrink-0 place-items-center rounded-2xl bg-info-50 font-display text-2xl font-semibold text-brand-700"
+            className="grid size-[72px] shrink-0 place-items-center rounded-2xl bg-info-50 font-sans text-2xl font-semibold text-brand-700"
           >
             {title.charAt(0)}
           </span>

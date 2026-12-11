@@ -31,7 +31,7 @@ export function YourRoadmapCard({
       className="overflow-hidden rounded-3xl border border-line bg-surface"
     >
       <div className="border-b border-line p-6">
-        <h2 id={headingId} className="font-display text-xl font-medium text-ink">
+        <h2 id={headingId} className="font-sans text-xl font-medium text-ink">
           Your roadmap
         </h2>
         <p className="mt-1 text-sm text-ink-muted">
@@ -64,7 +64,7 @@ export function YourRoadmapCard({
                       to="/my-pathway/$careerId/resources"
                       params={{ careerId }}
                       search={{ step: step.id }}
-                      className="focus-ring rounded font-display text-base font-medium text-ink hover:underline"
+                      className="focus-ring rounded font-sans text-base font-medium text-ink hover:underline"
                     >
                       {step.title}
                     </Link>

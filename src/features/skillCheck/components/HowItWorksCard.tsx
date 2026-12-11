@@ -10,7 +10,7 @@ export function HowItWorksCard() {
     >
       <h2
         id="how-it-works-title"
-        className="font-display text-xl leading-6 font-medium text-ink"
+        className="font-sans text-xl leading-6 font-medium text-ink"
       >
         How it works
       </h2>

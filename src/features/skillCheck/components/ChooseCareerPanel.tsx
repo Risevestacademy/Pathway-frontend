@@ -23,7 +23,7 @@ export function ChooseCareerPanel({
       <div className="flex flex-col gap-1">
         <h2
           id="choose-career-title"
-          className="font-display text-xl leading-6 font-medium text-ink"
+          className="font-sans text-xl leading-6 font-medium text-ink"
         >
           Choose a career to explore.
         </h2>

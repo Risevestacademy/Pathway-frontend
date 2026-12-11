@@ -75,7 +75,7 @@ export default function ResourceCard({ resource, context }: ResourceCardProps) {
         </div>
 
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-lg font-semibold text-ink">
+          <h2 className="font-sans text-lg font-semibold text-ink">
             {resource.title}
           </h2>
           <p className="mt-1 text-base text-ink-muted">

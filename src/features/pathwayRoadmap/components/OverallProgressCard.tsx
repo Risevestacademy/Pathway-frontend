@@ -17,7 +17,7 @@ export function OverallProgressCard({
       className="flex flex-col gap-5 rounded-3xl border border-line bg-surface p-6"
     >
       <div className="flex flex-wrap items-center gap-3">
-        <h2 id={headingId} className="font-display text-xl font-medium text-ink">
+        <h2 id={headingId} className="font-sans text-xl font-medium text-ink">
           Overall progress
         </h2>
         <span className="rounded-lg bg-grey-100 px-2.5 py-1 text-sm text-grey-600">
@@ -25,7 +25,7 @@ export function OverallProgressCard({
         </span>
       </div>
 
-      <p className="font-display text-xl font-medium text-ink">
+      <p className="font-sans text-xl font-medium text-ink">
         {describeProgress(completed, total)}
       </p>
 

@@ -28,14 +28,14 @@ export default function HeroSection() {
   return (
     <section
       aria-labelledby="landing-hero-heading"
-      className="relative overflow-hidden bg-white pt-20 lg:pt-[114px]"
+      className="relative overflow-hidden bg-white pt-20 lg:pt-[114px] laptop:pt-[88px]"
     >
       <div className={clsx(container, "relative z-10 text-center")}>
         <h1
           id="landing-hero-heading"
           className={clsx(
             rise,
-            "mx-auto font-landing-display text-[2.75rem] leading-[1.05] font-bold tracking-[-0.02em] text-ink sm:text-[3.5rem] lg:text-[4rem]",
+            "mx-auto font-landing-display text-[2.75rem] leading-[1.05] font-bold tracking-[-0.02em] text-ink sm:text-[3.5rem] lg:text-[4rem] laptop:text-[3rem]",
           )}
         >
           {/* An explicit break, not a ch-based max width, which wrapped differently depending on whether
@@ -55,12 +55,12 @@ export default function HeroSection() {
         <p
           className={clsx(
             rise,
-            "mx-auto mt-6 max-w-[430px] font-landing-body text-lg leading-7 text-ink-subtle [animation-delay:80ms]",
+            "mx-auto mt-6 max-w-[430px] font-landing-body text-lg leading-7 text-ink-subtle [animation-delay:80ms] laptop:mt-4",
           )}
         >
           {HERO.subtitle}
         </p>
-        <div className={clsx(rise, "mt-10 flex flex-wrap items-center justify-center gap-3 [animation-delay:160ms]")}>
+        <div className={clsx(rise, "mt-10 flex flex-wrap items-center justify-center gap-3 [animation-delay:160ms] laptop:mt-6")}>
           <LandingLinkButton to="/explore" variant="secondary">
             {HERO.explore}
           </LandingLinkButton>
@@ -69,7 +69,7 @@ export default function HeroSection() {
       </div>
 
       {/* Below 900px the stage crops from the centre instead of shrinking. */}
-      <div aria-hidden className="relative mt-8 w-full overflow-hidden lg:mt-10">
+      <div aria-hidden className="relative mt-8 w-full overflow-hidden lg:mt-10 laptop:mt-6">
         <div
           className="relative left-1/2 w-[max(100%,900px)] -translate-x-1/2 [container-type:inline-size]"
         >

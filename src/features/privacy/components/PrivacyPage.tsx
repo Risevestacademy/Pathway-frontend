@@ -85,7 +85,7 @@ export default function PrivacyPage() {
           </header>
 
           <section aria-labelledby="short-version-heading" className="rounded-3xl border border-line p-6">
-            <h2 id="short-version-heading" className="font-landing-display text-xl font-bold text-ink">
+            <h2 id="short-version-heading" className="font-sans text-xl font-bold text-ink">
               The short version
             </h2>
             <div className="mt-3">
@@ -104,7 +104,7 @@ export default function PrivacyPage() {
           </section>
 
           <nav aria-labelledby="contents-heading">
-            <h2 id="contents-heading" className="font-landing-display text-xl font-bold text-ink">
+            <h2 id="contents-heading" className="font-sans text-xl font-bold text-ink">
               On this page
             </h2>
             <ol className="mt-3 flex list-decimal flex-col gap-1 pl-5">

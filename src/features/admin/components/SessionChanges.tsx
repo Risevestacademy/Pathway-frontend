@@ -204,7 +204,7 @@ export function SessionChanges({ diff }: { diff: SessionDiff }) {
           key={`${section.section}-${section.contentType}-${index}`}
           className="flex flex-col gap-5 rounded-3xl border border-line-strong p-6"
         >
-          <h2 className="font-display text-xl font-semibold text-ink">
+          <h2 className="font-sans text-xl font-semibold text-ink">
             {sectionTitle(section.section)}
           </h2>
 

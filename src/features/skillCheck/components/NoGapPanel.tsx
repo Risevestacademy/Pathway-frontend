@@ -5,7 +5,7 @@ import { SkillLink } from "./SkillButton";
 export function NoGapPanel({ careerId }: { careerId: string }) {
   return (
     <div className="flex flex-col gap-3">
-      <h2 className="font-display text-xl leading-6 font-medium text-ink">
+      <h2 className="font-sans text-xl leading-6 font-medium text-ink">
         No gaps to start from
       </h2>
       <p className="text-base leading-5 text-grey-600">

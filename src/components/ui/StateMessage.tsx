@@ -33,7 +33,7 @@ export function StateMessage({
       >
         <Icon className={clsx('size-6', kind === 'loading' && 'animate-spin')} />
       </div>
-      <h2 className="font-display text-lg font-semibold">{title}</h2>
+      <h2 className="font-sans text-lg font-semibold">{title}</h2>
       {body && <p className="mt-1 max-w-sm text-sm text-ink-muted">{body}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>

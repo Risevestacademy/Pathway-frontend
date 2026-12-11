@@ -58,7 +58,7 @@ export function ResourceStepCard({
           {group.number}
         </span>
         <div className="min-w-0 flex-1">
-          <h2 id={headingId} className="font-display text-xl font-medium text-ink">
+          <h2 id={headingId} className="font-sans text-xl font-medium text-ink">
             Step {group.number} · {group.title}
           </h2>
           <p className="text-sm text-ink-muted">

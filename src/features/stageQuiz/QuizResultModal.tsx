@@ -66,18 +66,23 @@ export function QuizResultModal({
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50 data-[state=open]:animate-in data-[state=open]:fade-in motion-reduce:animate-none" />
-        <DialogPrimitive.Content className="fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[560px] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-3xl bg-surface text-center shadow-overlay focus:outline-none">
-          <div className="relative">
-            <img src={ART[tier]} alt="" aria-hidden draggable={false} className="block w-full" />
-            <DialogPrimitive.Close
-              aria-label="Close"
-              className="focus-ring absolute top-4 right-4 grid size-10 cursor-pointer place-items-center rounded-full bg-surface text-ink shadow-card"
-            >
-              <X aria-hidden className="size-5" />
-            </DialogPrimitive.Close>
-          </div>
+        <DialogPrimitive.Content className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[560px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-y-auto rounded-3xl bg-surface text-center shadow-overlay focus:outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {/* The art gives up height on short screens, so the whole card fits without scrolling. */}
+          <img
+            src={ART[tier]}
+            alt=""
+            aria-hidden
+            draggable={false}
+            className="block aspect-[1040/598] min-h-28 w-full shrink object-cover"
+          />
+          <DialogPrimitive.Close
+            aria-label="Close"
+            className="focus-ring absolute top-4 right-4 grid size-10 cursor-pointer place-items-center rounded-full bg-surface text-ink shadow-card"
+          >
+            <X aria-hidden className="size-5" />
+          </DialogPrimitive.Close>
 
-          <div className="flex flex-col items-center gap-4 p-6 sm:p-8">
+          <div className="flex flex-col shrink-0 items-center gap-4 p-6 sm:p-8">
             <p className="text-sm text-brand-700">{stageTitle} quiz done</p>
             <DialogPrimitive.Title className="font-display text-4xl font-semibold text-ink">
               {HEADLINE[tier]}

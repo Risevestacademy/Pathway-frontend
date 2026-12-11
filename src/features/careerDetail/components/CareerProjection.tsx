@@ -10,7 +10,7 @@ import type {
   SalaryRangeStat,
 } from "@/types/career.types";
 
-const heading = "font-display text-xl leading-7 font-medium text-ink";
+const heading = "font-sans text-xl leading-7 font-medium text-ink";
 const grid = "mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-2";
 
 // Learners are told when we have nothing for home, rather than left to read another country's figure.
