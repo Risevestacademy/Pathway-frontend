@@ -30,14 +30,22 @@ export function AreaNav({
                 aria-current={isActive ? "true" : undefined}
                 onClick={() => onSelect(area.id)}
                 className={clsx(
-                  "focus-ring flex h-10 w-full cursor-pointer items-center justify-between gap-4 rounded-lg px-3 py-2.5 text-left text-sm leading-5 transition-colors duration-200 ease-out motion-reduce:transition-none",
+                  "focus-ring flex min-h-10 w-full cursor-pointer items-center justify-between gap-4 rounded-lg px-3 py-2.5 text-left text-sm leading-5 transition-colors duration-200 ease-out motion-reduce:transition-none",
                   isActive
                     ? "bg-brand-100 text-brand-700"
                     : "bg-canvas text-ink hover:bg-grey-100",
                 )}
               >
-                <span className="font-medium whitespace-nowrap">{area.name}</span>
-                <span className={isActive ? "text-brand-700" : "text-grey-600"}>
+                {/* Long names wrap in the desktop column; the count never does. */}
+                <span className="min-w-0 font-medium whitespace-nowrap lg:whitespace-normal">
+                  {area.name}
+                </span>
+                <span
+                  className={clsx(
+                    "shrink-0 whitespace-nowrap tabular-nums",
+                    isActive ? "text-brand-700" : "text-grey-600",
+                  )}
+                >
                   {progress.answered} of {progress.total}
                 </span>
               </button>
