@@ -19,7 +19,7 @@ export function SettledPanel({
         <Tag tone="brand" className="font-medium">
           Suggested starting point
         </Tag>
-        <h2 className="font-display text-xl leading-6 font-medium text-ink">
+        <h2 className="font-sans text-xl leading-6 font-medium text-ink">
           Step {startStep.order}, {startStep.title}
         </h2>
         <p className="text-sm leading-5 text-grey-600">{START_REASON}</p>

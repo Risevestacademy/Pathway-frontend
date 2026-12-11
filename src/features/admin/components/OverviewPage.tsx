@@ -49,7 +49,7 @@ function StatCard({
         )}
       >
         {art}
-        <p className="relative font-display text-5xl font-semibold text-ink">{value}</p>
+        <p className="relative font-sans text-5xl font-semibold text-ink">{value}</p>
         {note && (
           <span className="relative rounded-lg bg-surface px-3 py-1.5 text-xs text-ink-muted shadow-card">
             {note}

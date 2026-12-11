@@ -52,7 +52,7 @@ export function ProgressScreen({
         <div className="flex flex-col gap-6">
           {activation ? (
             <section className="rounded-3xl border border-line bg-surface p-6">
-              <h2 className="font-display text-xl font-medium text-ink">
+              <h2 className="font-sans text-xl font-medium text-ink">
                 Completed details unavailable
               </h2>
               <p className="mt-2 text-sm text-ink-muted">

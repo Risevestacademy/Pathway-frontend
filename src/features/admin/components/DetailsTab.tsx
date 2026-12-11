@@ -7,7 +7,7 @@ import { SelectField, TextAreaField, TextField } from "./FormFields";
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-5 rounded-3xl border border-line-strong p-6">
-      <h2 className="font-display text-xl font-semibold text-ink">{title}</h2>
+      <h2 className="font-sans text-xl font-semibold text-ink">{title}</h2>
       {children}
     </section>
   );

@@ -40,7 +40,7 @@ export function PathwayCard({
             <img src={icon.src} alt="" aria-hidden draggable={false} className="max-h-6 w-auto" />
           </span>
         )}
-        <h2 id={headingId} className="font-display text-xl font-medium text-ink">
+        <h2 id={headingId} className="font-sans text-xl font-medium text-ink">
           {title}
         </h2>
         {isActive && (

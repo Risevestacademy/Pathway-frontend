@@ -23,7 +23,7 @@ export default function StepSection({
         <Icon className="size-5" aria-hidden />
       </span>
       <div>
-        <h2 className="font-display text-sm font-semibold text-ink">{title}</h2>
+        <h2 className="font-sans text-sm font-semibold text-ink">{title}</h2>
         <div className="mt-1 text-sm text-ink-muted">{children}</div>
       </div>
     </section>

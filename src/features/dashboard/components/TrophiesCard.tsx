@@ -27,7 +27,7 @@ export function TrophiesCard({
       <h3 id={headingId} className="text-base font-medium text-ink-muted">
         Trophies
       </h3>
-      <p className="flex items-center gap-2 font-display text-3xl font-medium text-ink">
+      <p className="flex items-center gap-2 font-sans text-3xl font-medium text-ink">
         <img src={trophy} alt="" aria-hidden className="size-6" />
         <span>{earned}</span>
         {total > 0 && <span className="text-base font-normal text-ink-muted">of {total}</span>}

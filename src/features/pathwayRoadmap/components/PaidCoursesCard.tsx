@@ -21,7 +21,7 @@ function PaidCourse({ careerId, resource }: { careerId: string; resource: Groupe
       </div>
 
       <div>
-        <h3 id={headingId} className="font-display text-base font-medium text-ink">
+        <h3 id={headingId} className="font-sans text-base font-medium text-ink">
           {resource.title}
         </h3>
         <p className="text-sm text-ink-muted">by {resource.provider}</p>
@@ -67,7 +67,7 @@ export function PaidCoursesCard({
       className="flex flex-col gap-4 rounded-3xl border border-line bg-surface p-6"
     >
       <div className="flex flex-wrap items-center gap-3">
-        <h2 id={headingId} className="font-display text-xl font-medium text-ink">
+        <h2 id={headingId} className="font-sans text-xl font-medium text-ink">
           Optional: paid courses to go further
         </h2>
         <span className="rounded-lg bg-grey-100 px-2.5 py-1 text-sm text-grey-600">

@@ -28,7 +28,7 @@ function InfoCard({ title, children }: { title: string; children: ReactNode }) {
   const headingId = useId();
   return (
     <section aria-labelledby={headingId} className="rounded-3xl border border-line bg-surface p-6">
-      <h2 id={headingId} className="font-display text-xl font-medium text-ink">
+      <h2 id={headingId} className="font-sans text-xl font-medium text-ink">
         {title}
       </h2>
       <div className="mt-4 rounded-2xl border border-line p-5">{children}</div>

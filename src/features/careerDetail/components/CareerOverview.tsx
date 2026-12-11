@@ -2,7 +2,7 @@ import type { Career } from "@/types/career.types";
 import { ReportIssueLink } from "@/features/feedback/components/ReportIssueLink";
 
 const card = "rounded-[20px] border border-grey-100 bg-surface p-6";
-const heading = "font-display text-xl leading-7 font-medium text-ink";
+const heading = "font-sans text-xl leading-7 font-medium text-ink";
 
 export default function CareerOverview({ career }: { career: Career }) {
   return (

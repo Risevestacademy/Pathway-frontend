@@ -17,7 +17,7 @@ export function OtherCareersCard({
       aria-labelledby="other-careers-title"
       className="flex min-w-0 flex-col gap-4 rounded-[28px] border border-grey-100 bg-surface p-5 sm:p-6"
     >
-      <h2 id="other-careers-title" className="font-display text-xl leading-6 font-medium text-ink">
+      <h2 id="other-careers-title" className="font-sans text-xl leading-6 font-medium text-ink">
         Check a different career
       </h2>
       <ul className="flex flex-col gap-3">

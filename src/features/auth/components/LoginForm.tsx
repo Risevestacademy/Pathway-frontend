@@ -51,7 +51,7 @@ export default function LoginForm({
   return (
     <AuthLayout variant="login">
       <form ref={formRef} className="space-y-3" onSubmit={handleSubmit} aria-labelledby="login-heading">
-        <h1 id="login-heading" className="mb-8 text-center font-display text-xl font-semibold text-ink">Log in</h1>
+        <h1 id="login-heading" className="mb-8 text-center font-sans text-xl font-semibold text-ink">Log in</h1>
         <label htmlFor="login-email" className="sr-only">Email address</label>
         <input id="login-email" name="email" type="email" required placeholder="Email address" className="auth-input" autoComplete="email" aria-invalid={errorMessage ? true : undefined} aria-describedby={errorMessage ? "login-error" : undefined} />
         <div className="relative">

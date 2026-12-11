@@ -29,7 +29,7 @@ function Card({
   return (
     <section className="flex flex-col gap-5 rounded-3xl border border-line-strong p-6">
       <div>
-        <h2 className="font-display text-xl font-semibold text-ink">{title}</h2>
+        <h2 className="font-sans text-xl font-semibold text-ink">{title}</h2>
         <p className="mt-0.5 text-sm text-ink-muted">{subtitle}</p>
       </div>
       {children}
