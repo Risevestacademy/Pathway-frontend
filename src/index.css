@@ -13,7 +13,7 @@
   }
 
   .auth-form-panel {
-    @apply flex min-h-0 min-w-0 flex-1 basis-full items-center justify-center overflow-x-hidden overflow-y-auto px-4 py-6 sm:px-8 sm:py-8 md:px-12 lg:basis-1/2 lg:px-16 xl:px-24;
+    @apply flex min-h-0 min-w-0 flex-1 basis-full items-center justify-center overflow-x-hidden overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden px-4 py-6 sm:px-8 sm:py-8 md:px-12 lg:basis-1/2 lg:px-16 xl:px-24 laptop:py-3;
   }
 
   .auth-art-panel {
@@ -27,6 +27,8 @@
 }
 
 @custom-variant dark (&:is(.dark *));
+/* Smaller laptop screens, narrow and short. Larger screens are left alone. */
+@custom-variant laptop (@media (min-width: 1024px) and (max-width: 1440px) and (max-height: 820px));
 
 @font-face {
   font-family: "Google Sans Flex";

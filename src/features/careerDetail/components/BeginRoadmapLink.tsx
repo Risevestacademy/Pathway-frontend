@@ -5,8 +5,8 @@ import { SkillLink } from "../../skillCheck/components/SkillButton";
 const arrow = <ArrowRightRegular aria-hidden className="size-5" />;
 
 /**
- * Starts a career's roadmap. If it is already their active pathway it opens My
- * Pathway, where that pathway is. Otherwise it opens this career's overview.
+ * Opens this career's own pathway overview. The label offers to continue when
+ * it is already their active pathway, and to begin otherwise.
  */
 export function BeginRoadmapLink({
   careerId,
@@ -21,18 +21,9 @@ export function BeginRoadmapLink({
     return <p className="text-base leading-5 text-grey-600">Roadmap coming soon</p>;
   }
 
-  if (progress.kind === "active") {
-    return (
-      <SkillLink className="w-fit" to="/my-pathway">
-        Begin roadmap
-        {arrow}
-      </SkillLink>
-    );
-  }
-
   return (
     <SkillLink className="w-fit" to="/my-pathway/$careerId/overview" params={{ careerId }}>
-      Begin roadmap
+      {progress.kind === "active" ? "Continue roadmap" : "Begin roadmap"}
       {arrow}
     </SkillLink>
   );
