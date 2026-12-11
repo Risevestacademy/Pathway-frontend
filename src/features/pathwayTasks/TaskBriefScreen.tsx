@@ -22,7 +22,7 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
   const headingId = useId();
   return (
     <section aria-labelledby={headingId} className="rounded-3xl border border-line bg-surface p-6">
-      <h2 id={headingId} className="font-display text-xl font-medium text-ink">
+      <h2 id={headingId} className="font-sans text-xl font-medium text-ink">
         {title}
       </h2>
       <div className="mt-4">{children}</div>
@@ -149,7 +149,7 @@ export function TaskBriefScreen({
           className="flex flex-col gap-4 rounded-3xl border border-line bg-surface p-6"
         >
           <div>
-            <h2 id={checkId} className="font-display text-xl font-medium text-ink">
+            <h2 id={checkId} className="font-sans text-xl font-medium text-ink">
               Check your own work
             </h2>
             <p className="mt-1 text-sm text-ink-muted">

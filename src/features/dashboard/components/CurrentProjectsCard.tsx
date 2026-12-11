@@ -37,7 +37,7 @@ function ProjectBody({ project }: { project: DashboardCurrentProjectDto }) {
   return (
     <div className="flex flex-1 flex-col gap-4 rounded-2xl bg-grey-50 p-4">
       <div className="flex flex-col gap-1">
-        <h3 className="font-display text-xl font-medium text-ink">{project.stageTitle}</h3>
+        <h3 className="font-sans text-xl font-medium text-ink">{project.stageTitle}</h3>
         <p className="text-sm text-ink-muted">{project.stageDescription}</p>
       </div>
 
@@ -92,7 +92,7 @@ function ProjectBody({ project }: { project: DashboardCurrentProjectDto }) {
 function EmptyBody() {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 rounded-2xl bg-grey-50 px-6 py-10 text-center">
-      <h3 className="font-display text-xl font-medium text-ink">No projects yet</h3>
+      <h3 className="font-sans text-xl font-medium text-ink">No projects yet</h3>
       <p className="max-w-md text-sm text-ink-muted">
         Projects show up when you start a pathway. Each one is a small build you can do on your
         own, with a brief to follow.

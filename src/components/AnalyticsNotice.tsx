@@ -87,7 +87,7 @@ export function AnalyticsNotice() {
       aria-labelledby="analytics-notice-title"
       className="fixed right-4 bottom-4 z-40 w-[min(100%-2rem,360px)] rounded-3xl border border-line bg-surface p-5 shadow-overlay"
     >
-      <h2 id="analytics-notice-title" className="font-display text-lg font-medium text-ink">
+      <h2 id="analytics-notice-title" className="font-sans text-lg font-medium text-ink">
         Help us improve Pathway
       </h2>
       <p className="mt-2 text-sm leading-5 text-ink-muted">

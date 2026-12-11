@@ -41,7 +41,7 @@ export function UpNextCard({
       <p className="text-sm font-medium text-brand-700">{eyebrow}</p>
 
       <div className="flex flex-col gap-1.5">
-        <h2 id={headingId} className="font-display text-xl font-medium text-ink">
+        <h2 id={headingId} className="font-sans text-xl font-medium text-ink">
           Step {step.number} · {step.title}
         </h2>
         {showResources && step.resourceCount > 0 && (

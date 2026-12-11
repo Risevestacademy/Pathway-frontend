@@ -49,10 +49,10 @@ export default function SendEmailComponent({
   };
 
   return (
-    <div className="w-full max-w-93.75 flex flex-col items-center text-center font-display animate-in fade-in slide-in-from-bottom-3 duration-500 ease-out motion-reduce:animate-none">
+    <div className="w-full max-w-93.75 flex flex-col items-center text-center animate-in fade-in slide-in-from-bottom-3 duration-500 ease-out motion-reduce:animate-none">
       <img alt="" src={keyIcon} />
       <div className="flex flex-col gap-2 pt-4 pb-7">
-        <h1 className="text-heading">Reset Password</h1>
+        <h1 className="font-display text-heading">Reset Password</h1>
         <p className="text-body-md text-grey-500">
           A confirmation email would be sent to your email
         </p>

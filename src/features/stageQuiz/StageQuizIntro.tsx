@@ -32,7 +32,7 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
   const headingId = useId();
   return (
     <section aria-labelledby={headingId} className="rounded-3xl border border-line bg-surface p-6">
-      <h2 id={headingId} className="font-display text-xl font-medium text-ink">
+      <h2 id={headingId} className="font-sans text-xl font-medium text-ink">
         {title}
       </h2>
       <div className="mt-4">{children}</div>
@@ -96,7 +96,7 @@ export function StageQuizIntro({
           aria-labelledby={readyId}
           className="flex flex-col gap-3 rounded-3xl border border-brand-200 bg-brand-50 p-6"
         >
-          <h2 id={readyId} className="font-display text-xl font-medium text-ink">
+          <h2 id={readyId} className="font-sans text-xl font-medium text-ink">
             Ready when you are
           </h2>
           <p className="text-sm text-ink-muted">

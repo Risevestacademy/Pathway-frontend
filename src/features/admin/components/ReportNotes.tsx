@@ -32,7 +32,7 @@ export function ReportNotes({ reportId }: { reportId: string }) {
   return (
     <section className="flex flex-col gap-5 rounded-3xl border border-line-strong p-6">
       <div>
-        <h2 className="font-display text-xl font-semibold text-ink">Internal notes</h2>
+        <h2 className="font-sans text-xl font-semibold text-ink">Internal notes</h2>
         <p className="mt-1 text-sm text-ink-muted">Learners never see these.</p>
       </div>
 

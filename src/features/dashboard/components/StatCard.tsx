@@ -40,7 +40,7 @@ export function StatCard({
           draggable={false}
           className="pointer-events-none absolute right-0 bottom-0 h-full w-auto max-w-none select-none"
         />
-        <p className="relative font-display text-4xl font-medium text-ink">{value}</p>
+        <p className="relative font-sans text-4xl font-medium text-ink">{value}</p>
       </div>
     </section>
   );

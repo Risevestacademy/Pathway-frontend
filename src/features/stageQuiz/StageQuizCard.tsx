@@ -29,7 +29,7 @@ export function StageQuizCard({
       className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-brand-200 bg-brand-50 p-6"
     >
       <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
-        <h2 id={headingId} className="font-display text-xl font-medium text-ink">
+        <h2 id={headingId} className="font-sans text-xl font-medium text-ink">
           {complete ? `${stageTitle} stage complete` : `${stageTitle} quiz`}
         </h2>
         <p className="text-sm text-ink-muted">

@@ -43,14 +43,14 @@ export function OverviewHero({
           <>
             <div className="flex flex-col items-center gap-1">
               <dt className="text-sm text-ink-muted">Stages</dt>
-              <dd className="font-display text-2xl font-medium text-ink">{stageCount}</dd>
+              <dd className="font-sans text-2xl font-medium text-ink">{stageCount}</dd>
             </div>
             <div aria-hidden className="w-px bg-line" />
           </>
         )}
         <div className="flex flex-col items-center gap-1">
           <dt className="text-sm text-ink-muted">Steps</dt>
-          <dd className="font-display text-2xl font-medium text-ink">{stepCount}</dd>
+          <dd className="font-sans text-2xl font-medium text-ink">{stepCount}</dd>
         </div>
       </dl>
     </header>

@@ -32,7 +32,7 @@ export function EarlierPathwaysCard({
       className="overflow-hidden rounded-3xl border border-line bg-surface"
     >
       <header className="p-6">
-        <h2 id={headingId} className="font-display text-xl font-medium text-ink">
+        <h2 id={headingId} className="font-sans text-xl font-medium text-ink">
           Earlier pathways
         </h2>
         <p className="mt-1 text-sm text-ink-muted">
@@ -46,7 +46,7 @@ export function EarlierPathwaysCard({
           <li key={pathway.careerId} className="flex items-center gap-4 px-6 py-5">
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <div className="flex flex-wrap items-center gap-3">
-                <p className="font-display text-base font-medium text-ink">{pathway.title}</p>
+                <p className="font-sans text-base font-medium text-ink">{pathway.title}</p>
                 <Badge tone="warning">Paused</Badge>
               </div>
               <p className="text-sm text-ink-muted">
