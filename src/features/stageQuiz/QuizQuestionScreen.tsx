@@ -96,7 +96,7 @@ export function QuizQuestionScreen({
         aria-labelledby={promptId}
         className="flex flex-col gap-6 rounded-3xl border border-line bg-surface p-6"
       >
-        <p id={promptId} className="font-display text-xl leading-8 font-medium text-ink sm:text-2xl">
+        <p id={promptId} className="font-sans text-xl leading-8 font-medium text-ink sm:text-2xl">
           {question.prompt}
         </p>
 

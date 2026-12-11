@@ -105,7 +105,7 @@ function Stat({ label, value, note }: { label: string; value: string; note?: str
   return (
     <div className="flex flex-col gap-1 px-3 first:pl-0 last:pr-0 sm:px-4 sm:first:pl-0">
       <dt className="text-sm leading-5 text-grey-600 sm:text-base">{label}</dt>
-      <dd className="font-display text-2xl leading-8 font-medium text-ink sm:text-[28px]">
+      <dd className="font-sans text-2xl leading-8 font-medium text-ink sm:text-[28px]">
         {value}
         {note && <span className="block font-sans text-xs leading-4 font-normal text-grey-500">{note}</span>}
       </dd>

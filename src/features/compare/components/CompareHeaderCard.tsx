@@ -35,7 +35,7 @@ export default function CompareHeaderCard({
       <div className="flex flex-col items-start gap-3 sm:flex-row sm:gap-4 md:flex-col md:gap-3 lg:flex-row lg:gap-4">
         <CareerIconTile slug={career.slug ?? ""} size={64} className="rounded-2xl" />
         <div className="min-w-0">
-          <h2 className="text-2xl leading-7 font-medium wrap-break-word text-ink md:text-xl lg:text-2xl">
+          <h2 className="font-display md:font-sans lg:font-display text-2xl leading-7 font-medium wrap-break-word text-ink md:text-xl lg:text-2xl">
             {career.title}
           </h2>
           <p className="mt-1 text-sm leading-5 text-grey-600">{career.description}</p>

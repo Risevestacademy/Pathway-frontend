@@ -70,7 +70,7 @@ export function InvitesSection() {
   return (
     <section aria-labelledby="invites-heading" className="flex flex-col gap-4">
       <div>
-        <h2 id="invites-heading" className="font-display text-xl font-semibold text-ink">
+        <h2 id="invites-heading" className="font-sans text-xl font-semibold text-ink">
           Invites
         </h2>
         <p className="mt-0.5 text-sm text-ink-muted">Invitations sent to join the team.</p>

@@ -20,7 +20,7 @@ export function HaveSkillsList({
       className="overflow-hidden rounded-[20px] border border-grey-100 bg-surface"
     >
       <div className="flex flex-col gap-0.5 px-6 py-5">
-        <h2 id="have-title" className="font-display text-xl leading-6 font-medium text-ink">
+        <h2 id="have-title" className="font-sans text-xl leading-6 font-medium text-ink">
           Skills you have
         </h2>
         <p className="text-sm leading-5 text-grey-600">

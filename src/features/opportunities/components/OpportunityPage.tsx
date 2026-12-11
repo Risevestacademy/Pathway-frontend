@@ -50,7 +50,7 @@ export default function OpportunityPage() {
         </div>
 
         <div className="flex flex-col gap-1 mb-10">
-          <h1 className="font-semibold text-[36px] leading-[100%] tracking-tight">
+          <h1 className="font-display font-semibold text-[36px] leading-[100%] tracking-tight">
             {opportunity.title}
           </h1>
           <p className="text-[18px] font-medium leading-[100%] text-grey-500">

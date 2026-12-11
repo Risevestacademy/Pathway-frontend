@@ -41,7 +41,7 @@ export default function RoadmapStepList({ careerId, steps }: RoadmapStepListProp
               style={{ animationDelay: `${index * STAGGER_MS}ms` }}
               className={clsx(
                 "relative z-10 grid size-10 shrink-0 place-items-center",
-                "rounded-pill border-2 font-display font-semibold",
+                "rounded-pill border-2 font-sans font-semibold",
                 "transition-colors duration-200 motion-reduce:transition-none",
                 "motion-safe:animate-roadmap-node md:size-12",
                 "border-brand-600 bg-surface text-brand-700",
@@ -62,7 +62,7 @@ export default function RoadmapStepList({ careerId, steps }: RoadmapStepListProp
               )}
             >
               <div className="flex-1">
-                <h2 className="font-display font-semibold text-ink">
+                <h2 className="font-sans font-semibold text-ink">
                   {/* Stretched over the whole card. */}
                   <Link
                     to="/careers/$careerId/roadmap/$stepId"

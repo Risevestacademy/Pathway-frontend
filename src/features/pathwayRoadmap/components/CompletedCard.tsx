@@ -56,7 +56,7 @@ export function CompletedCard({
       className="overflow-hidden rounded-3xl border border-line bg-surface"
     >
       <header className="flex flex-wrap items-center gap-4 p-6">
-        <h2 id={headingId} className="font-display text-xl font-medium text-ink">
+        <h2 id={headingId} className="font-sans text-xl font-medium text-ink">
           Completed
         </h2>
         <div role="tablist" aria-label="What to list" className="flex gap-1 rounded-xl bg-grey-50 p-1">
@@ -85,7 +85,7 @@ export function CompletedCard({
         {tab === "steps" ? (
           steps.length === 0 ? (
             <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
-              <p className="font-display text-lg font-medium text-ink">Nothing completed yet</p>
+              <p className="font-sans text-lg font-medium text-ink">Nothing completed yet</p>
               <p className="text-sm text-ink-muted">
                 When you mark a step complete, it shows up here.
                 {startWith ? ` Start with step ${startWith.stepNumber}.` : ""}
@@ -97,7 +97,7 @@ export function CompletedCard({
               {steps.map((step) => (
                 <li key={step.id} className="flex items-center gap-4 px-6 py-4">
                   {tick}
-                  <p className="min-w-0 flex-1 font-display text-base font-medium text-ink">
+                  <p className="min-w-0 flex-1 font-sans text-base font-medium text-ink">
                     Step {step.number} · {step.title}
                   </p>
                   <StepCompletionButton
@@ -121,7 +121,7 @@ export function CompletedCard({
                   <Link
                     to="/my-pathway/$careerId/resources/$resourceId"
                     params={{ careerId, resourceId: resource.id }}
-                    className="focus-ring rounded font-display text-base font-medium text-ink hover:underline"
+                    className="focus-ring rounded font-sans text-base font-medium text-ink hover:underline"
                   >
                     {resource.title}
                   </Link>

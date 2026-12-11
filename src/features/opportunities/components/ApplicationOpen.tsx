@@ -79,7 +79,7 @@ export default function ApplicationOpen({
 
       <aside className=" lg:max-w-87.5 xl:max-w-112.5 flex flex-col gap-4">
         <Card className="border-brand-200 bg-brand-100 p-8 flex flex-col gap-5 rounded-3xl">
-          <h2 className="font-semibold text-[28px] leading-[100%] tracking-tight">
+          <h2 className="font-display font-semibold text-[28px] leading-[100%] tracking-tight">
             Skills
           </h2>
           {/* <p className="text-[16px] leading-[24px]">

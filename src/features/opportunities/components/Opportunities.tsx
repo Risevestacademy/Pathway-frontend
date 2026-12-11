@@ -39,7 +39,7 @@ export default function Opportunities({
                 aria-hidden
                 className="pointer-events-none w-20 h-20"
               />
-              <h2 className="text-[24px] font-medium leading-6">
+              <h2 className="font-display text-[24px] font-medium leading-6">
                 {isSaved
                   ? "You haven't saved any opportunity yet."
                   : "No opportunities match your selection."}

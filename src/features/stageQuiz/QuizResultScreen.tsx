@@ -24,7 +24,7 @@ function Card({
         tone === "brand" ? "border-brand-200 bg-brand-50" : "border-line bg-surface",
       )}
     >
-      <h2 id={headingId} className="font-display text-xl font-medium text-ink">
+      <h2 id={headingId} className="font-sans text-xl font-medium text-ink">
         {title}
       </h2>
       {children}
@@ -79,7 +79,7 @@ export function QuizResultScreen({
       <div className="grid items-start gap-6 lg:grid-cols-[2fr_1fr]">
         <div className="flex flex-col gap-6">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-3xl border border-line bg-surface p-6">
-            <p className="font-display text-5xl font-medium text-ink">
+            <p className="font-sans text-5xl font-medium text-ink">
               {score.correct} of {score.total}
             </p>
             <div className="flex gap-2">
